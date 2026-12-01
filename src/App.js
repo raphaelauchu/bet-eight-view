@@ -10,7 +10,6 @@ import PoolHub from './Pool';
 import { HomeDashboard } from './Home';
 import { PerformanceInsights } from './PerformanceInsights';
 import { WealthsimpleChart } from './WealthsimpleChart';
-import EmailOAuthCallback from './EmailOAuthCallback';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { BottomSheet } from './BottomSheet';
@@ -1250,13 +1249,6 @@ function AppInner() {
   // Google -- adresses publiques independantes).
   if (legalRoute) {
     return <LegalPage page={legalRoute.page} lang={legalRoute.lang} onBack={goHome} />;
-  }
-
-  if (window.location.pathname === '/auth/gmail/callback') {
-    return <EmailOAuthCallback provider="gmail" lang={lang} />;
-  }
-  if (window.location.pathname === '/auth/outlook/callback') {
-    return <EmailOAuthCallback provider="outlook" lang={lang} />;
   }
 
   // ===================== Onboarding : MODE APERCU (src/Onboarding.js) =====================

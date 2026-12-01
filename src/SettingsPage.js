@@ -7,8 +7,6 @@ import { usePreferences } from './PreferencesContext';
 import { formatOdds } from './oddsFormat';
 import { COUNTRIES, REGIONS_BY_COUNTRY, useUsernameAvailability } from './profileConfig';
 import DeleteAccountModal from './DeleteAccountModal';
-import { EMAIL_IMPORT_ENABLED } from './emailImportConfig';
-import { BOOKMAKERS_SUPPORTES } from './bookmakers';
 
 // ===================== Page Reglages (refonte style Wealthsimple, 30 nov 2026) =====================
 // Nouvelle page /parametres, remplace l'ancienne page combinee profil+reglages (voir l'ex-
@@ -218,79 +216,7 @@ function PreferencesPage({ lang, setLang, t, onBack }) {
 // ===================== Connexion et securite =====================
 function SecurityPage({ utilisateur, lang, t, onBack, onLogout, onDeleteAccount }) {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [emailConnections, setEmailConnections] = useState([]);
-  const [savingBookmakers, setSavingBookmakers] = useState(false);
-  const connexionGmail = emailConnections.find(c => c.provider === 'gmail') || null;
-  const connexionOutlook = emailConnections.find(c => c.provider === 'outlook') || null;
-  const connexionPrincipale = connexionGmail || connexionOutlook || null;
   const methode = utilisateur?.app_metadata?.provider === 'google' ? 'Google' : t('settings_signin_email');
-
-  // chargerConnexionEmail() seulement si le bloc "Mes Bookmakers" est reellement affiche --
-  // EMAIL_IMPORT_ENABLED (src/emailImportConfig.js) ne fait pas que masquer l'affichage, il evite
-  // aussi cette lecture Supabase devenue inutile tant que le bloc reste cache.
-  useEffect(() => { if (EMAIL_IMPORT_ENABLED && utilisateur?.id) chargerConnexionEmail(); }, [utilisateur?.id]);
-
-  async function chargerConnexionEmail() {
-    try {
-      const { data } = await supabase.from('user_email_connections').select('*').eq('user_id', utilisateur.id);
-      setEmailConnections(data || []);
-    } catch { setEmailConnections([]); }
-  }
-
-  function demarrerConnexionOAuth({ provider, clientId, authUrl, scope, extraParams = {} }) {
-    if (!clientId) { alert(t('bookmakers_coming_soon')); return; }
-    const redirectUri = `${window.location.origin}/auth/${provider}/callback`;
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem(`${provider}_oauth_state`, state);
-    const params = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope, state, ...extraParams });
-    window.location.href = `${authUrl}?${params.toString()}`;
-  }
-
-  function connecterGmail() {
-    demarrerConnexionOAuth({
-      provider: 'gmail', clientId: process.env.REACT_APP_GOOGLE_CLIENT_ID,
-      authUrl: 'https://accounts.google.com/o/oauth2/v2/auth', scope: 'https://www.googleapis.com/auth/gmail.readonly',
-      extraParams: { access_type: 'offline', prompt: 'consent' },
-    });
-  }
-
-  function connecterOutlook() {
-    demarrerConnexionOAuth({
-      provider: 'outlook', clientId: process.env.REACT_APP_OUTLOOK_CLIENT_ID,
-      authUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize', scope: 'Mail.Read offline_access',
-      extraParams: { response_mode: 'query' },
-    });
-  }
-
-  async function deconnecterProvider(provider) {
-    try {
-      await supabase.from('user_email_connections').update({ access_token: null, refresh_token: null, actif: false }).eq('user_id', utilisateur.id).eq('provider', provider);
-      chargerConnexionEmail();
-    } catch { /* ignore */ }
-  }
-
-  async function toggleParsingActif() {
-    if (emailConnections.length === 0) return;
-    const nouveauStatut = !(connexionPrincipale?.actif);
-    setSavingBookmakers(true);
-    try {
-      await supabase.from('user_email_connections').update({ actif: nouveauStatut }).eq('user_id', utilisateur.id);
-      setEmailConnections(emailConnections.map(c => ({ ...c, actif: nouveauStatut })));
-    } catch { /* ignore */ }
-    setSavingBookmakers(false);
-  }
-
-  async function toggleBookmaker(nom) {
-    if (emailConnections.length === 0) return;
-    const actuels = connexionPrincipale?.bookmakers || [];
-    const maj = actuels.includes(nom) ? actuels.filter(b => b !== nom) : [...actuels, nom];
-    setSavingBookmakers(true);
-    try {
-      await supabase.from('user_email_connections').update({ bookmakers: maj }).eq('user_id', utilisateur.id);
-      setEmailConnections(emailConnections.map(c => ({ ...c, bookmakers: maj })));
-    } catch { /* ignore */ }
-    setSavingBookmakers(false);
-  }
 
   return (
     <div style={pageWrapStyle}>
@@ -304,65 +230,6 @@ function SecurityPage({ utilisateur, lang, t, onBack, onLogout, onDeleteAccount 
         <button onClick={onLogout} style={{ width: '100%', padding: '13px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: '700' }}>
           {t('menu_signout')}
         </button>
-
-        {/* Mes Bookmakers -- connexion Gmail/Outlook + parsing automatique des paris. Retire de
-            l'affichage derriere EMAIL_IMPORT_ENABLED (src/emailImportConfig.js), meme contrat que
-            l'ex-ProfilePage de src/App.js : aucune fonction Edge, migration ou table supprimee,
-            seulement cache, reactivable en repassant le drapeau a `true`. */}
-        {EMAIL_IMPORT_ENABLED && (
-          <div style={carteStyle}>
-            <p style={titreCarteStyle}>{t('bookmakers_title')}</p>
-            <p style={{ margin: '4px 0 16px', color: 'var(--c-444)', fontSize: '12px', lineHeight: '1.5' }}>{t('bookmakers_sub')}</p>
-            {[
-              { provider: 'gmail', connexion: connexionGmail, statusLabel: t('bookmakers_gmail_status'), connecter: connecterGmail, connectLabel: t('bookmakers_connect_btn') },
-              { provider: 'outlook', connexion: connexionOutlook, statusLabel: t('bookmakers_outlook_status'), connecter: connecterOutlook, connectLabel: t('bookmakers_connect_outlook_btn') },
-            ].map(({ provider, connexion, statusLabel, connecter, connectLabel }) => (
-              <div key={provider} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                <div>
-                  <div style={{ color: 'var(--c-888)', fontSize: '12px', marginBottom: '4px' }}>{statusLabel}</div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: connexion?.access_token ? '#22c55e' : '#ef4444', display: 'inline-block' }} />
-                    <span style={{ color: connexion?.access_token ? '#22c55e' : '#ef4444', fontSize: '13px', fontWeight: '600' }}>
-                      {connexion?.access_token ? `✅ ${t('bookmakers_connected')}` : t('bookmakers_disconnected')}
-                    </span>
-                  </div>
-                </div>
-                {connexion?.access_token ? (
-                  <button onClick={() => deconnecterProvider(provider)} style={{ padding: '9px 16px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600' }}>
-                    {t('bookmakers_disconnect_btn')}
-                  </button>
-                ) : (
-                  <button onClick={connecter} style={{ padding: '9px 16px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600' }}>
-                    {connectLabel}
-                  </button>
-                )}
-              </div>
-            ))}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid var(--c-161616)', marginBottom: '14px', opacity: emailConnections.length === 0 ? 0.4 : 1 }}>
-              <div>
-                <div style={{ color: 'var(--c-white)', fontSize: '13px', fontWeight: '600', marginBottom: '2px' }}>{t('bookmakers_auto_parsing')}</div>
-                <div style={{ color: 'var(--c-444)', fontSize: '11px' }}>{t('bookmakers_auto_parsing_sub')}</div>
-              </div>
-              <div onClick={toggleParsingActif} style={{ width: '42px', height: '24px', borderRadius: '12px', backgroundColor: connexionPrincipale?.actif ? '#f97316' : 'var(--c-222)', cursor: emailConnections.length === 0 ? 'default' : 'pointer', position: 'relative', transition: 'background-color 0.2s', flexShrink: 0 }}>
-                <div style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: 'white', position: 'absolute', top: '3px', left: connexionPrincipale?.actif ? '21px' : '3px', transition: 'left 0.2s' }} />
-              </div>
-            </div>
-            <div style={{ opacity: emailConnections.length === 0 ? 0.4 : 1 }}>
-              <div style={{ color: 'var(--c-555)', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '10px' }}>{t('bookmakers_select_title')}</div>
-              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                {BOOKMAKERS_SUPPORTES.map(bm => {
-                  const actif = (connexionPrincipale?.bookmakers || []).includes(bm);
-                  return (
-                    <button key={bm} onClick={() => toggleBookmaker(bm)} disabled={savingBookmakers || emailConnections.length === 0}
-                      style={{ padding: '7px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', backgroundColor: actif ? '#f97316' : 'var(--c-1a1a1a)', color: actif ? 'white' : 'var(--c-666)', fontSize: '12px', fontWeight: '600' }}>
-                      {bm}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
 
         <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '20px', padding: '18px', border: '1px solid rgba(239,68,68,0.25)' }}>
           <p style={{ margin: '0 0 4px', color: '#ef4444', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px' }}>{t('delete_account_section_title')}</p>

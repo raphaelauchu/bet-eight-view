@@ -2,9 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
 // ===================== Suppression de compte -- integration via App() (Loi 25) =====================
-// Bouton "Delete my account" dans ProfilePage (src/App.js, section "Danger zone") -> modale en 2
-// temps (src/DeleteAccountModal.js) -> App.js:handleDeleteAccount (RPC delete_my_account,
-// deconnexion, nettoyage localStorage). Meme technique que src/AppProfileSetup.test.js.
+// Bouton "Delete my account" dans Reglages > Connexion et securite (src/SettingsPage.js, section
+// "Danger zone") -> modale en 2 temps (src/DeleteAccountModal.js) -> App.js:handleDeleteAccount
+// (RPC delete_my_account, deconnexion, nettoyage localStorage). Meme technique que
+// src/AppProfileSetup.test.js.
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
@@ -47,9 +48,6 @@ function mockSupabaseConnecte() {
         upsert: () => Promise.resolve({ error: null }),
       };
     }
-    if (table === 'user_email_connections') {
-      return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
-    }
     if (table === 'saved_picks') {
       return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
     }
@@ -80,14 +78,12 @@ async function ouvrirModaleEtTaperDelete() {
   fireEvent.change(screen.getByPlaceholderText('DELETE'), { target: { value: 'DELETE' } });
 }
 
-test('bouton "Delete my account" visible dans "Connexion et securite" ("Danger zone"), bloc "My Bookmakers" absent (EMAIL_IMPORT_ENABLED=false)', async () => {
+test('bouton "Delete my account" visible dans "Connexion et securite" ("Danger zone")', async () => {
   mockSupabaseConnecte();
   render(<App />);
   await ouvrirSecurite();
   await screen.findByText('Danger zone');
   expect(screen.getByText('Delete my account')).toBeInTheDocument();
-  expect(screen.queryByText('My Bookmakers')).not.toBeInTheDocument();
-  expect(screen.queryByText('Connect Gmail')).not.toBeInTheDocument();
 });
 
 test('le bouton final de la modale reste desactive jusqu\'a ce que "DELETE" soit tape exactement', async () => {
