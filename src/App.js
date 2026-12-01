@@ -11,8 +11,6 @@ import { HomeDashboard } from './Home';
 import { PerformanceInsights } from './PerformanceInsights';
 import { WealthsimpleChart } from './WealthsimpleChart';
 import EmailOAuthCallback from './EmailOAuthCallback';
-import { BOOKMAKERS_SUPPORTES } from './bookmakers';
-import { PROVINCES } from './sportsbooksConfig';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { BottomSheet } from './BottomSheet';
@@ -25,7 +23,9 @@ import { useDocumentMeta } from './useDocumentMeta';
 import ProfileSetup from './ProfileSetup';
 import { PROFILE_SETUP_ENABLED } from './profileConfig';
 import DeleteAccountModal from './DeleteAccountModal';
-import { EMAIL_IMPORT_ENABLED } from './emailImportConfig';
+import { PreferencesProvider, usePreferences } from './PreferencesContext';
+import { SettingsPage } from './SettingsPage';
+import { ProfilePage } from './ProfilePage';
 
 // Icones SVG (style stroke, modernes)
 function IconProfile({ color = 'currentColor', size = 20 }) {
@@ -168,7 +168,7 @@ function IconExpand({ color = 'currentColor', size = 16 }) {
 // ouverture/fermeture au toucher, pas au survol qui n'existe pas sur mobile). `extraItems`
 // (optionnel) : entrees supplementaires inserees avant "Parametres" (ex. Modeles, Admin sur
 // mobile, qui n'ont pas de place dans la bottom nav a 6 icones).
-export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onLogout, t, popupPosition = 'up', isMobile = false, extraItems = [], isAdmin = false, onGoToAdmin }) {
+export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, popupPosition = 'up', isMobile = false, extraItems = [], isAdmin = false, onGoToAdmin }) {
   const [ouvert, setOuvert] = useState(false);
   const [sousMenu, setSousMenu] = useState(null); // 'apparence' | 'langue' | null
   const ref = React.useRef(null);
@@ -276,6 +276,12 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, themePr
 
       <button onClick={() => { onGoToProfile(); fermer(); }} style={itemStyle}
         onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+        <IconProfile color="var(--c-888)" size={16} />
+        <span>{t('profile_title')}</span>
+      </button>
+
+      <button onClick={() => { onGoToSettings(); fermer(); }} style={itemStyle}
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <IconGear color="var(--c-888)" size={16} />
         <span>{t('menu_settings')}</span>
       </button>
@@ -318,7 +324,7 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, themePr
 // seulement, tooltip au survol ET au focus clavier (:focus-within) a droite de l'icone active.
 export const SIDEBAR_WIDTH_COMPACT = 60;
 
-export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelectTab, utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onLogout, t, isAdmin, onGoToAdmin }) {
+export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelectTab, utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, isAdmin, onGoToAdmin }) {
   function SidebarButton({ tab, size }) {
     const badge = tab.badge > 0 ? tab.badge : null;
     return (
@@ -353,7 +359,7 @@ export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelect
         {tabsSecondaires.map(tab => <SidebarButton key={tab.id} tab={tab} size={18} />)}
       </div>
       <div className="sb-item">
-        <ProfileMenuButton utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang} onGoToProfile={onGoToProfile} onLogout={onLogout} t={t} popupPosition="up" isAdmin={isAdmin} onGoToAdmin={onGoToAdmin} />
+        <ProfileMenuButton utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang} onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} t={t} popupPosition="up" isAdmin={isAdmin} onGoToAdmin={onGoToAdmin} />
       </div>
     </div>
   );
@@ -442,7 +448,7 @@ export function IconHamburgerMenu({ color = 'currentColor', size = 18 }) {
 // qu'il arrive. Le contenu compense avec un padding-top egal a MOBILE_TOPBAR_HEIGHT (voir App()).
 export const MOBILE_TOPBAR_HEIGHT = 54;
 
-export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onLogout, t, isAdmin, onGoToAdmin }) {
+export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, isAdmin, onGoToAdmin }) {
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, width: '100%', backgroundColor: 'rgba(8,8,8,0.95)', padding: '10px 14px', paddingTop: 'calc(10px + env(safe-area-inset-top))', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '8px', zIndex: 250, backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--c-161616)', boxSizing: 'border-box' }}>
       <button onClick={onGoHome} aria-label="Betrics" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifySelf: 'start' }}>
@@ -455,7 +461,7 @@ export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayN
         <ProfileMenuButton
           utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName}
           themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-          onGoToProfile={onGoToProfile} onLogout={onLogout} t={t} isMobile
+          onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} t={t} isMobile
           isAdmin={isAdmin} onGoToAdmin={onGoToAdmin}
         />
       </div>
@@ -768,425 +774,6 @@ function PropsPage({ lang = 'en' }) {
   );
 }
 
-function ProfilePage({ utilisateur, onBack, lang = 'en', onDeleteAccount }) {
-  const t = getT(lang);
-  const [username, setUsername] = React.useState('');
-  const [avatarUrl, setAvatarUrl] = React.useState(null);
-  const [uploading, setUploading] = React.useState(false);
-  const [saving, setSaving] = React.useState(false);
-  const [saved, setSaved] = React.useState(false);
-  const [firstName, setFirstName] = React.useState('');
-  const [lastName, setLastName] = React.useState('');
-  const [usernameStatus, setUsernameStatus] = React.useState(null); // null, 'checking', 'available', 'taken', 'invalid'
-  const [originalUsername, setOriginalUsername] = React.useState('');
-  const [cropModal, setCropModal] = React.useState(false);
-  const [imgSrc, setImgSrc] = React.useState('');
-  const [crop, setCrop] = React.useState({ unit: '%', width: 80, height: 80, x: 10, y: 10 });
-  const [completedCrop, setCompletedCrop] = React.useState(null);
-  const imgRef = React.useRef(null);
-  const fileInputRef = React.useRef(null);
-  const [emailConnections, setEmailConnections] = React.useState([]);
-  const [savingBookmakers, setSavingBookmakers] = React.useState(false);
-  const [province, setProvince] = React.useState('');
-  const [savingProvince, setSavingProvince] = React.useState(false);
-  const connexionGmail = emailConnections.find(c => c.provider === 'gmail') || null;
-  const connexionOutlook = emailConnections.find(c => c.provider === 'outlook') || null;
-  const connexionPrincipale = connexionGmail || connexionOutlook || null;
-
-  const [showDeleteModal, setShowDeleteModal] = React.useState(false);
-
-  // chargerConnexionEmail() seulement si le bloc "Mes Bookmakers" est reellement affiche --
-  // EMAIL_IMPORT_ENABLED (src/emailImportConfig.js) ne fait pas que masquer l'affichage, il evite
-  // aussi cette lecture Supabase devenue inutile tant que le bloc reste cache.
-  React.useEffect(() => { chargerProfil(); if (EMAIL_IMPORT_ENABLED) chargerConnexionEmail(); }, []);
-
-  async function chargerProfil() {
-    try {
-      const { data } = await supabase.from('profiles').select('username, avatar_url, first_name, last_name, province').eq('id', utilisateur.id).single();
-      if (data) { setUsername(data.username || ''); setOriginalUsername(data.username || ''); setAvatarUrl(data.avatar_url || null); setFirstName(data.first_name || ''); setLastName(data.last_name || ''); setProvince(data.province || ''); }
-    } catch {}
-  }
-
-  async function chargerConnexionEmail() {
-    try {
-      const { data } = await supabase.from('user_email_connections').select('*').eq('user_id', utilisateur.id);
-      setEmailConnections(data || []);
-    } catch { setEmailConnections([]); }
-  }
-
-  function demarrerConnexionOAuth({ provider, clientId, authUrl, scope, extraParams = {} }) {
-    if (!clientId) { alert(t('bookmakers_coming_soon')); return; }
-    const redirectUri = `${window.location.origin}/auth/${provider}/callback`;
-    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    sessionStorage.setItem(`${provider}_oauth_state`, state);
-    const params = new URLSearchParams({
-      client_id: clientId,
-      redirect_uri: redirectUri,
-      response_type: 'code',
-      scope,
-      state,
-      ...extraParams,
-    });
-    window.location.href = `${authUrl}?${params.toString()}`;
-  }
-
-  function connecterGmail() {
-    demarrerConnexionOAuth({
-      provider: 'gmail',
-      clientId: process.env.REACT_APP_GOOGLE_CLIENT_ID,
-      authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
-      scope: 'https://www.googleapis.com/auth/gmail.readonly',
-      extraParams: { access_type: 'offline', prompt: 'consent' },
-    });
-  }
-
-  function connecterOutlook() {
-    demarrerConnexionOAuth({
-      provider: 'outlook',
-      clientId: process.env.REACT_APP_OUTLOOK_CLIENT_ID,
-      authUrl: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-      scope: 'Mail.Read offline_access',
-      extraParams: { response_mode: 'query' },
-    });
-  }
-
-  async function deconnecterProvider(provider) {
-    try {
-      await supabase.from('user_email_connections').update({ access_token: null, refresh_token: null, actif: false }).eq('user_id', utilisateur.id).eq('provider', provider);
-      chargerConnexionEmail();
-    } catch {}
-  }
-
-  async function toggleParsingActif() {
-    if (emailConnections.length === 0) return;
-    const nouveauStatut = !(connexionPrincipale?.actif);
-    setSavingBookmakers(true);
-    try {
-      await supabase.from('user_email_connections').update({ actif: nouveauStatut }).eq('user_id', utilisateur.id);
-      setEmailConnections(emailConnections.map(c => ({ ...c, actif: nouveauStatut })));
-    } catch {}
-    setSavingBookmakers(false);
-  }
-
-  async function toggleBookmaker(nom) {
-    if (emailConnections.length === 0) return;
-    const actuels = connexionPrincipale?.bookmakers || [];
-    const maj = actuels.includes(nom) ? actuels.filter(b => b !== nom) : [...actuels, nom];
-    setSavingBookmakers(true);
-    try {
-      await supabase.from('user_email_connections').update({ bookmakers: maj }).eq('user_id', utilisateur.id);
-      setEmailConnections(emailConnections.map(c => ({ ...c, bookmakers: maj })));
-    } catch {}
-    setSavingBookmakers(false);
-  }
-
-  async function sauvegarderProvince(nouvelleProvince) {
-    setProvince(nouvelleProvince);
-    setSavingProvince(true);
-    try {
-      await supabase.from('profiles').upsert({ id: utilisateur.id, province: nouvelleProvince, updated_at: new Date().toISOString() });
-    } catch {}
-    setSavingProvince(false);
-  }
-
-  async function sauvegarderProfil() {
-    if (usernameStatus === 'taken' || usernameStatus === 'invalid') return;
-    setSaving(true);
-    try {
-      const { error } = await supabase.from('profiles').upsert({ id: utilisateur.id, username, first_name: firstName, last_name: lastName, updated_at: new Date().toISOString() });
-      if (!error) { setOriginalUsername(username); setSaved(true); setTimeout(() => setSaved(false), 2000); }
-    } catch {}
-    setSaving(false);
-  }
-
-  React.useEffect(() => {
-    if (cropModal) {
-      const prevent = (e) => e.preventDefault();
-      document.addEventListener('gesturestart', prevent, { passive: false });
-      document.addEventListener('gesturechange', prevent, { passive: false });
-      document.addEventListener('wheel', prevent, { passive: false });
-      const meta = document.querySelector('meta[name=viewport]');
-      if (meta) meta.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no');
-      return () => {
-        document.removeEventListener('gesturestart', prevent);
-        document.removeEventListener('gesturechange', prevent);
-        document.removeEventListener('wheel', prevent);
-        if (meta) meta.setAttribute('content', 'width=device-width, initial-scale=1');
-      };
-    }
-  }, [cropModal]);
-
-  const checkUsername = React.useCallback(async (val) => {
-    if (!val || val.length < 3) { setUsernameStatus('invalid'); return; }
-    if (val === originalUsername) { setUsernameStatus('available'); return; }
-    if (!/^[a-zA-Z0-9_]+$/.test(val)) { setUsernameStatus('invalid'); return; }
-    setUsernameStatus('checking');
-    try {
-      const { data } = await supabase.from('profiles').select('username').eq('username', val).neq('id', utilisateur.id).single();
-      setUsernameStatus(data ? 'taken' : 'available');
-    } catch { setUsernameStatus('available'); }
-  }, [originalUsername, utilisateur.id]);
-
-  React.useEffect(() => {
-    const timer = setTimeout(() => { if (username) checkUsername(username); }, 500);
-    return () => clearTimeout(timer);
-  }, [username, checkUsername]);
-
-  function onSelectFile(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      setImgSrc(reader.result);
-      setCrop({ unit: '%', width: 80, height: 80, x: 10, y: 10 });
-      setCropModal(true);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
-
-  async function getCroppedBlob() {
-    const image = imgRef.current;
-    if (!image || !completedCrop) return null;
-    const canvas = document.createElement('canvas');
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
-    const size = 400;
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d');
-    ctx.beginPath();
-    ctx.arc(size/2, size/2, size/2, 0, Math.PI*2);
-    ctx.clip();
-    ctx.drawImage(
-      image,
-      completedCrop.x * scaleX, completedCrop.y * scaleY,
-      completedCrop.width * scaleX, completedCrop.height * scaleY,
-      0, 0, size, size
-    );
-    return new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-  }
-
-  async function uploadCropped() {
-    setUploading(true);
-    setCropModal(false);
-    try {
-      const blob = await getCroppedBlob();
-      if (!blob) return;
-      const path = utilisateur.id + '/avatar.jpg';
-      const { error } = await supabase.storage.from('Avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' });
-      if (!error) {
-        const { data } = supabase.storage.from('Avatars').getPublicUrl(path);
-        const url = data.publicUrl + '?t=' + Date.now();
-        setAvatarUrl(url);
-        await supabase.from('profiles').upsert({ id: utilisateur.id, avatar_url: url });
-      }
-    } catch(e) { console.error(e); }
-    setUploading(false);
-  }
-
-  const initials = (username || utilisateur?.email || 'U').slice(0, 2).toUpperCase();
-
-  return (
-    <div style={{ padding: '20px', maxWidth: '500px', margin: '0 auto', fontFamily: '-apple-system, sans-serif' }}>
-      <style>{'.crop-container img { max-width: 100%; max-height: 60vh; } .ReactCrop { border-radius: 12px; overflow: hidden; }'}</style>
-
-      {/* Crop Modal */}
-      {cropModal && (
-        <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.95)', zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <style>{`
-            .crop-area { position: relative; overflow: hidden; touch-action: none; }
-            .crop-img { position: absolute; cursor: grab; user-select: none; }
-            .crop-img:active { cursor: grabbing; }
-          `}</style>
-          <h3 style={{ color: 'var(--c-white)', margin: '0 0 8px', fontWeight: '700', fontSize: '18px' }}>{t('profile_crop_title')}</h3>
-          <p style={{ color: 'var(--c-555)', fontSize: '13px', margin: '0 0 20px' }}>{t('profile_crop_sub')}</p>
-
-          {imgSrc && (() => {
-            const SIZE = Math.min(window.innerWidth - 40, 320);
-            return (
-              <div style={{ position: 'relative', width: SIZE, height: SIZE, marginBottom: '20px' }}>
-                <CropArea imgSrc={imgSrc} size={SIZE} imgRef={imgRef} onCropChange={setCompletedCrop} />
-                {/* Cercle overlay */}
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: '50%', border: '3px solid #f97316', pointerEvents: 'none', boxShadow: '0 0 0 9999px rgba(0,0,0,0.7)', zIndex: 10 }} />
-              </div>
-            );
-          })()}
-
-          <div style={{ display: 'flex', gap: '12px' }}>
-            <button onClick={() => setCropModal(false)} style={{ padding: '13px 28px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '12px', cursor: 'pointer', fontSize: '15px' }}>{t('profile_crop_cancel')}</button>
-            <button onClick={uploadCropped} style={{ padding: '13px 28px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '12px', cursor: 'pointer', fontSize: '15px', fontWeight: '700' }}>{t('profile_crop_use')}</button>
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '28px' }}>
-        <button onClick={onBack} style={{ backgroundColor: 'transparent', border: '1px solid var(--c-222)', color: 'var(--c-666)', padding: '7px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '13px' }}>{t('back_btn')}</button>
-        <h2 style={{ margin: 0, fontSize: '20px', fontWeight: '800', letterSpacing: '-0.5px' }}>{t('profile_title')}</h2>
-      </div>
-
-      {/* Avatar */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '32px' }}>
-        <div onClick={() => !uploading && fileInputRef.current?.click()} style={{ position: 'relative', cursor: 'pointer', marginBottom: '12px' }}>
-          {avatarUrl ? (
-            <img src={avatarUrl} alt="avatar" style={{ width: '100px', height: '100px', borderRadius: '50%', objectFit: 'cover', border: '3px solid #f97316' }} />
-          ) : (
-            <div style={{ width: '100px', height: '100px', borderRadius: '50%', backgroundColor: 'var(--c-1a1a1a)', border: '3px solid #f97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', fontWeight: '900', color: '#f97316' }}>{initials}</div>
-          )}
-          <div style={{ position: 'absolute', bottom: 0, right: 0, width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#f97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', border: '2px solid var(--c-080808)' }}>
-            {uploading ? '⟳' : '✎'}
-          </div>
-        </div>
-        <input ref={fileInputRef} type="file" accept="image/*" onChange={onSelectFile} style={{ display: 'none' }} />
-        <p style={{ margin: 0, color: 'var(--c-444)', fontSize: '12px' }}>{uploading ? t('profile_uploading') : t('profile_tap_photo')}</p>
-      </div>
-
-      {/* Fields */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '24px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div>
-            <label style={{ display: 'block', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>{t('profile_first_name')}</label>
-            <input value={firstName} onChange={e => setFirstName(e.target.value)} placeholder={t('profile_first_name_ph')}
-              style={{ width: '100%', padding: '12px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', fontSize: '15px', boxSizing: 'border-box', outline: 'none' }}
-              onFocus={e => e.target.style.borderColor = '#f97316'}
-              onBlur={e => e.target.style.borderColor = 'var(--c-222)'} />
-          </div>
-          <div>
-            <label style={{ display: 'block', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>{t('profile_last_name')}</label>
-            <input value={lastName} onChange={e => setLastName(e.target.value)} placeholder={t('profile_last_name_ph')}
-              style={{ width: '100%', padding: '12px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', fontSize: '15px', boxSizing: 'border-box', outline: 'none' }}
-              onFocus={e => e.target.style.borderColor = '#f97316'}
-              onBlur={e => e.target.style.borderColor = 'var(--c-222)'} />
-          </div>
-        </div>
-        <div>
-          <label style={{ display: 'block', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>{t('profile_username')}</label>
-          <input value={username} onChange={e => setUsername(e.target.value)} placeholder={t('profile_username_ph')}
-            style={{ width: '100%', padding: '12px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid ' + (usernameStatus === 'taken' || usernameStatus === 'invalid' ? '#ef4444' : usernameStatus === 'available' ? '#22c55e' : 'var(--c-222)'), borderRadius: '12px', color: 'var(--c-white)', fontSize: '15px', boxSizing: 'border-box', outline: 'none', fontFamily: '-apple-system, sans-serif' }}
-          />
-          {username.length > 0 && (
-            <div style={{ marginTop: '6px', fontSize: '12px', color: usernameStatus === 'taken' ? '#ef4444' : usernameStatus === 'available' ? '#22c55e' : usernameStatus === 'invalid' ? '#ef4444' : 'var(--c-555)' }}>
-              {usernameStatus === 'checking' && t('profile_checking')}
-              {usernameStatus === 'available' && t('profile_available')}
-              {usernameStatus === 'taken' && t('profile_taken')}
-              {usernameStatus === 'invalid' && t('profile_invalid')}
-            </div>
-          )}
-        </div>
-        <div>
-          <label style={{ display: 'block', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>Email</label>
-          <div style={{ padding: '12px 14px', backgroundColor: 'var(--c-080808)', border: '1px solid var(--c-161616)', borderRadius: '12px', color: 'var(--c-444)', fontSize: '15px' }}>{utilisateur?.email}</div>
-        </div>
-      </div>
-
-      {/* Province — utilisee par le comparateur de cotes LNH pour determiner les sites et statuts reglementaires a afficher */}
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', padding: '16px', border: '1px solid var(--c-161616)', marginBottom: '24px' }}>
-        <p style={{ margin: '0 0 4px', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{t('profile_province_title')}</p>
-        <p style={{ margin: '0 0 12px', color: 'var(--c-444)', fontSize: '12px', lineHeight: '1.5' }}>{t('profile_province_sub')}</p>
-        <select
-          value={province}
-          onChange={e => sauvegarderProvince(e.target.value)}
-          disabled={savingProvince}
-          style={{ width: '100%', padding: '12px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', fontSize: '15px', boxSizing: 'border-box', outline: 'none' }}
-        >
-          <option value="" disabled>{t('profile_province_choisir')}</option>
-          {PROVINCES.map(p => <option key={p} value={p}>{t(`comparateur_province_${p}`)}</option>)}
-        </select>
-      </div>
-
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', padding: '16px', border: '1px solid var(--c-161616)', marginBottom: '24px' }}>
-        <p style={{ margin: '0 0 12px', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{t('profile_account')}</p>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ color: 'var(--c-666)', fontSize: '13px' }}>{t('profile_member_since')}</span>
-          <span style={{ color: 'var(--c-white)', fontSize: '13px', fontWeight: '600' }}>{new Date(utilisateur?.created_at || Date.now()).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' })}</span>
-        </div>
-      </div>
-
-      {/* Mes Bookmakers — connexion Gmail/Outlook + parsing automatique des paris. Retire de
-          l'affichage derriere EMAIL_IMPORT_ENABLED (src/emailImportConfig.js) -- aucune fonction
-          Edge, migration ou table supprimee, seulement cache, reactivable en repassant le
-          drapeau a `true`. */}
-      {EMAIL_IMPORT_ENABLED && (
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', padding: '16px', border: '1px solid var(--c-161616)', marginBottom: '24px' }}>
-        <p style={{ margin: '0 0 4px', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{t('bookmakers_title')}</p>
-        <p style={{ margin: '0 0 16px', color: 'var(--c-444)', fontSize: '12px', lineHeight: '1.5' }}>{t('bookmakers_sub')}</p>
-
-        {[
-          { provider: 'gmail', connexion: connexionGmail, statusLabel: t('bookmakers_gmail_status'), connecter: connecterGmail, connectLabel: t('bookmakers_connect_btn') },
-          { provider: 'outlook', connexion: connexionOutlook, statusLabel: t('bookmakers_outlook_status'), connecter: connecterOutlook, connectLabel: t('bookmakers_connect_outlook_btn') },
-        ].map(({ provider, connexion, statusLabel, connecter, connectLabel }) => (
-          <div key={provider} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <div>
-              <div style={{ color: 'var(--c-888)', fontSize: '12px', marginBottom: '4px' }}>{statusLabel}</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: connexion?.access_token ? '#22c55e' : '#ef4444', display: 'inline-block' }} />
-                <span style={{ color: connexion?.access_token ? '#22c55e' : '#ef4444', fontSize: '13px', fontWeight: '600' }}>
-                  {connexion?.access_token ? `✅ ${t('bookmakers_connected')}` : t('bookmakers_disconnected')}
-                </span>
-              </div>
-            </div>
-            {connexion?.access_token ? (
-              <button onClick={() => deconnecterProvider(provider)} style={{ padding: '9px 16px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600' }}>
-                {t('bookmakers_disconnect_btn')}
-              </button>
-            ) : (
-              <button onClick={connecter} style={{ padding: '9px 16px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600' }}>
-                {connectLabel}
-              </button>
-            )}
-          </div>
-        ))}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderTop: '1px solid var(--c-161616)', marginBottom: '14px', opacity: emailConnections.length === 0 ? 0.4 : 1 }}>
-          <div>
-            <div style={{ color: 'var(--c-white)', fontSize: '13px', fontWeight: '600', marginBottom: '2px' }}>{t('bookmakers_auto_parsing')}</div>
-            <div style={{ color: 'var(--c-444)', fontSize: '11px' }}>{t('bookmakers_auto_parsing_sub')}</div>
-          </div>
-          <div onClick={toggleParsingActif} style={{ width: '42px', height: '24px', borderRadius: '12px', backgroundColor: connexionPrincipale?.actif ? '#f97316' : 'var(--c-222)', cursor: emailConnections.length === 0 ? 'default' : 'pointer', position: 'relative', transition: 'background-color 0.2s', flexShrink: 0 }}>
-            <div style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: 'white', position: 'absolute', top: '3px', left: connexionPrincipale?.actif ? '21px' : '3px', transition: 'left 0.2s' }} />
-          </div>
-        </div>
-
-        <div style={{ opacity: emailConnections.length === 0 ? 0.4 : 1 }}>
-          <div style={{ color: 'var(--c-555)', fontSize: '11px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '10px' }}>{t('bookmakers_select_title')}</div>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-            {BOOKMAKERS_SUPPORTES.map(bm => {
-              const actif = (connexionPrincipale?.bookmakers || []).includes(bm);
-              return (
-                <button key={bm} onClick={() => toggleBookmaker(bm)} disabled={savingBookmakers || emailConnections.length === 0}
-                  style={{ padding: '7px 14px', borderRadius: '20px', border: 'none', cursor: 'pointer', backgroundColor: actif ? '#f97316' : 'var(--c-1a1a1a)', color: actif ? 'white' : 'var(--c-666)', fontSize: '12px', fontWeight: '600' }}>
-                  {bm}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-      )}
-
-      <button onClick={sauvegarderProfil} disabled={saving}
-        style={{ width: '100%', padding: '14px', background: saved ? 'rgba(34,197,94,0.15)' : 'linear-gradient(135deg, #f97316, #ea580c)', color: saved ? '#22c55e' : 'white', border: saved ? '1px solid rgba(34,197,94,0.3)' : 'none', borderRadius: '12px', cursor: 'pointer', fontSize: '15px', fontWeight: '700' }}>
-        {saved ? t('profile_saved') : saving ? t('saving_text') : t('profile_save')}
-      </button>
-
-      {/* Zone dangereuse -- suppression de compte (Loi 25, droit a l'effacement). Section separee,
-          bordure rouge discrete, jamais au meme niveau visuel que les reglages normaux. */}
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', padding: '16px', border: '1px solid rgba(239,68,68,0.25)', marginTop: '24px' }}>
-        <p style={{ margin: '0 0 4px', color: '#ef4444', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{t('delete_account_section_title')}</p>
-        <p style={{ margin: '0 0 14px', color: 'var(--c-555)', fontSize: '12px', lineHeight: '1.5' }}>{t('delete_account_section_desc')}</p>
-        <button type="button" onClick={() => setShowDeleteModal(true)}
-          style={{ padding: '10px 18px', backgroundColor: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>
-          {t('delete_account_btn')}
-        </button>
-      </div>
-
-      {showDeleteModal && (
-        <DeleteAccountModal lang={lang} onConfirm={onDeleteAccount} onClose={() => setShowDeleteModal(false)} />
-      )}
-    </div>
-  );
-}
-
 // Nombre de paris sauvegardes (saved_picks, status='saved') pour le badge sur l'onglet
 // Analyses de la sidebar/bottom nav. Abonnement realtime : reste a jour quand l'espace de
 // travail Analyse sauvegarde/supprime/place un pari, sans avoir a faire remonter l'etat.
@@ -1239,6 +826,25 @@ function pushHomeUrl() {
   window.history.pushState({}, '', '/');
 }
 
+// ===================== Historique du navigateur pour Profil/Reglages (refonte du 30 nov 2026) ====
+// /profil et /parametres(/informations|preferences|securite) -- memes principes que l'auth/
+// l'onboarding plus haut : pushState a chaque OUVERTURE/AVANCEE (jamais replaceState), toujours
+// redecouvert depuis l'URL au premier rendu ET sur popstate (voir l'ecouteur plus bas), pour que
+// le bouton retour du navigateur/telephone fonctionne correctement sur ces deux pages. Le bouton
+// "Retour" interne a ces pages pousse lui aussi une nouvelle entree (jamais history.back()) --
+// meme raison que goHome() plus bas : reste correct meme si l'utilisateur a atterri directement
+// sur l'URL (lien partage/rechargement), sans entree reelle derriere dans l'historique.
+function settingsSubPageFromPath(pathname) {
+  const m = pathname.match(/^\/parametres\/(informations|preferences|securite)$/);
+  return m ? m[1] : null;
+}
+function pushProfileUrl() {
+  window.history.pushState({}, '', '/profil');
+}
+function pushSettingsUrl(subPage) {
+  window.history.pushState({}, '', subPage ? `/parametres/${subPage}` : '/parametres');
+}
+
 // ===================== Pages legales (confidentialite/conditions, refonte du 27 nov 2026) =========
 // Adresses publiques dediees, independantes de tout etat d'authentification -- exigees par Google
 // pour publier la connexion Google (voir src/LegalPage.js). Chaque page existe en FR et en EN sous
@@ -1260,7 +866,7 @@ function legalUrlFor(page, lang) {
   return page === 'privacy' ? '/privacy' : '/terms';
 }
 
-function App() {
+function AppInner() {
   // Lien d'invitation /pool/join/:code — detecte une fois, utilise pour forcer l'auth
   // et atterrir directement sur l'onglet Pool (en mode "rejoindre") apres connexion.
   const poolJoinCode = /^\/pool\/join\/[A-Za-z0-9]+/i.test(window.location.pathname)
@@ -1268,14 +874,19 @@ function App() {
     : null;
   const [page, setPage] = useState(() => {
     if (window.location.search.includes('admin=betrics2026')) return 'admin';
+    if (window.location.pathname === '/profil') return 'profil';
+    if (window.location.pathname.startsWith('/parametres')) return 'parametres';
     const pageParam = new URLSearchParams(window.location.search).get('page');
-    if (pageParam === 'profile') return 'profile';
+    // Ancienne route "?page=profile" (liens/signets existants, ex-page profil+reglages combinee,
+    // retiree -- voir src/SettingsPage.js) : son equivalent le plus proche est desormais Reglages.
+    if (pageParam === 'profile') return 'parametres';
     // Ancienne route des Modeles (liens/signets/menus existants) : redirige vers Analyses, le
     // sous-onglet Modeles est selectionne par l'initialiseur de statsSousOnglet ci-dessous.
     if (pageParam === 'props') return 'stats';
     if (poolJoinCode) return 'pooldraft';
     return 'home';
   });
+  const [settingsSubPage, setSettingsSubPage] = useState(() => settingsSubPageFromPath(window.location.pathname));
   // Analyses fusionne desormais Matchs (ex-"Analyses") et Modeles en un seul onglet de nav avec
   // un controle segmente interne (voir plus bas, pres du selecteur NHL/NFL) -- "Modeles" n'est
   // plus une page/un onglet de navigation a part entiere. ?page=props reste un alias qui ouvre
@@ -1538,6 +1149,18 @@ function App() {
       setAuthMode(authModeFromSearch(window.location.search));
       setOnboardingStep(onboardingStepFromSearch(window.location.search));
       setLegalRoute(legalRouteFromPath(window.location.pathname));
+      // Profil/Reglages (voir pushProfileUrl/pushSettingsUrl plus haut) : fonction de mise a
+      // jour (pas une fermeture sur `page`, qui serait figee a la valeur du montage de cet
+      // effet avec des dependances vides) -- repasse a 'home' en quittant l'une de ces deux
+      // pages par le bouton retour, meme convention que le bouton "Retour" interne de toute
+      // autre page secondaire (Bankroll/PerformanceInsights : onBack => setPage('home')).
+      const { pathname } = window.location;
+      setPage(p => {
+        if (pathname === '/profil') return 'profil';
+        if (pathname.startsWith('/parametres')) return 'parametres';
+        return (p === 'profil' || p === 'parametres') ? 'home' : p;
+      });
+      setSettingsSubPage(settingsSubPageFromPath(pathname));
     }
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -1592,6 +1215,32 @@ function App() {
     setAuthMode(null);
     setOnboardingStep(null);
     setLegalRoute(target);
+  }
+
+  // Profil (/profil) et Reglages (/parametres, + sous-pages) -- voir pushProfileUrl/
+  // pushSettingsUrl/settingsSubPageFromPath plus haut. Les boutons "Retour" internes a ces pages
+  // poussent une nouvelle entree (jamais history.back()), meme raison que goHome() ci-dessus.
+  function goToProfile() {
+    pushProfileUrl();
+    setPage('profil');
+  }
+  function goToSettings() {
+    pushSettingsUrl(null);
+    setPage('parametres');
+    setSettingsSubPage(null);
+  }
+  function openSettingsSub(sub) {
+    pushSettingsUrl(sub);
+    setSettingsSubPage(sub);
+  }
+  function closeSettingsSub() {
+    pushSettingsUrl(null);
+    setSettingsSubPage(null);
+  }
+  function closeProfileOrSettings() {
+    pushHomeUrl();
+    setPage('home');
+    setSettingsSubPage(null);
   }
 
   // ===================== Pages legales (src/LegalPage.js) =====================
@@ -1776,7 +1425,7 @@ function App() {
     // de titre de page -- le contenu de chaque page porte deja son propre h1/h2).
     const titresPage = {
       home: t('nav_tab_home'), stats: t('nav_tab_analyses'),
-      profile: t('menu_settings'), bets: t('menu_bets'), bankroll: t('menu_bankroll'),
+      profil: t('profile_title'), parametres: t('settings_title'), bets: t('menu_bets'), bankroll: t('menu_bankroll'),
       performance: t('perf_title'), pooldraft: t('nav_tab_pool'), admin: t('menu_admin'),
     };
     const pageTitle = joueurFicheGlobal
@@ -1799,8 +1448,12 @@ function App() {
           onBack={() => setEquipeFicheGlobal(null)}
           onSelectPlayer={(j) => { setEquipeFicheGlobal(null); setJoueurFicheGlobal(j); }} />
       </div>
-    ) : page === 'profile' ? (
-      <ProfilePage utilisateur={utilisateur} onBack={() => setPage('home')} lang={lang} onDeleteAccount={handleDeleteAccount} />
+    ) : page === 'profil' ? (
+      <ProfilePage utilisateur={utilisateur} lang={lang} onBack={closeProfileOrSettings} onGoToSettings={goToSettings} onGoToPersonalInfo={() => { goToSettings(); openSettingsSub('informations'); }} />
+    ) : page === 'parametres' ? (
+      <SettingsPage utilisateur={utilisateur} lang={lang} setLang={setLang} onBack={closeProfileOrSettings}
+        subPage={settingsSubPage} onOpenSub={openSettingsSub} onCloseSub={closeSettingsSub}
+        onLogout={handleDeconnexion} onDeleteAccount={handleDeleteAccount} onOpenLegal={openLegalRoute} />
     ) : page === 'bets' ? (
       <BetsPage lang={lang} />
     ) : page === 'bankroll' ? (
@@ -1841,7 +1494,7 @@ function App() {
           <AppSidebar
             tabsPrincipaux={tabsPrincipaux} tabsSecondaires={tabsSecondaires} activeId={activeId} onSelectTab={handleSelectTab}
             utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-            onGoToProfile={() => setPage('profile')} onLogout={handleDeconnexion} t={t}
+            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} t={t}
             isAdmin={isAdmin} onGoToAdmin={() => setPage('admin')}
           />
         )}
@@ -1851,7 +1504,7 @@ function App() {
             title={pageTitle} onGoHome={() => handleSelectTab({ id: 'home' })}
             utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName}
             themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-            onGoToProfile={() => setPage('profile')} onLogout={handleDeconnexion} t={t}
+            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} t={t}
             isAdmin={isAdmin} onGoToAdmin={() => setPage('admin')}
           />
         )}
@@ -1929,6 +1582,18 @@ function App() {
     </>
   );
 }
- 
+
+// Enveloppe PreferencesProvider (src/PreferencesContext.js, format des cotes + devise) autour de
+// TOUTE l'app -- `App` reste le nom/la signature exportee (import App from './App'; <App />),
+// aucun test existant n'a besoin de changer. Le Provider ecoute sa propre session (voir ce
+// fichier) : decouple d'AppInner, qui reste sinon totalement inchange.
+function App() {
+  return (
+    <PreferencesProvider>
+      <AppInner />
+    </PreferencesProvider>
+  );
+}
+
 export default App;
  

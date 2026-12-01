@@ -1,6 +1,7 @@
 import React from 'react';
 import { BOOKMAKERS_SUPPORTES } from './bookmakers';
 import { autoBookmakerForAccount, bookmakerDepuisKind } from './bankrollCalc';
+import { formatOdds, parseOdds } from './oddsFormat';
 
 export const TYPES_BET = ['Moneyline', 'Prop joueur', 'Total', 'Parlay'];
 export const STAT_VALEURS = ['buts', 'passes', 'points', 'tirs', 'hits', 'blocs'];
@@ -29,7 +30,10 @@ export const champStyle = { width: '100%', padding: '10px 12px', backgroundColor
 export const labelStyle = { color: '#555', fontSize: '12px', marginBottom: '6px', fontWeight: '500' };
 
 // Construit un objet form (utilise par BetAutoForm) a partir d'une ligne bets_auto existante.
-export function formDepuisBetAuto(data) {
+// `oddsFormat` (defaut 'decimal') : la cote STOCKEE reste toujours decimale (data.cote) -- ce
+// parametre ne change que la valeur AFFICHEE dans le champ de saisie, dans le format choisi par
+// l'utilisateur (voir src/oddsFormat.js/src/PreferencesContext.js).
+export function formDepuisBetAuto(data, oddsFormat = 'decimal') {
   const estTotal = data.type_bet === 'Total';
   return {
     // Optionnel (voir le champ "sportsbook d'origine") : une valeur existante mais non reconnue
@@ -43,7 +47,7 @@ export function formDepuisBetAuto(data) {
     over_under: estTotal && data.stat_type === 'Under' ? 'under' : 'over',
     ligne: data.ligne ?? '',
     mise: data.mise ?? '',
-    cote: data.cote ?? '',
+    cote: data.cote != null ? formatOdds(data.cote, oddsFormat).replace('—', '') : '',
     equipe: data.equipe || '',
     adversaire: data.adversaire || '',
     date_match: data.game_date || '',
@@ -51,9 +55,13 @@ export function formDepuisBetAuto(data) {
   };
 }
 
-// Traduit un objet form vers les colonnes de la table bets_auto.
-export function champsDBDepuisForm(form, t) {
-  const gainPotentiel = form.mise && form.cote ? (parseFloat(form.mise) * parseFloat(form.cote) - parseFloat(form.mise)) : null;
+// Traduit un objet form vers les colonnes de la table bets_auto. `form.cote` est saisi dans le
+// format choisi par l'utilisateur (voir BetAutoForm ci-dessous) -- TOUJOURS reconverti en decimal
+// ici (parseOdds) avant l'enregistrement : la cote canonique en base reste decimale, sans
+// exception (voir src/oddsFormat.js).
+export function champsDBDepuisForm(form, t, oddsFormat = 'decimal') {
+  const coteDecimale = parseOdds(form.cote, oddsFormat);
+  const gainPotentiel = form.mise && coteDecimale ? (parseFloat(form.mise) * coteDecimale - parseFloat(form.mise)) : null;
   const statType = form.type_bet === 'Prop joueur'
     ? (t ? t(`stat_${form.stat_pariee}`) : form.stat_pariee) || null
     : form.type_bet === 'Total'
@@ -69,7 +77,7 @@ export function champsDBDepuisForm(form, t) {
     stat_type: statType,
     ligne: form.ligne !== '' ? parseFloat(form.ligne) : null,
     mise: parseFloat(form.mise),
-    cote: parseFloat(form.cote),
+    cote: coteDecimale,
     gain_potentiel: gainPotentiel !== null ? parseFloat(gainPotentiel.toFixed(2)) : null,
     game_date: form.date_match || null,
     game_id: form.game_id || null,
@@ -78,7 +86,7 @@ export function champsDBDepuisForm(form, t) {
 
 // Champs du formulaire, adaptes au type de pari selectionne (Moneyline / Prop joueur / Total / Parlay).
 // Partage entre BetImportFlow (creation) et BetDetailSheet (edition).
-export function BetAutoForm({ form, setForm, t, accounts, onCreateAccount }) {
+export function BetAutoForm({ form, setForm, t, accounts, onCreateAccount, oddsFormat = 'decimal' }) {
   const STAT_OPTIONS = STAT_VALEURS.map(v => ({ value: v, label: t(`stat_${v}`) }));
   const estMoneyline = form.type_bet === 'Moneyline';
   const estProp = form.type_bet === 'Prop joueur';
@@ -202,7 +210,10 @@ export function BetAutoForm({ form, setForm, t, accounts, onCreateAccount }) {
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
         {champ('mise', t('import_field_stake'), { type: 'number' })}
-        {champ('cote', t('import_field_odds'), { type: 'number', step: '0.01' })}
+        {champ('cote', `${t('import_field_odds')} (${oddsFormat === 'american' ? t('odds_format_american') : t('odds_format_decimal')})`, {
+          type: 'text', inputMode: oddsFormat === 'american' ? 'text' : 'decimal',
+          placeholder: oddsFormat === 'american' ? '-110' : '1.91',
+        })}
       </div>
       {champ('date_match', t('import_field_match_date'), { type: 'date' })}
     </>

@@ -5,6 +5,8 @@ import { trouverGameId } from './nhlGameLookup';
 import { BOOKMAKERS_SUPPORTES } from './bookmakers';
 import { TYPES_BET, TYPE_BET_DEPUIS_IA, STAT_VALEURS, mapperStatDepuisIA, champsDBDepuisForm, champStyle, labelStyle, BetAutoForm } from './BetAutoForm';
 import { BOOKMAKER_VERS_KIND } from './bankrollCalc';
+import { usePreferences } from './PreferencesContext';
+import { formatOdds, parseOdds } from './oddsFormat';
 
 // apercu / imageBase64 : image deja choisie et normalisee par Dashboard.js
 // (le flow n'affiche plus de choix camera/galerie, il part directement de l'apercu)
@@ -19,6 +21,7 @@ import { BOOKMAKER_VERS_KIND } from './bankrollCalc';
 // (src/Bankroll.js, qui peut ouvrir directement la feuille de depot du compte).
 function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, onEnregistrer, accounts, defaultAccountId, onCreateAccount, availableForAccount, onAddMoney }) {
   const t = getT(lang);
+  const { oddsFormat } = usePreferences();
   const [step, setStep] = React.useState(1);
   const [analysing, setAnalysing] = React.useState(false);
   const [erreur, setErreur] = React.useState('');
@@ -40,7 +43,8 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
     game_id: '',
   });
 
-  const gainPotentiel = form.mise && form.cote ? (parseFloat(form.mise) * parseFloat(form.cote) - parseFloat(form.mise)) : null;
+  const coteDecimaleAffichee = parseOdds(form.cote, oddsFormat);
+  const gainPotentiel = form.mise && coteDecimaleAffichee ? (parseFloat(form.mise) * coteDecimaleAffichee - parseFloat(form.mise)) : null;
 
   React.useEffect(() => { analyser(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -70,7 +74,10 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
         over_under: extrait.over_under === 'under' ? 'under' : 'over',
         ligne: extrait.ligne ?? '',
         mise: extrait.mise ?? '',
-        cote: extrait.cote ?? '',
+        // extrait.cote vient du parseur IA (bet-screenshot-parser) en DECIMAL -- converti vers
+        // le format d'affichage choisi, jamais laisse tel quel (voir champsDBDepuisForm, qui
+        // reconvertira cette valeur affichee vers le decimal au moment d'enregistrer).
+        cote: extrait.cote != null ? formatOdds(extrait.cote, oddsFormat).replace('—', '') : '',
         equipe: extrait.equipe || '',
         adversaire: extrait.adversaire || '',
         date_match: extrait.date_match || '',
@@ -101,7 +108,7 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
     }
     setSaving(true);
     try {
-      const inseree = await onEnregistrer(champsDBDepuisForm(form, t));
+      const inseree = await onEnregistrer(champsDBDepuisForm(form, t, oddsFormat));
       if (!inseree) { setSaving(false); return; }
       setStep(3);
 
@@ -168,7 +175,7 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
       {step === 2 && (
         <div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '16px' }}>
-            <BetAutoForm form={form} setForm={setForm} t={t} accounts={accounts} onCreateAccount={onCreateAccount} />
+            <BetAutoForm form={form} setForm={setForm} t={t} accounts={accounts} onCreateAccount={onCreateAccount} oddsFormat={oddsFormat} />
             <div>
               <div style={labelStyle}>{t('import_field_potential')}</div>
               <div style={{ ...champStyle, backgroundColor: '#080808', color: '#22c55e', fontWeight: '700' }}>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import {
-  COUNTRIES, REGIONS_BY_COUNTRY, USERNAME_REGEX, RESERVED_USERNAMES, minimumAgeFor, computeAge,
+  COUNTRIES, REGIONS_BY_COUNTRY, minimumAgeFor, computeAge, useUsernameAvailability,
 } from './profileConfig';
 import DeleteAccountModal from './DeleteAccountModal';
 
@@ -50,7 +50,7 @@ export default function ProfileSetup({ utilisateur, lang = 'fr', onComplete, onL
   const [lastName, setLastName] = useState(prefill.nom);
   const [username, setUsername] = useState('');
   const [originalUsername, setOriginalUsername] = useState(null);
-  const [usernameStatus, setUsernameStatus] = useState('idle'); // idle | checking | available | taken | invalid
+  const usernameStatus = useUsernameAvailability(username, originalUsername);
   const [country, setCountry] = useState('CA');
   const [region, setRegion] = useState('');
   const [birthDate, setBirthDate] = useState('');
@@ -76,25 +76,6 @@ export default function ProfileSetup({ utilisateur, lang = 'fr', onComplete, onL
     return () => { annule = true; };
   }, [utilisateur?.id]);
 
-  // Validation de forme instantanee + verification de disponibilite avec debounce de 400 ms
-  // (RPC is_username_available, voir supabase/migrations/20261127_profile_setup.sql) -- jamais
-  // appelee pour le nom d'utilisateur DEJA enregistre et inchange (sinon la RPC le signalerait
-  // "deja pris" puisqu'il appartient bien a une ligne existante -- la sienne).
-  useEffect(() => {
-    if (!username) { setUsernameStatus('idle'); return undefined; }
-    if (originalUsername && username === originalUsername) { setUsernameStatus('available'); return undefined; }
-    if (!USERNAME_REGEX.test(username) || RESERVED_USERNAMES.includes(username.toLowerCase())) {
-      setUsernameStatus('invalid');
-      return undefined;
-    }
-    setUsernameStatus('checking');
-    const handle = setTimeout(async () => {
-      const { data, error } = await supabase.rpc('is_username_available', { p_username: username });
-      setUsernameStatus(error ? 'invalid' : (data ? 'available' : 'taken'));
-    }, 400);
-    return () => clearTimeout(handle);
-  }, [username, originalUsername]);
-
   const regionsDisponibles = REGIONS_BY_COUNTRY[country] || [];
   const age = useMemo(() => computeAge(birthDate), [birthDate]);
   const ageMinimum = minimumAgeFor(country, region);
@@ -110,6 +91,10 @@ export default function ProfileSetup({ utilisateur, lang = 'fr', onComplete, onL
     if (!peutContinuer) return;
     setSubmitting(true);
     setErreur('');
+    // Valeurs par defaut des preferences d'affichage (src/oddsFormat.js/src/PreferencesContext.js),
+    // choisies UNE SEULE FOIS ici selon la region/pays -- toujours modifiables ensuite dans les
+    // reglages. Quebec => cotes decimales (convention locale) ; sinon americain. Etats-Unis =>
+    // devise USD ; sinon CAD.
     const { error } = await supabase.from('profiles').upsert({
       id: utilisateur.id,
       first_name: firstName.trim(),
@@ -118,6 +103,8 @@ export default function ProfileSetup({ utilisateur, lang = 'fr', onComplete, onL
       country,
       region,
       birth_date: birthDate,
+      odds_format: region === 'QC' ? 'decimal' : 'american',
+      currency: country === 'US' ? 'USD' : 'CAD',
       profile_completed_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });

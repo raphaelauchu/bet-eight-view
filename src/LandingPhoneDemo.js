@@ -58,9 +58,9 @@ function HomeDemoScreen({ t }) {
       </div>
       <div style={{ fontSize: '10px', color: '#888', fontWeight: '700', marginBottom: '2px' }}>{t('home_recent_bets')}</div>
       <div style={{ fontSize: '11px', transform: 'scale(0.92)', transformOrigin: 'top left', width: '108%' }}>
-        <BetRow t={t} title="MTL @ TOR" bookmaker="BET99" odds={1.91} stake={40} status="won" profit={36.4} />
-        <BetRow t={t} title="A. Bouchard — 2+ tirs" bookmaker="Betway" odds={2.2} stake={25} status="lost" profit={-25} bordered />
-        <BetRow t={t} title="BOS @ NYR" bookmaker="bet365" odds={2.05} stake={15} status="pending" bordered />
+        <BetRow oddsFormat="decimal" t={t} title="MTL @ TOR" bookmaker="BET99" odds={1.91} stake={40} status="won" profit={36.4} />
+        <BetRow oddsFormat="decimal" t={t} title="A. Bouchard — 2+ tirs" bookmaker="Betway" odds={2.2} stake={25} status="lost" profit={-25} bordered />
+        <BetRow oddsFormat="decimal" t={t} title="BOS @ NYR" bookmaker="bet365" odds={2.05} stake={15} status="pending" bordered />
       </div>
     </div>
   );

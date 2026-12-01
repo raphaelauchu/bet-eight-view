@@ -149,7 +149,7 @@ export default function LandingBankrollCard({ t }) {
       <div className="landing2-bankroll-recent-title">{t('home_recent_bets')}</div>
       <div className="landing2-bankroll-recent-bets">
         {recentBets.map((b, i) => (
-          <BetRow key={i} t={t} title={b.title} bookmaker={b.bookmaker} odds={b.odds} stake={b.stake} status={b.status} profit={b.profit} bordered={i > 0} />
+          <BetRow oddsFormat="decimal" key={i} t={t} title={b.title} bookmaker={b.bookmaker} odds={b.odds} stake={b.stake} status={b.status} profit={b.profit} bordered={i > 0} />
         ))}
       </div>
 

@@ -1,3 +1,6 @@
+import { useState, useEffect } from 'react';
+import { supabase } from './supabase';
+
 // ===================== Config de la porte d'entree "Complete ton profil" (src/ProfileSetup.js) ===
 // Meme mecanisme que les autres drapeaux du projet (src/onboardingConfig.js, src/authConfig.js) :
 // repasser PROFILE_SETUP_ENABLED a `false` retire entierement cette etape (voir src/App.js, seul
@@ -104,4 +107,29 @@ export function computeAge(birthDateStr, today = new Date()) {
   const aEuPasAnniversaireCetteAnnee = (today.getMonth() + 1 < mo) || (today.getMonth() + 1 === mo && today.getDate() < d);
   if (aEuPasAnniversaireCetteAnnee) age -= 1;
   return age;
+}
+
+// Verification de disponibilite du nom d'utilisateur, partagee par src/ProfileSetup.js (premiere
+// completion de profil) ET src/SettingsPage.js (modification ulterieure) -- validation de forme
+// instantanee puis debounce de 400 ms vers la RPC is_username_available (voir supabase/migrations/
+// 20261127_profile_setup.sql). `originalUsername` (son PROPRE nom d'utilisateur actuel, ou null/
+// vide si aucun encore) n'est jamais re-verifie contre la RPC -- sinon elle le signalerait "deja
+// pris" puisqu'il appartient bien a sa propre ligne.
+export function useUsernameAvailability(username, originalUsername) {
+  const [status, setStatus] = useState('idle'); // idle | checking | available | taken | invalid
+  useEffect(() => {
+    if (!username) { setStatus('idle'); return undefined; }
+    if (originalUsername && username === originalUsername) { setStatus('available'); return undefined; }
+    if (!USERNAME_REGEX.test(username) || RESERVED_USERNAMES.includes(username.toLowerCase())) {
+      setStatus('invalid');
+      return undefined;
+    }
+    setStatus('checking');
+    const handle = setTimeout(async () => {
+      const { data, error } = await supabase.rpc('is_username_available', { p_username: username });
+      setStatus(error ? 'invalid' : (data ? 'available' : 'taken'));
+    }, 400);
+    return () => clearTimeout(handle);
+  }, [username, originalUsername]);
+  return status;
 }

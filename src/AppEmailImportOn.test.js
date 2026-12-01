@@ -63,6 +63,8 @@ beforeEach(() => {
 
 test('EMAIL_IMPORT_ENABLED=true : le bloc "My Bookmakers" reapparait integralement (Gmail/Outlook, parsing, liste de bookmakers)', async () => {
   render(<App />);
+  await screen.findByText('Sign-in & security');
+  fireEvent.click(screen.getByText('Sign-in & security'));
   await screen.findByText('My Bookmakers');
   expect(screen.getByText('Connect your Gmail to automatically import bets received by email.')).toBeInTheDocument();
   expect(screen.getByText('Connect Gmail')).toBeInTheDocument();
@@ -73,6 +75,8 @@ test('EMAIL_IMPORT_ENABLED=true : le bloc "My Bookmakers" reapparait integraleme
 
 test('EMAIL_IMPORT_ENABLED=true : le drapeau active aussi la lecture de user_email_connections', async () => {
   render(<App />);
+  await screen.findByText('Sign-in & security');
+  fireEvent.click(screen.getByText('Sign-in & security'));
   await screen.findByText('My Bookmakers');
   expect(supabase.from).toHaveBeenCalledWith('user_email_connections');
 });

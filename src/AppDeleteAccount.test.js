@@ -64,7 +64,15 @@ beforeEach(() => {
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
 
+// "Connexion et securite" -- sous-page de la nouvelle page Reglages (src/SettingsPage.js), qui
+// contient desormais "Danger zone" (avant : directement sur l'ex-page de profil combinee).
+async function ouvrirSecurite() {
+  await screen.findByText('Sign-in & security');
+  fireEvent.click(screen.getByText('Sign-in & security'));
+}
+
 async function ouvrirModaleEtTaperDelete() {
+  await ouvrirSecurite();
   await screen.findByText('Danger zone');
   fireEvent.click(screen.getByText('Delete my account'));
   await screen.findByText('Delete your account?');
@@ -72,9 +80,10 @@ async function ouvrirModaleEtTaperDelete() {
   fireEvent.change(screen.getByPlaceholderText('DELETE'), { target: { value: 'DELETE' } });
 }
 
-test('bouton "Delete my account" visible dans la page de profil ("Danger zone"), bloc "My Bookmakers" absent (EMAIL_IMPORT_ENABLED=false)', async () => {
+test('bouton "Delete my account" visible dans "Connexion et securite" ("Danger zone"), bloc "My Bookmakers" absent (EMAIL_IMPORT_ENABLED=false)', async () => {
   mockSupabaseConnecte();
   render(<App />);
+  await ouvrirSecurite();
   await screen.findByText('Danger zone');
   expect(screen.getByText('Delete my account')).toBeInTheDocument();
   expect(screen.queryByText('My Bookmakers')).not.toBeInTheDocument();
@@ -84,6 +93,7 @@ test('bouton "Delete my account" visible dans la page de profil ("Danger zone"),
 test('le bouton final de la modale reste desactive jusqu\'a ce que "DELETE" soit tape exactement', async () => {
   mockSupabaseConnecte();
   render(<App />);
+  await ouvrirSecurite();
   await screen.findByText('Danger zone');
   fireEvent.click(screen.getByText('Delete my account'));
   await screen.findByText('Delete your account?');

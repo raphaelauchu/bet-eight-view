@@ -51,12 +51,15 @@ const UTILISATEUR = { id: 'u1', email: 'alex@example.com' };
 function mockSupabase({ onboardingCompleted = true, connecteAuDepart = true, profileCompleted = true } = {}) {
   const accountInserts = [];
   const profileUpserts = [];
-  let authStateCallback = null;
+  // Tableau, pas une seule reference : src/PreferencesContext.js (format des cotes/devise)
+  // souscrit maintenant lui aussi a onAuthStateChange, en plus d'AppInner -- declencherConnexion
+  // doit rejouer TOUS les abonnes, jamais seulement le dernier a s'etre inscrit.
+  const authStateCallbacks = [];
 
   supabase.auth.getSession.mockResolvedValue({ data: { session: connecteAuDepart ? { user: UTILISATEUR } : null } });
   supabase.auth.getUser.mockResolvedValue({ data: { user: UTILISATEUR } });
   supabase.auth.onAuthStateChange.mockImplementation((cb) => {
-    authStateCallback = cb;
+    authStateCallbacks.push(cb);
     return { data: { subscription: { unsubscribe: jest.fn() } } };
   });
   supabase.from.mockImplementation((table) => {
@@ -80,7 +83,7 @@ function mockSupabase({ onboardingCompleted = true, connecteAuDepart = true, pro
     accountInserts, profileUpserts,
     // Simule la connexion reussie APRES le montage (inscription + confirmation, ou connexion
     // d'un compte existant) -- rejoue exactement ce que fait l'abonnement reel d'App().
-    declencherConnexion() { authStateCallback?.('SIGNED_IN', { user: UTILISATEUR }); },
+    declencherConnexion() { authStateCallbacks.forEach(cb => cb?.('SIGNED_IN', { user: UTILISATEUR })); },
   };
 }
 

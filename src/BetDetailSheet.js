@@ -6,6 +6,8 @@ import { BottomSheet } from './BottomSheet';
 import { BET_TYPES } from './betTypes';
 import { BOOKMAKERS_SUPPORTES } from './bookmakers';
 import { champStyle, labelStyle, BetAutoForm, formDepuisBetAuto, champsDBDepuisForm } from './BetAutoForm';
+import { usePreferences } from './PreferencesContext';
+import { formatOdds, parseOdds } from './oddsFormat';
 
 // Panneau de detail d'un pari (src/Bets.js, seul appelant) : volet coulissant depuis la droite
 // sur desktop/tablette (portail, jamais un enfant DOM de la ligne qui l'ouvre -- meme raison que
@@ -78,6 +80,7 @@ export function DetailPanel({ title, onClose, children }) {
 
 function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, onSave, accounts }) {
   const t = getT(lang);
+  const { oddsFormat } = usePreferences();
   const [mode, setMode] = React.useState('view');
   const [formManuel, setFormManuel] = React.useState(null);
   const [formAuto, setFormAuto] = React.useState(null);
@@ -95,11 +98,11 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
         bookmaker: BOOKMAKERS_SUPPORTES.includes(d.bookmaker) ? d.bookmaker : '',
         account_id: d.account_id || null,
         mise: d.mise ?? '',
-        cote: d.cote ?? '',
+        cote: d.cote != null ? formatOdds(d.cote, oddsFormat).replace('—', '') : '',
         date_pari: d.date_pari ? d.date_pari.slice(0, 10) : '',
       });
     } else {
-      setFormAuto(formDepuisBetAuto(item.data));
+      setFormAuto(formDepuisBetAuto(item.data, oddsFormat));
     }
   }, [item]);
 
@@ -132,11 +135,11 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
           bookmaker: formManuel.bookmaker || null,
           account_id: formManuel.account_id || null,
           mise: parseFloat(formManuel.mise),
-          cote: parseFloat(formManuel.cote),
+          cote: parseOdds(formManuel.cote, oddsFormat),
           date_pari: formManuel.date_pari || null,
         });
       } else {
-        await onSave(item, champsDBDepuisForm(formAuto, t));
+        await onSave(item, champsDBDepuisForm(formAuto, t, oddsFormat));
       }
       setMode('view');
     } finally {
@@ -163,7 +166,7 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
                 {ligne('Bookmaker', data.bookmaker)}
                 {ligne(t('bank_form_account_label'), compteUtilise)}
                 {ligne(t('bets_stake'), data.mise != null ? `$${data.mise}` : null)}
-                {ligne(t('bets_odds'), data.cote)}
+                {ligne(t('bets_odds'), formatOdds(data.cote, oddsFormat))}
                 {ligne(t('import_field_potential'), data.mise && data.cote ? `+$${(data.mise * data.cote - data.mise).toFixed(2)}` : null)}
                 {ligne('Date', formatDate(data.date_pari))}
               </>
@@ -178,7 +181,7 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
                 {ligne('Bookmaker', data.bookmaker)}
                 {ligne(t('bank_form_account_label'), compteUtilise)}
                 {ligne(t('bets_stake'), data.mise != null ? `$${data.mise}` : null)}
-                {ligne(t('bets_odds'), data.cote)}
+                {ligne(t('bets_odds'), formatOdds(data.cote, oddsFormat))}
                 {ligne(t('import_field_potential'), data.gain_potentiel != null ? `+$${parseFloat(data.gain_potentiel).toFixed(2)}` : null)}
                 {ligne(t('bet_detail_match_date'), formatDate(data.game_date))}
                 {ligne(t('bet_detail_game_id'), data.game_id)}
@@ -227,7 +230,7 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
           )}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             {champManuel(formManuel, setFormManuel, 'mise', t('bets_stake'), { type: 'number' })}
-            {champManuel(formManuel, setFormManuel, 'cote', t('bets_odds'), { type: 'number', step: '0.01' })}
+            {champManuel(formManuel, setFormManuel, 'cote', `${t('bets_odds')} (${oddsFormat === 'american' ? t('odds_format_american') : t('odds_format_decimal')})`, { type: 'text', placeholder: oddsFormat === 'american' ? '-110' : '1.91' })}
           </div>
           {champManuel(formManuel, setFormManuel, 'date_pari', 'Date', { type: 'date' })}
 
@@ -242,7 +245,7 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
 
       {mode === 'edit' && type === 'auto' && formAuto && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <BetAutoForm form={formAuto} setForm={setFormAuto} t={t} accounts={accounts} />
+          <BetAutoForm form={formAuto} setForm={setFormAuto} t={t} accounts={accounts} oddsFormat={oddsFormat} />
           <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
             <button onClick={() => setMode('view')} style={{ padding: '11px 20px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' }}>{t('cancel_btn')}</button>
             <button onClick={sauvegarder} disabled={saving} style={{ flex: 1, padding: '11px 20px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' }}>

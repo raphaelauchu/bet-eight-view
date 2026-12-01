@@ -5,6 +5,8 @@ import { readHideAmounts, MaskedDots } from './Home';
 import { titreBetAuto } from './betDisplay';
 import { DropdownPill } from './DropdownPill';
 import { ShareStatsButton } from './ShareStats';
+import { usePreferences } from './PreferencesContext';
+import { formatOdds } from './oddsFormat';
 import {
   normalizeAllBets, betsForAccount, refDateForBet, isWithinPeriod, signColor,
   computeGlobalBankroll, computeNetDeposits, computePeriodStats, computeUnrealizedProfit, computeTotalReturn,
@@ -68,6 +70,7 @@ const fmtMontant = (v) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`;
 const fmtMontantAbs = (v) => `$${v.toFixed(2)}`;
 
 export function PerformanceInsights({ utilisateur, lang = 'fr', onBack, initialPeriod = 'all' }) {
+  const { oddsFormat } = usePreferences();
   const t = getT(lang);
   const [hideAmounts] = useState(() => readHideAmounts());
   const [accounts, setAccounts] = useState([]);
@@ -289,7 +292,7 @@ export function PerformanceInsights({ utilisateur, lang = 'fr', onBack, initialP
             </div>
             <div style={carteStyle}>
               <div style={{ fontSize: '11px', color: 'var(--c-555)', fontWeight: '600', marginBottom: '8px' }}>{t('perf_avg_odds')}</div>
-              <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--c-white)' }}>{nbMisesPeriode ? coteMoyennePeriode.toFixed(2) : '—'}</div>
+              <div style={{ fontSize: '20px', fontWeight: '800', color: 'var(--c-white)' }}>{nbMisesPeriode ? formatOdds(coteMoyennePeriode, oddsFormat) : '—'}</div>
             </div>
           </div>
 
@@ -331,7 +334,7 @@ export function PerformanceInsights({ utilisateur, lang = 'fr', onBack, initialP
                       <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-white)', fontWeight: '600', borderBottom: '1px solid var(--c-141414)' }}>{b.title}</td>
                       <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-ccc)', borderBottom: '1px solid var(--c-141414)' }}>{b.bookmaker || '—'}</td>
                       <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-ccc)', borderBottom: '1px solid var(--c-141414)' }}>{hideAmounts ? <MaskedDots t={t} /> : `$${(b.stake || 0).toFixed(2)}`}</td>
-                      <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-ccc)', borderBottom: '1px solid var(--c-141414)' }}>{b.odds ? b.odds.toFixed(2) : '—'}</td>
+                      <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-ccc)', borderBottom: '1px solid var(--c-141414)' }}>{formatOdds(b.odds, oddsFormat)}</td>
                       <td style={{ padding: '10px 12px', fontSize: '13px', color: 'var(--c-ccc)', borderBottom: '1px solid var(--c-141414)' }}>{t(b.status === 'won' ? 'perf_result_won' : b.status === 'lost' ? 'perf_result_lost' : 'perf_result_active')}</td>
                       <td style={{ padding: '10px 12px', fontSize: '13px', fontWeight: '700', color: b.status === 'pending' ? 'var(--c-555)' : signColor(b.profit), borderBottom: '1px solid var(--c-141414)' }}>
                         {b.status === 'pending' ? '—' : hideAmounts ? <MaskedDots t={t} /> : fmtMontant(b.profit || 0)}

@@ -8,8 +8,10 @@ import {
   getSportsbooksPourProvince,
   getStatutLabelKey,
 } from './sportsbooksConfig';
-import { extraireComparaisonCotes, decimalToAmerican } from './cotes';
+import { extraireComparaisonCotes } from './cotes';
 import { DropdownPill } from './DropdownPill';
+import { usePreferences } from './PreferencesContext';
+import { formatOdds } from './oddsFormat';
 
 const PROVINCE_STORAGE_KEY = 'betrics_province';
 
@@ -54,28 +56,20 @@ function useProvinceUtilisateur(utilisateur) {
   return { province, chargement, confirmerProvince };
 }
 
-function formatPrixAmericain(decimal) {
-  const am = decimalToAmerican(decimal);
-  if (am == null) return '-';
-  return am > 0 ? `+${am}` : `${am}`;
-}
-
-function formatPrixDecimal(decimal) {
-  if (typeof decimal !== 'number' || !Number.isFinite(decimal)) return null;
-  return decimal.toFixed(2);
-}
-
 function moyenneDisponibles(valeurs) {
   const dispo = valeurs.filter(v => typeof v === 'number' && Number.isFinite(v));
   if (dispo.length === 0) return null;
   return dispo.reduce((a, b) => a + b, 0) / dispo.length;
 }
 
-// Cellule "cote" d'une colonne de marche : format americain + equivalent decimal, surlignage
-// sobre si c'est la meilleure cote disponible de la colonne, ecart vs moyenne sinon. En mode
-// apercu (ODDS_COMPARATOR_LIVE_DATA=false), toujours un tiret -- jamais de cote inventee, jamais
-// de mise en evidence.
+// Cellule "cote" d'une colonne de marche : format PREFERE de l'utilisateur en primaire (gros),
+// l'autre format en secondaire (petit) -- src/oddsFormat.js:formatOdds, src/PreferencesContext.js
+// (decimal par defaut pour un visiteur non connecte). Surlignage sobre si c'est la meilleure cote
+// disponible de la colonne, ecart vs moyenne sinon. En mode apercu
+// (ODDS_COMPARATOR_LIVE_DATA=false), toujours un tiret -- jamais de cote inventee, jamais de mise
+// en evidence.
 function CelluleCote({ prix, meilleurPrix, moyenne, apercu, t }) {
+  const { oddsFormat } = usePreferences();
   if (apercu) {
     return <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '13px', padding: '8px 6px' }}>—</div>;
   }
@@ -84,6 +78,7 @@ function CelluleCote({ prix, meilleurPrix, moyenne, apercu, t }) {
   }
   const estMeilleure = meilleurPrix != null && Math.abs(prix - meilleurPrix) < 1e-9;
   const ecartPct = moyenne ? ((prix - moyenne) / moyenne) * 100 : null;
+  const formatSecondaire = oddsFormat === 'american' ? 'decimal' : 'american';
   return (
     <div style={{
       textAlign: 'center',
@@ -93,9 +88,9 @@ function CelluleCote({ prix, meilleurPrix, moyenne, apercu, t }) {
       border: estMeilleure ? '1px solid rgba(249,115,22,0.35)' : '1px solid transparent',
     }}>
       <div style={{ fontSize: '13px', fontWeight: estMeilleure ? '800' : '600', color: estMeilleure ? '#f97316' : 'var(--c-ddd)' }}>
-        {formatPrixAmericain(prix)}
+        {formatOdds(prix, oddsFormat)}
       </div>
-      <div style={{ fontSize: '10px', color: 'var(--c-666)' }}>{formatPrixDecimal(prix)}</div>
+      <div style={{ fontSize: '10px', color: 'var(--c-666)' }}>{formatOdds(prix, formatSecondaire)}</div>
       {ecartPct != null && !estMeilleure && (
         <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>
           {ecartPct > 0 ? '+' : ''}{ecartPct.toFixed(1)}% {t('comparateur_ecart_moyenne')}

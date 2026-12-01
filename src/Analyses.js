@@ -8,6 +8,8 @@ import { supabase } from './supabase';
 import { getT } from './i18n';
 import { BetAutoForm, champsDBDepuisForm, TYPES_BET, STAT_VALEURS } from './BetAutoForm';
 import { BOOKMAKERS_SUPPORTES } from './bookmakers';
+import { usePreferences } from './PreferencesContext';
+import { formatOdds } from './oddsFormat';
 import HockeyTicker from './HockeyTicker';
 import { USE_LICENSED_NHL_ASSETS } from './brandAssetsConfig';
 import { playerAvatarUri, teamCrestUri, TeamJersey, TeamAbbrevText, PlayerHelmet, GoalieMask } from './BrandAssets';
@@ -352,17 +354,12 @@ function trouverGardienPartant(joueurs, abbrev, lineupDF) {
   return trouverJoueurParNomDF(joueurs, nomDF) || gardienRoster;
 }
 
-function formatCote(prix) {
-  if (prix == null) return '-';
-  if (typeof prix === 'number' && Number.isInteger(prix) && Math.abs(prix) >= 100) return prix > 0 ? `+${prix}` : `${prix}`;
-  return `${prix}`;
-}
-
 // Carte "sportsbook" du matchup : titre du match centre, date en italique, puis soit un message
 // discret si le match est deja joue, soit trois cases (visiteur / total / local) avec Moneyline,
 // Puck line et Total O/U. Base sur les memes donnees que getCotesHockey/trouverCotesPourMatch/
 // extraireCotesMatch ; affiche un message discret si aucune cote n'est disponible pour le match.
 function BlocCotesSportsbook({ donnees, abbrev1, abbrev2, nom1, nom2, dejaJoue }) {
+  const { oddsFormat } = usePreferences();
   const trouverParEquipe = (outcomes, nomEquipe) => outcomes?.find(o => {
     const n = (o.name || '').toLowerCase();
     const cible = nomEquipe.toLowerCase();
@@ -402,7 +399,7 @@ function BlocCotesSportsbook({ donnees, abbrev1, abbrev2, nom1, nom2, dejaJoue }
           <div style={{ fontSize: '11px', color: 'var(--c-white)', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{nom1}</div>
           <div style={{ marginBottom: '8px' }}>
             <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Moneyline</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatCote(ml1?.price)}</div>
+            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatOdds(ml1?.price, oddsFormat)}</div>
           </div>
           <div>
             <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Spread</div>
@@ -419,7 +416,7 @@ function BlocCotesSportsbook({ donnees, abbrev1, abbrev2, nom1, nom2, dejaJoue }
           <div style={{ fontSize: '11px', color: 'var(--c-white)', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{nom2}</div>
           <div style={{ marginBottom: '8px' }}>
             <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Moneyline</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatCote(ml2?.price)}</div>
+            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatOdds(ml2?.price, oddsFormat)}</div>
           </div>
           <div>
             <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Spread</div>
