@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   AnalysesFlux, tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex,
   buildSearchGroups, readAnalyseState, writeAnalyseState, formFromSavedPick,
-  buildMatchTab, calculerProbabiliteImplicite, calculerEdgePct, aggregerTendanceEquipe,
+  buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence, useWSTheme,
 } from './Analyses';
 import HockeyTicker from './HockeyTicker';
@@ -110,7 +110,7 @@ test('formFromSavedPick : pre-remplit le formulaire d\'ajout de pari existant (r
   expect(f2.equipe).toBe('MTL');
 });
 
-// ===================== Fonctions pures : matchup (edge, tendances, H2H, forme) =====================
+// ===================== Fonctions pures : matchup (tendances, H2H, forme) =====================
 
 const MATCH_BRUT = {
   id: 2026020001,
@@ -128,26 +128,6 @@ test('buildMatchTab : construit un onglet "match" persistable a partir d\'un mat
   expect(tab.nom).toBe('MTL VS TOR');
   expect(tab.match.awayTeam.abbrev).toBe('MTL');
   expect(tab.match.homeTeam.abbrev).toBe('TOR');
-});
-
-test('calculerProbabiliteImplicite : cote decimale -> probabilite 0-1, null si invalide', () => {
-  expect(calculerProbabiliteImplicite(2)).toBeCloseTo(0.5);
-  expect(calculerProbabiliteImplicite(1.5)).toBeCloseTo(0.6667, 3);
-  expect(calculerProbabiliteImplicite(null)).toBeNull();
-  expect(calculerProbabiliteImplicite(1)).toBeNull(); // cote <= 1 : invalide
-  expect(calculerProbabiliteImplicite('oups')).toBeNull();
-});
-
-test('calculerEdgePct : cas connus (modele vs cote implicite)', () => {
-  // Modele 60%, cote decimale 2.0 -> implicite 50% -> edge +10%.
-  expect(calculerEdgePct(60, 2)).toBe(10);
-  // Modele 40%, cote decimale 2.0 -> implicite 50% -> edge -10%.
-  expect(calculerEdgePct(40, 2)).toBe(-10);
-  // Modele 50%, cote "juste" (decimale 2.0 = 50% implicite) -> edge nul.
-  expect(calculerEdgePct(50, 2)).toBe(0);
-  // Aucune cote disponible -> etat vide (null), jamais un edge invente.
-  expect(calculerEdgePct(60, null)).toBeNull();
-  expect(calculerEdgePct(null, 2)).toBeNull();
 });
 
 test('aggregerTendanceEquipe : fiche/buts pour-contre par periode (L5/L10/Saison)', () => {

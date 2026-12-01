@@ -89,7 +89,7 @@ test('boutons d\'inscription : hero V2 et bande CTA de la section Fonctions ouvr
 
 test('contenu responsable : aucun chiffre de confiance ni temoignage, aucune mention de prix/forfait (hors donnees de demonstration du mockup de telephones)', () => {
   setup('fr');
-  // Le mockup de telephones (src/LandingPhoneDemo.js) et les 3 cartes interactives de la section
+  // Le mockup de telephones (src/LandingPhoneDemo.js) et les cartes interactives de la section
   // Fonctions (src/LandingFeaturesV2.js) affichent volontairement des montants/cotes -- des
   // donnees de DEMONSTRATION clairement etiquetees (pastille "Données de démonstration" partout),
   // pas un chiffre de confiance ni un prix annonce -- exclus avant de verifier le reste de la page.
@@ -111,8 +111,8 @@ test('contenu responsable : aucun chiffre de confiance ni temoignage, aucune men
 
 test('mockup de telephones et cartes Fonctions : montants de demonstration clairement etiquetes, aucune note d\'App Store/nombre d\'utilisateurs/temoignage', () => {
   setup('fr');
-  // 1 mockup de telephones (hero) + 3 cartes interactives (section Fonctions) = 4 pastilles.
-  expect(screen.getAllByText('Données de démonstration').length).toBe(4);
+  // 1 mockup de telephones (hero) + 2 cartes interactives (section Fonctions) = 3 pastilles.
+  expect(screen.getAllByText('Données de démonstration').length).toBe(3);
   expect(document.querySelectorAll('.landing-phone').length).toBe(2);
   expect(screen.queryByText(/★|⭐|note.*app store|app store.*note/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/utilisateurs/i)).not.toBeInTheDocument();

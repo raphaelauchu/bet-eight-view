@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useRoute } from './routing';
 import { useDocumentMeta } from './useDocumentMeta';
 import Navbar from './Navbar';
@@ -36,6 +36,14 @@ export default function PublicSite({ lang, setLang, onOpenAuth, onOpenLegal }) {
     route.key === 'guide' ? guidePageMeta(lang) :
     route.key === 'outil' ? toolPageMeta(route.slug, lang) :
     homePageMeta(lang);
+
+  // Ancienne route "/outils/:slug" retiree (ex. comparateur-cotes, plus-ev, retires avec le
+  // comparateur de cotes) : redirige proprement vers l'accueil plutot que de rester bloque sur
+  // une URL qui ne correspond plus a aucun contenu. Generique (pas de slug code en dur) : couvre
+  // tout ancien/mauvais slug d'outil, pas seulement ceux-ci deux.
+  useEffect(() => {
+    if (route.key === 'outil' && !meta) navigate('/');
+  }, [route.key, meta, navigate]);
 
   useDocumentMeta({ title: meta?.title, description: meta?.description, path });
 

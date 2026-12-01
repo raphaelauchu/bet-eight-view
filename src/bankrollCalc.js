@@ -461,9 +461,8 @@ export function betsForDay(bets, dateStr) {
 // `kind` de bankroll_accounts (valeurs stables utilisees par la migration/l'UI). Le mapping
 // couvre volontairement seulement les 5 sportsbooks reconnus par la migration -- tout le reste
 // ('DraftKings', ou aucun) releve d'un compte "Autre" cree par l'utilisateur (aucun compte par
-// defaut/cache n'existe, voir src/Bankroll.js). Mise-o-jeu+ n'a aucune cote en direct (voir
-// src/sportsbooksConfig.js/src/LineShopping.js, qui ne l'incluent pas) -- ses cotes restent
-// toujours saisies manuellement dans Add Bet.
+// defaut/cache n'existe, voir src/Bankroll.js). Mise-o-jeu+ n'a jamais eu de cote en direct --
+// ses cotes restent toujours saisies manuellement dans Add Bet.
 export const BOOKMAKER_VERS_KIND = {
   'Bet365': 'bet365',
   'Betway': 'betway',

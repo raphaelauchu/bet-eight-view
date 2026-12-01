@@ -689,9 +689,9 @@ function HoldingsWatchlistCard({ t, lang, utilisateur, hideAmounts }) {
   );
 }
 
-// ===================== Idees du jour + carte verrouillee Elite =====================
+// ===================== Idees du jour =====================
 
-function DailyIdeasCard({ t, loading, ideas, onOpenElite }) {
+function DailyIdeasCard({ t, loading, ideas }) {
   const hasIdeas = ideas && (ideas.hotPlayer || ideas.streakTeam);
   return (
     <div style={cardStyle}>
@@ -717,41 +717,8 @@ function DailyIdeasCard({ t, loading, ideas, onOpenElite }) {
               </div>
             </div>
           )}
-
-          <button
-            onClick={onOpenElite}
-            style={{ textAlign: 'left', backgroundColor: 'rgba(249,115,22,0.06)', border: '1px solid rgba(249,115,22,0.2)', borderRadius: '12px', padding: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px' }}
-          >
-            <span style={{ fontSize: '18px' }}>🔒</span>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
-                <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-white)' }}>{t('home_elite_title')}</span>
-                <span style={{ fontSize: '9px', fontWeight: '800', color: '#f97316', backgroundColor: 'rgba(249,115,22,0.15)', borderRadius: '6px', padding: '2px 6px', letterSpacing: '0.5px' }}>{t('home_elite_badge')}</span>
-              </div>
-              <div style={{ fontSize: '11px', color: 'var(--c-555)' }}>{t('home_elite_body')}</div>
-            </div>
-          </button>
         </div>
       )}
-    </div>
-  );
-}
-
-function ComingSoonOverlay({ t, onClose }) {
-  return (
-    <div
-      role="dialog" aria-modal="true" aria-label={t('home_coming_soon_title')}
-      onClick={onClose}
-      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}
-    >
-      <div onClick={e => e.stopPropagation()} style={{ ...cardStyle, maxWidth: '360px', width: '100%', textAlign: 'center' }}>
-        <div style={{ fontSize: '28px', marginBottom: '10px' }}>🔒</div>
-        <h3 style={{ margin: '0 0 8px', fontSize: '16px', fontWeight: '800', color: 'var(--c-white)' }}>{t('home_coming_soon_title')}</h3>
-        <p style={{ margin: '0 0 16px', fontSize: '13px', color: 'var(--c-666)' }}>{t('home_coming_soon_body')}</p>
-        <button onClick={onClose} style={{ padding: '10px 20px', borderRadius: '10px', border: 'none', cursor: 'pointer', backgroundColor: '#f97316', color: 'white', fontSize: '13px', fontWeight: '700' }}>
-          {t('home_coming_soon_close')}
-        </button>
-      </div>
     </div>
   );
 }
@@ -767,7 +734,6 @@ function DesktopHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPe
   } = data;
 
   const [hideAmounts, setHideAmounts] = useState(() => readHideAmounts());
-  const [showComingSoon, setShowComingSoon] = useState(false);
   const [sportsbookOuvert, setSportsbookOuvert] = useState(false);
   // Periode/mode du graphique Bankroll, CONTROLES ici (pas dans BankrollHeroChart) pour que
   // StatsRow (ROI/Taux de reussite/Paris actifs) partage exactement la meme periode -- voir
@@ -816,11 +782,10 @@ function DesktopHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPe
           <WeekCalendarCard t={t} loading={weekLoading} week={week} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <TonightGamesCard t={t} lang={lang} loading={weekLoading} games={selectedDayGames} selectedDate={selectedDate} todayStr={todayStr} onOpenTeam={onOpenTeamFiche} />
           <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} hideAmounts={hideAmounts} />
-          <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} onOpenElite={() => setShowComingSoon(true)} />
+          <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} />
         </div>
       </div>
 
-      {showComingSoon && <ComingSoonOverlay t={t} onClose={() => setShowComingSoon(false)} />}
       {sportsbookOuvert && (
         <AddSportsbookSheet
           t={t} utilisateur={utilisateur}
@@ -848,7 +813,6 @@ function MobileHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPer
   } = data;
 
   const [hideAmounts, setHideAmounts] = useState(() => readHideAmounts());
-  const [showComingSoon, setShowComingSoon] = useState(false);
   const [sportsbookOuvert, setSportsbookOuvert] = useState(false);
   const [period, setPeriod] = useState('1m');
   const [mode, setMode] = useState('value');
@@ -894,13 +858,12 @@ function MobileHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPer
 
       <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} hideAmounts={hideAmounts} />
 
-      <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} onOpenElite={() => setShowComingSoon(true)} />
+      <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} />
 
       <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0 12px' }}>
         <img src="/logo192.png" alt="Betrics" className="home-logo-anim" style={{ width: '56px', height: '56px', borderRadius: '16px' }} />
       </div>
 
-      {showComingSoon && <ComingSoonOverlay t={t} onClose={() => setShowComingSoon(false)} />}
       {sportsbookOuvert && (
         <AddSportsbookSheet
           t={t} utilisateur={utilisateur}

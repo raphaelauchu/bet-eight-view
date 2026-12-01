@@ -2,14 +2,10 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { getUrl, getSOGParPeriode, calcSOGPeriode, getGameLogJoueur, calcStatsPeriode, getHitsBlocksParMatch, getShotChartData } from './nhlApi';
 import { useSaisonCourante, construireSaisonReg, construireSaisonPO, formatSaisonLabel, formatAnneeCourte, seasonIdDepuisDate } from './season';
-import { getCotesHockey, trouverCotesPourMatch, extraireCotesMatch, getCotesLastUpdated } from './cotes';
-import { ComparateurCotesLNH } from './LineShopping';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { BetAutoForm, champsDBDepuisForm, TYPES_BET, STAT_VALEURS } from './BetAutoForm';
 import { BOOKMAKERS_SUPPORTES } from './bookmakers';
-import { usePreferences } from './PreferencesContext';
-import { formatOdds } from './oddsFormat';
 import HockeyTicker from './HockeyTicker';
 import { USE_LICENSED_NHL_ASSETS } from './brandAssetsConfig';
 import { playerAvatarUri, teamCrestUri, TeamJersey, TeamAbbrevText, PlayerHelmet, GoalieMask } from './BrandAssets';
@@ -354,81 +350,6 @@ function trouverGardienPartant(joueurs, abbrev, lineupDF) {
   return trouverJoueurParNomDF(joueurs, nomDF) || gardienRoster;
 }
 
-// Carte "sportsbook" du matchup : titre du match centre, date en italique, puis soit un message
-// discret si le match est deja joue, soit trois cases (visiteur / total / local) avec Moneyline,
-// Puck line et Total O/U. Base sur les memes donnees que getCotesHockey/trouverCotesPourMatch/
-// extraireCotesMatch ; affiche un message discret si aucune cote n'est disponible pour le match.
-function BlocCotesSportsbook({ donnees, abbrev1, abbrev2, nom1, nom2, dejaJoue }) {
-  const { oddsFormat } = usePreferences();
-  const trouverParEquipe = (outcomes, nomEquipe) => outcomes?.find(o => {
-    const n = (o.name || '').toLowerCase();
-    const cible = nomEquipe.toLowerCase();
-    return n.includes(cible) || cible.includes(n);
-  });
-  const ml1 = trouverParEquipe(donnees?.moneyline, nom1);
-  const ml2 = trouverParEquipe(donnees?.moneyline, nom2);
-  const sp1 = trouverParEquipe(donnees?.spread, nom1);
-  const sp2 = trouverParEquipe(donnees?.spread, nom2);
-  const over = donnees?.total?.find(o => o.name === 'Over');
-  const under = donnees?.total?.find(o => o.name === 'Under');
-  const aDesCotes = !!(ml1 || ml2 || sp1 || sp2 || over || under);
-
-  const formatSpread = s => s ? `${s.point > 0 ? '+' : ''}${s.point}` : '-';
-
-  if (dejaJoue) {
-    return (
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', border: '1px solid var(--c-222)', padding: '18px', marginBottom: '18px' }}>
-        <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '16px 0' }}>Ce match a déjà été joué</div>
-      </div>
-    );
-  }
-
-  if (!aDesCotes) {
-    return (
-      <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', border: '1px solid var(--c-222)', padding: '18px', marginBottom: '18px' }}>
-        <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '16px 0' }}>Cotes non disponibles pour ce match <span style={{ color: 'var(--c-444)' }}>(souvent le cas hors saison régulière ou en match préparatoire)</span></div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', border: '1px solid var(--c-222)', padding: '18px', marginBottom: '18px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 0.8fr 1fr', gap: '8px' }}>
-        <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '12px', border: '1px solid var(--c-222)', padding: '12px', textAlign: 'center' }}>
-          <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '16px', marginBottom: '6px' }} />
-          <div style={{ fontSize: '11px', color: 'var(--c-white)', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{nom1}</div>
-          <div style={{ marginBottom: '8px' }}>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Moneyline</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatOdds(ml1?.price, oddsFormat)}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Spread</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatSpread(sp1)}</div>
-          </div>
-        </div>
-        <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '12px', border: '1px solid #f97316', padding: '12px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-          <div style={{ fontSize: '10px', color: '#f97316', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '8px' }}>Total</div>
-          <div style={{ fontSize: '20px', fontWeight: '900', color: 'var(--c-white)', marginBottom: '2px' }}>{over?.point ?? under?.point ?? '-'}</div>
-          <div style={{ fontSize: '9px', color: 'var(--c-555)', fontWeight: 'bold', letterSpacing: '1px' }}>O/U</div>
-        </div>
-        <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '12px', border: '1px solid var(--c-222)', padding: '12px', textAlign: 'center' }}>
-          <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '16px', marginBottom: '6px' }} />
-          <div style={{ fontSize: '11px', color: 'var(--c-white)', fontWeight: '900', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '10px' }}>{nom2}</div>
-          <div style={{ marginBottom: '8px' }}>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Moneyline</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatOdds(ml2?.price, oddsFormat)}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)', marginBottom: '2px' }}>Spread</div>
-            <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-ccc)' }}>{formatSpread(sp2)}</div>
-          </div>
-        </div>
-      </div>
-      {donnees.bookmaker && <div style={{ textAlign: 'center', fontSize: '10px', color: 'var(--c-444)', marginTop: '10px' }}>Cotes : {donnees.bookmaker}</div>}
-    </div>
-  );
-}
-
 // Categories de "lignes maison" : uniquement les stats pour lesquelles getGameLogJoueur (nhlApi.js)
 // expose de vraies valeurs par match dans la reponse NHL (goals/assists/points/shots). hits et
 // blockedShots ne sont PAS retournes par cet endpoint (toujours 0) : ces categories sont donc
@@ -610,15 +531,12 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
   const [roster1, setRoster1] = useState([]);
   const [roster2, setRoster2] = useState([]);
   const [chargement, setChargement] = useState(true);
-  const [cotes, setCotes] = useState(null);
   const chargementLance = useRef(false);
 
   const abbrev1 = match.awayTeam?.abbrev;
   const abbrev2 = match.homeTeam?.abbrev;
   const nom1 = match.awayTeam?.commonName?.default || abbrev1;
   const nom2 = match.homeTeam?.commonName?.default || abbrev2;
-  const etat = match.gameState;
-  const dejaJoue = etat === 'FINAL' || etat === 'OFF';
 
   async function chargerStatsEnBatch(joueurs, setRoster) {
     const batchSize = 5;
@@ -674,19 +592,10 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
     }
   }
 
-  async function chargerCotes() {
-    try {
-      const data = await getCotesHockey();
-      const trouve = trouverCotesPourMatch(data, nom1, nom2);
-      setCotes(trouve ? extraireCotesMatch(trouve) : null);
-    } catch { setCotes(null); }
-  }
-
   useEffect(() => {
     if (chargementLance.current) return;
     chargementLance.current = true;
     chargerRosters();
-    chargerCotes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -696,8 +605,6 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
   return (
     <div>
       <button onClick={onBack} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', padding: 0, marginBottom: '18px' }}>← Retour</button>
-
-      <BlocCotesSportsbook donnees={cotes} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} dejaJoue={dejaJoue} />
 
       <div style={{ marginBottom: '20px' }}>
         <div style={{ fontSize: '10px', color: 'var(--c-666)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '8px' }}>Gardiens partants</div>
@@ -5375,7 +5282,7 @@ async function chargerFormeEquipe(abbrev, seasonId) {
   } catch { return null; }
 }
 
-// ===================== Matchup (equipe vs equipe) : edge, tendances, face-a-face =====================
+// ===================== Matchup (equipe vs equipe) : tendances, face-a-face =====================
 // Fonctions pures reutilisees par MatchupPanel plus bas -- exportees pour les tests.
 
 // Construit un onglet "match" persistable (localStorage, meme mecanisme que les onglets
@@ -5397,24 +5304,6 @@ function buildMatchTab(match) {
       homeTeam: { abbrev: homeAbbrev, commonName: match.homeTeam?.commonName, score: match.homeTeam?.score },
     },
   };
-}
-
-// Probabilite implicite (0-1) a partir d'une cote decimale (format par defaut de
-// getCotesHockey/The Odds API -- aucun oddsFormat=american demande dans cotes.js). null si
-// cote absente/invalide (etat vide cote appelant, jamais une valeur inventee).
-function calculerProbabiliteImplicite(decimalOdds) {
-  const o = Number(decimalOdds);
-  if (!Number.isFinite(o) || o <= 1) return null;
-  return 1 / o;
-}
-
-// Edge (%) = probabilite du modele (calculerProbaVictoire, deja utilisee par
-// CarteMatchEquipesDetaille) - probabilite implicite du marche, en points de pourcentage.
-// null si l'une des deux manque.
-function calculerEdgePct(modelProbPct, decimalOdds) {
-  const impliedProb = calculerProbabiliteImplicite(decimalOdds);
-  if (impliedProb == null || modelProbPct == null) return null;
-  return Math.round((modelProbPct - impliedProb * 100) * 10) / 10;
 }
 
 // Agrege les tendances d'une equipe (fiche, buts pour/contre, differentiel) sur une periode,
@@ -5459,11 +5348,10 @@ function formeSequence(games, abbrev, n = 5) {
 
 const TENDANCE_PERIODES = ['L5', 'L10', 'SZN'];
 
-// Panneau "matchup" (onglet de type 'match') : face-a-face, edge modele/cotes, tendances par
-// periode, historique face-a-face saison, domicile/exterieur, blesses (etat vide -- aucune
-// source de donnees), puis le contenu existant (cotes complètes/gardiens/lignes maison) via
-// ApercuMatchup, reutilise tel quel.
-function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick, utilisateur, lang }) {
+// Panneau "matchup" (onglet de type 'match') : face-a-face, tendances par periode, historique
+// face-a-face saison, domicile/exterieur, blesses (etat vide -- aucune source de donnees), puis
+// le contenu existant (gardiens/lignes maison) via ApercuMatchup, reutilise tel quel.
+function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick }) {
   const isMobile = useIsMobile();
   const match = matchTab.match;
   const awayAbbrev = match.awayTeam?.abbrev;
@@ -5473,26 +5361,10 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
   const awayNom = awayRow?.teamName?.default || match.awayTeam?.commonName?.default || awayAbbrev;
   const homeNom = homeRow?.teamName?.default || match.homeTeam?.commonName?.default || homeAbbrev;
 
-  const [cotes, setCotes] = useState(null);
   const [gamesAway, setGamesAway] = useState(null); // null = pas encore charge, [] = charge mais vide
   const [gamesHome, setGamesHome] = useState(null);
   const [periode, setPeriode] = useState('L10');
   const [statsSzn, setStatsSzn] = useState(null); // { [abbrev]: { powerPlayPct, penaltyKillPct } }
-  const [coteMatchBrut, setCoteMatchBrut] = useState(null); // match brut (tous bookmakers), pour ComparateurCotesLNH
-  const [cotesFetchedAt, setCotesFetchedAt] = useState(null);
-
-  useEffect(() => {
-    let annule = false;
-    getCotesHockey().then(data => {
-      if (annule) return;
-      const trouve = trouverCotesPourMatch(data, awayNom, homeNom);
-      setCotes(trouve ? extraireCotesMatch(trouve) : null);
-      setCoteMatchBrut(trouve);
-      setCotesFetchedAt(getCotesLastUpdated(data));
-    }).catch(() => { if (!annule) { setCotes(null); setCoteMatchBrut(null); setCotesFetchedAt(null); } });
-    return () => { annule = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [awayAbbrev, homeAbbrev]);
 
   useEffect(() => {
     if (!seasonId) return;
@@ -5540,24 +5412,13 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
     return (pour ?? 0) > (contre ?? 0);
   }).length;
 
-  const { probAway, probHome } = calculerProbaVictoire(awayRow?.points || 0, homeRow?.points || 0);
-  const trouverCoteEquipe = (nom) => (cotes?.moneyline || []).find(o => {
-    const n = (o.name || '').toLowerCase(); const cible = nom.toLowerCase();
-    return n.includes(cible) || cible.includes(n);
-  });
-  const mlAway = trouverCoteEquipe(awayNom);
-  const mlHome = trouverCoteEquipe(homeNom);
-  const edgeAway = calculerEdgePct(probAway, mlAway?.price);
-  const edgeHome = calculerEdgePct(probHome, mlHome?.price);
-  const auMoinsUneCote = !!(mlAway || mlHome);
-
   const isFavAway = (watchlist || []).some(w => w.kind === 'team' && w.ref_id === awayAbbrev);
   const isFavHome = (watchlist || []).some(w => w.kind === 'team' && w.ref_id === homeAbbrev);
 
   const cardStyleLocal = { backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: '16px', marginBottom: '14px' };
   const sectionTitleLocal = { color: 'var(--c-555)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '10px', textTransform: 'uppercase' };
 
-  function equipeHeader(abbrev, nom, isFav, ml, isHome) {
+  function equipeHeader(abbrev, nom, isFav, isHome) {
     return (
       <div style={{ flex: 1, textAlign: 'center', minWidth: 0 }}>
         <div onClick={() => onSelectTeam(abbrev)} style={{ cursor: 'pointer', display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
@@ -5571,44 +5432,12 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
             </button>
           )}
           {onSavePick && (
-            <button onClick={() => onSavePick({ kind: 'team', ref_id: abbrev, label: matchTab.nom, market: t('analyse_market_moneyline'), odds: ml?.price ?? '' })}
+            <button onClick={() => onSavePick({ kind: 'team', ref_id: abbrev, label: matchTab.nom, market: t('analyse_market_moneyline'), odds: '' })}
               style={{ background: 'none', border: '1px solid var(--c-333)', borderRadius: '7px', cursor: 'pointer', color: 'var(--c-888)', fontSize: '10px', padding: '4px 8px' }}>
               {t('analyse_savedpicks_title')}
             </button>
           )}
         </div>
-      </div>
-    );
-  }
-
-  function edgeCell(abbrev, nom, modelProb, ml, edge) {
-    if (!ml) {
-      return (
-        <div style={{ textAlign: 'center', padding: '10px' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-white)', marginBottom: '4px' }}>{nom}</div>
-          <div style={{ fontSize: '11px', color: 'var(--c-555)' }}>{t('analyse_odds_unavailable')}</div>
-        </div>
-      );
-    }
-    const impliedPct = Math.round(calculerProbabiliteImplicite(ml.price) * 1000) / 10;
-    const positif = edge != null && edge > 0;
-    return (
-      <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '10px', padding: '12px', textAlign: 'center' }}>
-        <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-white)', marginBottom: '8px' }}>{nom}</div>
-        <div style={{ display: 'flex', justifyContent: 'space-around', marginBottom: '8px' }}>
-          <div>
-            <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{Math.round(modelProb)}%</div>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>{t('analyse_model_prob')}</div>
-          </div>
-          <div>
-            <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{impliedPct}%</div>
-            <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>{t('analyse_implied_prob')}</div>
-          </div>
-        </div>
-        <div style={{ fontSize: '18px', fontWeight: '900', color: positif ? '#22c55e' : edge != null ? '#ef4444' : 'var(--c-555)' }}>
-          {edge != null ? `${edge > 0 ? '+' : ''}${edge}%` : '-'}
-        </div>
-        <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>{t('analyse_edge')}</div>
       </div>
     );
   }
@@ -5657,21 +5486,9 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
       <button onClick={onBack} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', padding: 0, marginBottom: '16px' }}>← {t('analyse_tab_close')}</button>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-        {equipeHeader(awayAbbrev, awayNom, isFavAway, mlAway)}
+        {equipeHeader(awayAbbrev, awayNom, isFavAway)}
         <span style={{ color: 'var(--c-444)', fontWeight: 'bold', fontSize: '15px' }}>VS</span>
-        {equipeHeader(homeAbbrev, homeNom, isFavHome, mlHome, true)}
-      </div>
-
-      <div style={cardStyleLocal}>
-        <div style={sectionTitleLocal}>{t('analyse_edge_title')}</div>
-        {auMoinsUneCote ? (
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '10px' }}>
-            {edgeCell(awayAbbrev, awayNom, probAway, mlAway, edgeAway)}
-            {edgeCell(homeAbbrev, homeNom, probHome, mlHome, edgeHome)}
-          </div>
-        ) : (
-          <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '10px 0' }}>{t('analyse_odds_unavailable')}</div>
-        )}
+        {equipeHeader(homeAbbrev, homeNom, isFavHome, true)}
       </div>
 
       <div style={cardStyleLocal}>
@@ -5727,16 +5544,6 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
       </div>
 
       <ApercuMatchup match={match} lineupDF={lineupDF} onSelectJoueur={onSelectJoueur} onBack={onBack} />
-
-      <ComparateurCotesLNH
-        matchBrut={coteMatchBrut}
-        nom1={awayNom}
-        nom2={homeNom}
-        dejaJoue={match.gameState === 'FINAL' || match.gameState === 'OFF'}
-        utilisateur={utilisateur}
-        lang={lang}
-        cotesFetchedAt={cotesFetchedAt}
-      />
     </div>
   );
 }
@@ -6428,8 +6235,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
         watchlist={watchlist}
         onToggleFavorite={utilisateur?.id ? toggleFavorite : undefined}
         onSavePick={utilisateur?.id ? setSavePickCible : undefined}
-        utilisateur={utilisateur}
-        lang={lang}
       />
     );
   } else {
@@ -6814,7 +6619,7 @@ export {
   formatSemaineDe, calculerFavoriMatch,
   tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex, buildSearchGroups,
   readAnalyseState, writeAnalyseState, formFromSavedPick,
-  buildMatchTab, calculerProbabiliteImplicite, calculerEdgePct, aggregerTendanceEquipe,
+  buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence,
 };
 export default Analyses;

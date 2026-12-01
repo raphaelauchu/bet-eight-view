@@ -126,8 +126,6 @@ test('desktop/tablette : etats vides affiches pour holdings/watchlist, calendrie
   await waitFor(() => expect(screen.getByText('Aucun match')).toBeInTheDocument()); // calendrier vide
   expect(screen.getByText('Aucun match ce jour')).toBeInTheDocument(); // carte matchs vide
   await waitFor(() => expect(screen.getByText(/Pas assez de matchs récents/)).toBeInTheDocument());
-  expect(screen.getByText(/EV \/ Arbitrage/)).toBeInTheDocument(); // carte Elite toujours visible
-  expect(screen.getByText('Elite')).toBeInTheDocument();
 });
 
 test('desktop/tablette : liste des matchs limitee a 4, "Voir plus" deplie puis "Voir moins" reduit', async () => {
@@ -355,7 +353,6 @@ test('desktop/tablette : le bouton "Ajouter un sportsbook" (pilule + texte) est 
   // La section "Synchronisation automatique" (liste d'attente) est retiree de l'interface --
   // voir src/bankrollConfig.js:BANKROLL_SYNC_ENABLED.
   expect(screen.queryByText('Synchronisation automatique')).not.toBeInTheDocument();
-  expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument();
 });
 
 test('mobile : le bouton "Ajouter un sportsbook" (pilule texte complete, pas de rond "+") est sur la MEME ligne que "Bonjour"/le nom, a droite, et ouvre la creation manuelle de compte', async () => {
@@ -403,16 +400,6 @@ test('desktop/tablette : la carte Idees du jour affiche le joueur chaud et la se
   render(<HomeDashboard utilisateur={{ id: 'u1', email: 'alex@example.com' }} lang="fr" onGoToBets={noop} onOpenTeamFiche={noop} />);
 
   await waitFor(() => expect(screen.getByText(/J\. Testeur/)).toBeInTheDocument());
-});
-
-test('desktop/tablette : la carte Elite ouvre un message "Bientôt disponible" (pas de vraie logique de paywall)', async () => {
-  render(<HomeDashboard utilisateur={{ id: 'u1', email: 'alex@example.com' }} lang="fr" onGoToBets={noop} onOpenTeamFiche={noop} />);
-
-  await waitFor(() => expect(screen.getByText('Elite')).toBeInTheDocument());
-  fireEvent.click(screen.getByText(/EV \/ Arbitrage/));
-  expect(screen.getByText('Bientôt disponible')).toBeInTheDocument();
-  fireEvent.click(screen.getByText('Fermer'));
-  expect(screen.queryByText('Bientôt disponible')).not.toBeInTheDocument();
 });
 
 // ===================== Mobile (<768px) : une seule colonne qui reutilise les cartes desktop ====

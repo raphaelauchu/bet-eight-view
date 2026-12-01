@@ -4,8 +4,7 @@ import { PreferencesProvider, usePreferences } from './PreferencesContext';
 // ===================== Contexte global de preferences (format des cotes/devise) =====================
 // Le choix vient du profil, est mis en cache dans localStorage (anti-flash) et propage via
 // React Context -- un changement doit s'appliquer PARTOUT instantanement, sans rechargement de
-// page (voir src/BetRow.js/src/LineShopping.js/src/PerformanceInsights.js, qui lisent tous ce
-// meme contexte).
+// page (voir src/BetRow.js/src/PerformanceInsights.js, qui lisent tous ce meme contexte).
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), onAuthStateChange: jest.fn() },

@@ -14,7 +14,7 @@ test('rendu FR : titre en 3 lignes (dont une en orange), sous-titre, un seul h1,
   expect(screen.getByText('VOIS LES DONNÉES')).toBeInTheDocument();
   expect(screen.getByText('DERRIÈRE')).toBeInTheDocument();
   expect(screen.getByText('CHAQUE PARI.')).toHaveClass('landing2-hero-title-accent');
-  expect(screen.getByText('Stats LNH, comparateur de cotes et suivi de bankroll dans une seule app.')).toBeInTheDocument();
+  expect(screen.getByText('Stats LNH et suivi de bankroll dans une seule app.')).toBeInTheDocument();
   expect(screen.getByText('En direct · LNH')).toBeInTheDocument();
   expect(document.querySelectorAll('.landing-phone').length).toBe(2);
   expect(screen.getByText('Données de démonstration')).toBeInTheDocument();
@@ -25,7 +25,7 @@ test('rendu EN : titre et sous-titre traduits', () => {
   expect(screen.getByText('SEE THE DATA')).toBeInTheDocument();
   expect(screen.getByText('BEHIND')).toBeInTheDocument();
   expect(screen.getByText('EVERY BET.')).toBeInTheDocument();
-  expect(screen.getByText('NHL stats, odds comparison and bankroll tracking in one app.')).toBeInTheDocument();
+  expect(screen.getByText('NHL stats and bankroll tracking in one app.')).toBeInTheDocument();
   expect(screen.getByText('Live · NHL')).toBeInTheDocument();
 });
 

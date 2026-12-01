@@ -7,7 +7,7 @@ import { BottomSheet } from './BottomSheet';
 // (bouton radio a droite de l'option active) sur desktop/tablette, feuille du bas plein ecran sur
 // mobile (<768px, meme seuil que useIsMobile partout ailleurs dans l'app). Remplace les <select>
 // natifs et les DropdownFlottant locaux (ex-PerformanceInsights.js) -- UN SEUL visuel pour tous
-// les filtres/periodes de l'app (Aperçu de la performance, Recherche, comparateur de cotes, etc.).
+// les filtres/periodes de l'app (Aperçu de la performance, Recherche, Reglages, etc.).
 //
 // API : soit `options` (liste plate [{value,label}]), soit `groups` ([{titre?, options}]) pour
 // des sections avec en-tete (ex. "Bookmaker"/"Sport"/"Type de pari" dans Aperçu de la performance).

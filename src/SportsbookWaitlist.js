@@ -10,8 +10,8 @@ import { supabase } from './supabase';
 // jamais de mot de passe sportsbook demande ici) -- cette feuille/modale permet seulement
 // d'enregistrer l'interet de l'utilisateur (table sportsbook_waitlist, voir la migration SQL
 // 20261119_sportsbook_waitlist.sql) pour qu'on le previenne quand une integration automatique
-// sera disponible. Reutilise SPORTSBOOKS (src/sportsbooksConfig.js, deja la source unique de
-// verite pour le comparateur de cotes) plutot que de dupliquer une nouvelle liste de sites.
+// sera disponible. Reutilise SPORTSBOOKS (src/sportsbooksConfig.js) plutot que de dupliquer une
+// nouvelle liste de sites.
 
 function IconPlus({ color = 'currentColor', size = 16 }) {
   return (

@@ -3,14 +3,15 @@ import { getT } from './i18n';
 import { Reveal } from './PublicShared';
 import LandingPlayerPropCard from './LandingPlayerPropCard';
 import LandingBankrollCard from './LandingBankrollCard';
-import LandingOddsCard from './LandingOddsCard';
 
 // ===================== Section "Fonctions" de l'accueil (sous le hero V2) =====================
-// Structure/ergonomie proches de la section "The tools" de propsmadness.com (3 blocs qui
-// alternent texte/carte), identite 100% Betrics -- aucun texte/image copie. Derriere
+// Structure/ergonomie proches de la section "The tools" de propsmadness.com (blocs qui alternent
+// texte/carte), identite 100% Betrics -- aucun texte/image copie. Derriere
 // src/landingConfig.js:LANDING_V2_ENABLED (meme drapeau que le hero, voir src/Landing.js) : ce
 // fichier n'est jamais rendu quand ce drapeau est a `false`. id="fonctions" = cible du bouton
-// "Voir comment ça marche" du hero (src/LandingHeroV2.js).
+// "Voir comment ça marche" du hero (src/LandingHeroV2.js). Le 3e bloc (carte "Comparateur de
+// cotes", src/LandingOddsCard.js) a ete retire avec le comparateur -- 2 blocs restants
+// (fiches joueur, bankroll), alternance texte/carte toujours equilibree.
 
 function SectionDivider({ label }) {
   return (
@@ -62,14 +63,6 @@ export default function LandingFeaturesV2({ lang, onOpenAuth }) {
           desc={t('landing2_feat2_desc')}
         >
           <LandingBankrollCard t={t} />
-        </FeatureBlock>
-
-        <FeatureBlock
-          eyebrow={t('landing2_feat3_eyebrow')}
-          title={t('landing2_feat3_title')}
-          desc={t('landing2_feat3_desc')}
-        >
-          <LandingOddsCard t={t} />
         </FeatureBlock>
       </div>
 

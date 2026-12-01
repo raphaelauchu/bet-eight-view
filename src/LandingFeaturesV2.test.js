@@ -2,9 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import LandingFeaturesV2 from './LandingFeaturesV2';
 
 // ===================== Section "Fonctions" -- orchestration (src/LandingFeaturesV2.js) =====
-// Integration complete des 3 cartes (interactions propres a chacune testees dans leurs fichiers
-// dedies : LandingPlayerPropCard.test.js, LandingBankrollCard.test.js, LandingOddsCard.test.js) --
-// ici : structure de la section (separateurs, un h2 par bloc, bande CTA finale).
+// Integration complete des 2 cartes (interactions propres a chacune testees dans leurs fichiers
+// dedies : LandingPlayerPropCard.test.js, LandingBankrollCard.test.js) -- ici : structure de la
+// section (separateurs, un h2 par bloc, bande CTA finale). La 3e carte (comparateur de cotes,
+// src/LandingOddsCard.js) a ete retiree avec le comparateur.
 
 function setup(lang = 'fr') {
   const onOpenAuth = jest.fn();
@@ -17,10 +18,9 @@ test('rendu FR : id="fonctions", 2 separateurs en pointilles (FONCTIONS, COMMENC
   expect(document.getElementById('fonctions')).toBeInTheDocument();
   expect(screen.getByText('FONCTIONS')).toBeInTheDocument();
   expect(screen.getByText('COMMENCER')).toBeInTheDocument();
-  expect(screen.getAllByRole('heading', { level: 2 }).length).toBe(3);
+  expect(screen.getAllByRole('heading', { level: 2 }).length).toBe(2);
   expect(screen.getByText('Vois combien de fois ça passe')).toBeInTheDocument();
   expect(screen.getByText('Chaque dollar, à sa place')).toBeInTheDocument();
-  expect(screen.getByText('La meilleure cote, d’un coup d’œil')).toBeInTheDocument();
 });
 
 test('rendu EN : libelles traduits', () => {

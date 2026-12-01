@@ -11,8 +11,6 @@ const TOOL_CONTENT = {
   'stats-joueurs': { titleKey: 'simplepage_statsjoueurs_title', descKey: 'simplepage_statsjoueurs_desc', bodyKey: 'simplepage_statsjoueurs_body', shotAltKey: 'simplepage_statsjoueurs_shot_alt', shot: '/landing/stats-joueurs.png', status: 'available' },
   'modeles': { titleKey: 'simplepage_modeles_title', descKey: 'simplepage_modeles_desc', bodyKey: 'simplepage_modeles_body', shotAltKey: 'simplepage_modeles_shot_alt', shot: '/landing/modeles.png', status: 'available' },
   'watchlist': { titleKey: 'simplepage_watchlist_title', descKey: 'simplepage_watchlist_desc', bodyKey: 'simplepage_watchlist_body', shotAltKey: 'simplepage_watchlist_shot_alt', shot: '/landing/watchlist.png', status: 'available' },
-  'comparateur-cotes': { titleKey: 'simplepage_oddscompare_title', descKey: 'simplepage_oddscompare_desc', bodyKey: 'simplepage_oddscompare_body', status: 'soon' },
-  'plus-ev': { titleKey: 'simplepage_plusev_title', descKey: 'simplepage_plusev_desc', bodyKey: 'simplepage_plusev_body', status: 'soon' },
 };
 
 export function toolPageMeta(slug, lang) {

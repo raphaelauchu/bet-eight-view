@@ -280,7 +280,6 @@ function Step2BetSize({ t, betSize, onSelect }) {
 const GOAL_KEYS = [
   ['track', 'onboarding_goal_track'],
   ['choose', 'onboarding_goal_choose'],
-  ['compare', 'onboarding_goal_compare'],
   ['pool', 'onboarding_goal_pool'],
 ];
 

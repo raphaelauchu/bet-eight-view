@@ -1,7 +1,4 @@
-import {
-  filterPlayerGames, computeHitStats, impliedProbability, bookMargin,
-  bestBookForSide, fairProbability, computeEV,
-} from './landingFeaturesCalc';
+import { filterPlayerGames, computeHitStats } from './landingFeaturesCalc';
 
 // ===================== Carte "Fiches joueur" =====================
 
@@ -39,80 +36,4 @@ test('computeHitStats : jeu de donnees reel de la carte (18 matchs, ligne 2.5) -
   expect(stats.total).toBe(18);
   expect(stats.hits).toBe(15);
   expect(stats.rate).toBe(83);
-});
-
-// ===================== Carte "Comparateur de cotes" =====================
-
-test('impliedProbability : 1/cote, 0 si cote invalide', () => {
-  expect(impliedProbability(2)).toBe(0.5);
-  expect(impliedProbability(4)).toBe(0.25);
-  expect(impliedProbability(0)).toBe(0);
-  expect(impliedProbability(-1)).toBe(0);
-});
-
-test('bookMargin : marge nulle sans vig, positive avec vig', () => {
-  expect(bookMargin(2, 2)).toBeCloseTo(0, 10);
-  expect(bookMargin(1.91, 1.91)).toBeCloseTo(1 / 1.91 + 1 / 1.91 - 1, 10);
-  expect(bookMargin(1.91, 1.91)).toBeGreaterThan(0);
-});
-
-const BOOKS_3 = [
-  { name: 'Book A', over: 2, under: 2 },
-  { name: 'Book B', over: 1.8, under: 2.3 },
-  { name: 'Book C', over: 2.1, under: 1.9 },
-];
-
-test('bestBookForSide : la cote la plus elevee pour le cote demande, null si aucun livre', () => {
-  expect(bestBookForSide(BOOKS_3, 'over').name).toBe('Book C');
-  expect(bestBookForSide(BOOKS_3, 'under').name).toBe('Book B');
-  expect(bestBookForSide([], 'over')).toBeNull();
-  expect(bestBookForSide(null, 'over')).toBeNull();
-});
-
-test('fairProbability : null en dessous de 3 livres (jamais d\'EV sur un echantillon trop mince)', () => {
-  expect(fairProbability(BOOKS_3.slice(0, 2), 'over')).toBeNull();
-  expect(fairProbability(BOOKS_3.slice(0, 2), 'over', 3)).toBeNull();
-  expect(fairProbability([], 'over')).toBeNull();
-});
-
-test('fairProbability : avec 3 livres a cotes symetriques (2.00/2.00), probabilite equitable = 50%', () => {
-  const books = [
-    { name: 'A', over: 2, under: 2 },
-    { name: 'B', over: 2, under: 2 },
-    { name: 'C', over: 2, under: 2 },
-  ];
-  expect(fairProbability(books, 'over')).toBeCloseTo(0.5, 10);
-  expect(fairProbability(books, 'under')).toBeCloseTo(0.5, 10);
-});
-
-test('fairProbability : over + under d\'un meme jeu de livres sont complementaires (somme = 1)', () => {
-  expect(fairProbability(BOOKS_3, 'over') + fairProbability(BOOKS_3, 'under')).toBeCloseTo(1, 10);
-});
-
-test('computeEV : probabilite equitable x meilleure cote - 1, null en dessous du seuil de livres', () => {
-  const books = [
-    { name: 'A', over: 2, under: 2 },
-    { name: 'B', over: 2, under: 2 },
-    { name: 'C', over: 2.1, under: 2 }, // meilleure cote "over" du groupe
-  ];
-  // probabilite equitable "over" : A et B -> 0.5, C -> (1/2.1)/((1/2.1)+(1/2)) = 20/41 ~ 0.487805
-  const fair = (0.5 + 0.5 + (1 / 2.1) / (1 / 2.1 + 1 / 2)) / 3;
-  expect(computeEV(books, 'over')).toBeCloseTo(fair * 2.1 - 1, 10);
-  expect(computeEV(books.slice(0, 2), 'over')).toBeNull();
-  expect(computeEV([], 'over')).toBeNull();
-});
-
-test('computeEV : jeu de donnees reel de la carte (5 livres) -> EV positif cote "Plus", negatif cote "Moins"', () => {
-  const books = [
-    { name: 'Book A', over: 1.8, under: 2.05 },
-    { name: 'Book B', over: 1.75, under: 2.1 },
-    { name: 'Book C', over: 1.95, under: 1.95 },
-    { name: 'Book D', over: 1.85, under: 2.0 },
-    { name: 'Book E', over: 1.78, under: 2.08 },
-  ];
-  const evOver = computeEV(books, 'over');
-  const evUnder = computeEV(books, 'under');
-  expect(evOver).toBeGreaterThan(0);
-  expect(evOver).toBeCloseTo(0.0281, 3);
-  expect(evUnder).toBeLessThan(0);
 });

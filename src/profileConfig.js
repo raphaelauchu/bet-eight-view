@@ -23,9 +23,10 @@ export const RESERVED_USERNAMES = [
 
 // ===================== Pays + regions =====================
 // `region` : code a 2 lettres, colonne profiles.region dediee (voir la migration -- PAS la
-// colonne profiles.province existante, reservee au comparateur de cotes LNH). Chaque libelle
-// passe par une cle i18n (src/i18n.js:profile_country_*/profile_region_*), meme convention que
-// PROVINCE_OPTIONS dans src/Onboarding.js.
+// colonne profiles.province existante, desormais inutilisee par le code, voir l'historique git
+// pour le comparateur de cotes LNH qui s'en servait). Chaque libelle passe par une cle i18n
+// (src/i18n.js:profile_country_*/profile_region_*), meme convention que PROVINCE_OPTIONS dans
+// src/Onboarding.js.
 export const COUNTRIES = [
   { code: 'CA', labelKey: 'profile_country_ca' },
   { code: 'US', labelKey: 'profile_country_us' },

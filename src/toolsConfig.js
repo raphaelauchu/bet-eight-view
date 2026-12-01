@@ -1,8 +1,9 @@
 // ===================== Config du mega menu "Outils" =====================
 // Liste UNIQUEMENT ce qui existe reellement dans l'app (lu dans src/Analyses.js, Dashboard.js,
-// Modeles.js, Pool.js) + deux outils explicitement marques "bientot" (aucun autre). target :
-// { type: 'anchor', id } scrolle une section de l'accueil ; { type: 'path', path } ouvre une
-// page publique dediee (voir src/SimplePage.js / src/PoolShowcase.js).
+// Modeles.js, Pool.js). target : { type: 'anchor', id } scrolle une section de l'accueil ;
+// { type: 'path', path } ouvre une page publique dediee (voir src/SimplePage.js /
+// src/PoolShowcase.js). Le groupe "bientot" (comparateur de cotes, +EV) a ete retire avec le
+// comparateur -- voir l'historique git pour le reintroduire.
 export const TOOL_GROUPS = [
   {
     id: 'analyse',
@@ -26,14 +27,6 @@ export const TOOL_GROUPS = [
     titleKey: 'tools_group_pool',
     items: [
       { id: 'pool-hockey', titleKey: 'tools_item_pool_title', descKey: 'tools_item_pool_desc', status: 'available', target: { type: 'path', path: '/pool' } },
-    ],
-  },
-  {
-    id: 'bientot',
-    titleKey: 'tools_group_soon',
-    items: [
-      { id: 'comparateur-cotes', titleKey: 'tools_item_oddscompare_title', descKey: 'tools_item_oddscompare_desc', status: 'soon', target: { type: 'path', path: '/outils/comparateur-cotes' } },
-      { id: 'plus-ev', titleKey: 'tools_item_plusev_title', descKey: 'tools_item_plusev_desc', status: 'soon', target: { type: 'path', path: '/outils/plus-ev' } },
     ],
   },
 ];

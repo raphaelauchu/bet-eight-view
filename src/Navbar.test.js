@@ -25,8 +25,6 @@ test('mega menu Outils : s\'ouvre au clic, liste les vrais outils groupes par th
   expect(toolsBtn).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByText('Fiche détaillée pour chaque joueur de la LNH.')).toBeInTheDocument();
   expect(screen.getByText('Pool de hockey')).toBeInTheDocument();
-  // Le groupe "Bientot" (titre + 2 pastilles d'outils marques "bientot").
-  expect(screen.getAllByText('Bientôt').length).toBe(3);
 
   fireEvent.click(screen.getByText('Modèles'));
   expect(navigate).toHaveBeenCalledWith('/outils/modeles');
