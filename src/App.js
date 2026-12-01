@@ -844,6 +844,34 @@ function pushSettingsUrl(subPage) {
   window.history.pushState({}, '', subPage ? `/parametres/${subPage}` : '/parametres');
 }
 
+// ===================== Chemins stables des onglets principaux/secondaires (correctif du 1er
+// decembre 2026) =====================
+// Bug corrige : changer d'onglet (sidebar desktop, bottom nav mobile, feuille "Plus") via
+// setPage(id) nu ne mettait jamais a jour l'URL -- en quittant Reglages/Profil vers un autre
+// onglet, l'URL restait sur /parametres ou /profil alors que l'onglet affiche avait change.
+// Un rechargement relisait alors ce chemin perime et renvoyait a tort sur Reglages/Profil au
+// lieu de l'onglet reellement visible. Chaque onglet a desormais son propre chemin stable,
+// TOUJOURS pousse a l'entree sur cet onglet (voir irVersOnglet, seul point d'entree -- jamais
+// un setPage(id) nu pour ces cinq onglets). Les pages secondaires qui ne sont pas des onglets de
+// navigation (performance, admin) n'ont pas de chemin dedie, comme avant ce correctif.
+const CHEMIN_PAR_ONGLET = {
+  home: '/',
+  bets: '/paris',
+  bankroll: '/bankroll',
+  stats: '/analyses',
+  pooldraft: '/pool',
+};
+
+// Onglet courant a partir du chemin de l'URL -- source unique de verite au premier rendu ET sur
+// popstate (voir onPopState plus bas). Un chemin inconnu (ou '/') retombe toujours sur l'accueil,
+// jamais sur Reglages/Profil par defaut.
+function pageFromPathname(pathname) {
+  if (pathname === '/profil') return 'profil';
+  if (pathname.startsWith('/parametres')) return 'parametres';
+  const trouve = Object.entries(CHEMIN_PAR_ONGLET).find(([, chemin]) => chemin === pathname);
+  return trouve ? trouve[0] : 'home';
+}
+
 // ===================== Pages legales (confidentialite/conditions, refonte du 27 nov 2026) =========
 // Adresses publiques dediees, independantes de tout etat d'authentification -- exigees par Google
 // pour publier la connexion Google (voir src/LegalPage.js). Chaque page existe en FR et en EN sous
@@ -873,8 +901,6 @@ function AppInner() {
     : null;
   const [page, setPage] = useState(() => {
     if (window.location.search.includes('admin=betrics2026')) return 'admin';
-    if (window.location.pathname === '/profil') return 'profil';
-    if (window.location.pathname.startsWith('/parametres')) return 'parametres';
     const pageParam = new URLSearchParams(window.location.search).get('page');
     // Ancienne route "?page=profile" (liens/signets existants, ex-page profil+reglages combinee,
     // retiree -- voir src/SettingsPage.js) : son equivalent le plus proche est desormais Reglages.
@@ -883,7 +909,7 @@ function AppInner() {
     // sous-onglet Modeles est selectionne par l'initialiseur de statsSousOnglet ci-dessous.
     if (pageParam === 'props') return 'stats';
     if (poolJoinCode) return 'pooldraft';
-    return 'home';
+    return pageFromPathname(window.location.pathname);
   });
   const [settingsSubPage, setSettingsSubPage] = useState(() => settingsSubPageFromPath(window.location.pathname));
   // Analyses fusionne desormais Matchs (ex-"Analyses") et Modeles en un seul onglet de nav avec
@@ -1102,19 +1128,19 @@ function AppInner() {
   // plus bas, le rendu conditionnel exige aussi isAdmin), ceci evite seulement de rester bloque
   // sur un onglet vide.
   useEffect(() => {
-    if (page === 'admin' && profilCharge && !isAdmin) setPage('home');
+    if (page === 'admin' && profilCharge && !isAdmin) irVersOnglet('home');
   }, [page, profilCharge, isAdmin]);
 
   // Filet de securite pour toute reference interne qui pointerait encore vers l'ancienne page
   // Modeles ('props') -- redirige vers Analyses > Modeles, jamais de rendu pour cet etat.
   useEffect(() => {
-    if (page === 'props') { setStatsSousOnglet('modeles'); ecrireStatsSousOnglet('modeles'); setPage('stats'); }
+    if (page === 'props') { setStatsSousOnglet('modeles'); ecrireStatsSousOnglet('modeles'); irVersOnglet('stats'); }
   }, [page]);
 
   async function handleDeconnexion() {
     await supabase.auth.signOut();
     setUtilisateur(null);
-    setPage('home');
+    irVersOnglet('home');
   }
 
   // ===================== Suppression definitive de compte (Loi 25) =====================
@@ -1148,17 +1174,11 @@ function AppInner() {
       setAuthMode(authModeFromSearch(window.location.search));
       setOnboardingStep(onboardingStepFromSearch(window.location.search));
       setLegalRoute(legalRouteFromPath(window.location.pathname));
-      // Profil/Reglages (voir pushProfileUrl/pushSettingsUrl plus haut) : fonction de mise a
-      // jour (pas une fermeture sur `page`, qui serait figee a la valeur du montage de cet
-      // effet avec des dependances vides) -- repasse a 'home' en quittant l'une de ces deux
-      // pages par le bouton retour, meme convention que le bouton "Retour" interne de toute
-      // autre page secondaire (Bankroll/PerformanceInsights : onBack => setPage('home')).
+      // Onglet courant (Profil/Reglages/onglets principaux, voir CHEMIN_PAR_ONGLET plus haut) --
+      // TOUJOURS redecouvert depuis l'URL, jamais une fermeture sur l'ancienne valeur de `page` :
+      // un chemin inconnu retombe sur l'accueil (meme regle qu'au premier rendu).
       const { pathname } = window.location;
-      setPage(p => {
-        if (pathname === '/profil') return 'profil';
-        if (pathname.startsWith('/parametres')) return 'parametres';
-        return (p === 'profil' || p === 'parametres') ? 'home' : p;
-      });
+      setPage(pageFromPathname(pathname));
       setSettingsSubPage(settingsSubPageFromPath(pathname));
     }
     window.addEventListener('popstate', onPopState);
@@ -1237,9 +1257,18 @@ function AppInner() {
     setSettingsSubPage(null);
   }
   function closeProfileOrSettings() {
-    pushHomeUrl();
-    setPage('home');
+    irVersOnglet('home');
     setSettingsSubPage(null);
+  }
+
+  // Navigue vers un onglet principal/secondaire (sidebar desktop, bottom nav mobile, feuille
+  // "Plus") -- pousse TOUJOURS le chemin stable de cet onglet (voir CHEMIN_PAR_ONGLET plus haut).
+  // Seul point d'entree pour ces cinq onglets : jamais un setPage(id) nu, qui laisserait l'URL
+  // perimee (voir le commentaire de CHEMIN_PAR_ONGLET pour le bug que ca causait).
+  function irVersOnglet(id) {
+    const chemin = CHEMIN_PAR_ONGLET[id];
+    if (chemin) window.history.pushState({}, '', chemin);
+    setPage(id);
   }
 
   // ===================== Pages legales (src/LegalPage.js) =====================
@@ -1304,7 +1333,7 @@ function AppInner() {
     return (
       <div style={{ fontFamily: 'Arial', backgroundColor: '#0f0f0f', minHeight: '100vh', color: 'white' }}>
         <Auth
-          onConnexion={() => { window.history.replaceState({}, '', window.location.pathname); setAuthMode(null); setPage(poolJoinCode ? 'pooldraft' : 'home'); }}
+          onConnexion={() => { window.history.replaceState({}, '', poolJoinCode ? CHEMIN_PAR_ONGLET.pooldraft : CHEMIN_PAR_ONGLET.home); setAuthMode(null); setPage(poolJoinCode ? 'pooldraft' : 'home'); }}
           onBackToHome={goHome}
           onOpenLegal={openLegalRoute}
           lang={lang}
@@ -1405,7 +1434,7 @@ function AppInner() {
       if (tab.id === 'search') { setShowRecherche(true); return; }
       setJoueurFicheGlobal(null);
       setEquipeFicheGlobal(null);
-      setPage(tab.id);
+      irVersOnglet(tab.id);
     }
 
     function handleSelectBottomNavTab(tab) {
@@ -1431,7 +1460,7 @@ function AppInner() {
         <FicheJoueurStats
           joueur={joueurFicheGlobal}
           onBack={() => setJoueurFicheGlobal(null)}
-          onAnalyser={(j) => { setPendingOpenPlayer(j); setJoueurFicheGlobal(null); setEquipeFicheGlobal(null); setPage('stats'); }}
+          onAnalyser={(j) => { setPendingOpenPlayer(j); setJoueurFicheGlobal(null); setEquipeFicheGlobal(null); irVersOnglet('stats'); }}
         />
       </div>
     ) : equipeFicheGlobal ? (
@@ -1449,9 +1478,9 @@ function AppInner() {
     ) : page === 'bets' ? (
       <BetsPage lang={lang} />
     ) : page === 'bankroll' ? (
-      <BankrollPage utilisateur={utilisateur} onBack={() => setPage('home')} lang={lang} />
+      <BankrollPage utilisateur={utilisateur} onBack={() => irVersOnglet('home')} lang={lang} />
     ) : page === 'performance' ? (
-      <PerformanceInsights utilisateur={utilisateur} lang={lang} onBack={() => setPage('home')} initialPeriod={pendingInsightsPeriod} />
+      <PerformanceInsights utilisateur={utilisateur} lang={lang} onBack={() => irVersOnglet('home')} initialPeriod={pendingInsightsPeriod} />
     ) : page === 'pooldraft' ? (
       <PoolHub utilisateur={utilisateur} lang={lang} openPoolId={pendingOpenPoolId} onConsumedOpenPoolId={() => setPendingOpenPoolId(null)} />
     ) : page === 'admin' ? (
@@ -1472,7 +1501,7 @@ function AppInner() {
     ) : (
       <HomeDashboard
         utilisateur={utilisateur} lang={lang}
-        onGoToProps={() => { choisirStatsSousOnglet('modeles'); setPage('stats'); }} onGoToAnalytics={() => setPage('stats')} onGoToBets={() => setPage('bets')}
+        onGoToProps={() => { choisirStatsSousOnglet('modeles'); irVersOnglet('stats'); }} onGoToAnalytics={() => irVersOnglet('stats')} onGoToBets={() => irVersOnglet('bets')}
         onGoToPerformance={(periode) => { setPendingInsightsPeriod(periode || 'all'); setPage('performance'); }}
         onOpenTeamFiche={(equipe) => { if (equipe) { setJoueurFicheGlobal(null); setEquipeFicheGlobal({ equipe, skaters: [] }); } }}
         pendingDepositAccounts={pendingDepositAccounts} onDismissDepositPrompt={() => setPendingDepositAccounts(null)}

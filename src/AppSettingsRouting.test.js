@@ -136,3 +136,71 @@ test('la suppression de compte reste accessible depuis Reglages > Connexion et s
   await screen.findByText('Danger zone');
   expect(screen.getByText('Delete my account')).toBeInTheDocument();
 });
+
+// ===================== Correctif du 1er decembre 2026 : rechargement pendant que Reglages/Profil
+// est ouvert renvoyait a tort sur Reglages/Profil au lieu de l'onglet reellement affiche
+// (changer d'onglet ne mettait jamais a jour l'URL -- voir src/App.js:CHEMIN_PAR_ONGLET/
+// irVersOnglet) =====================
+
+test('quitter Reglages vers Accueil met a jour l\'URL ("/"), un rechargement reste sur Accueil (pas Reglages)', async () => {
+  mockSupabaseConnecte();
+  const premier = render(<App />);
+  await ouvrirMenuProfil();
+  fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Personal information');
+  expect(window.location.pathname).toBe('/parametres');
+
+  fireEvent.click(screen.getByLabelText('Home'));
+  await waitFor(() => expect(window.location.pathname).toBe('/'));
+  await waitFor(() => expect(screen.queryByText('Personal information')).not.toBeInTheDocument());
+
+  // Rechargement = nouveau montage de App() qui relit l'URL courante.
+  premier.unmount();
+  render(<App />);
+  await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
+  expect(screen.queryByText('Personal information')).not.toBeInTheDocument();
+});
+
+test('quitter Reglages vers l\'onglet Paris met a jour l\'URL, un rechargement reste sur Paris (pas Reglages)', async () => {
+  mockSupabaseConnecte();
+  const premier = render(<App />);
+  await ouvrirMenuProfil();
+  fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Personal information');
+
+  fireEvent.click(screen.getByLabelText('Bets'));
+  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+
+  premier.unmount();
+  render(<App />);
+  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  expect(screen.queryByText('Personal information')).not.toBeInTheDocument();
+});
+
+test('bouton retour depuis Reglages ramene a l\'onglet precedent (Paris), pas toujours a l\'accueil', async () => {
+  mockSupabaseConnecte();
+  render(<App />);
+  fireEvent.click(await screen.findByLabelText('Bets'));
+  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+
+  await ouvrirMenuProfil();
+  fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Personal information');
+  expect(window.location.pathname).toBe('/parametres');
+
+  simulateBack();
+  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  await waitFor(() => expect(screen.queryByText('Personal information')).not.toBeInTheDocument());
+});
+
+test('non connecte : la landing/l\'ecran d\'authentification restent inchanges (rien ne redirige vers Reglages)', async () => {
+  supabase.auth.getSession.mockResolvedValue({ data: { session: null } });
+  supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
+  supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
+  supabase.from.mockImplementation(() => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }));
+  supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
+
+  render(<App />);
+  await waitFor(() => expect(screen.queryByText('Personal information')).not.toBeInTheDocument());
+  expect(window.location.pathname).toBe('/');
+});
