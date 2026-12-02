@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { normalizeAllBets, computePeriodStats, signColor } from './bankrollCalc';
-import { PROFILE_RANK_CARD_ENABLED } from './profileRankConfig';
 
 // ===================== Page Profil (refonte style Wealthsimple, 30 nov 2026) =====================
 // Nouvelle page /profil, DISTINCTE des reglages (voir src/SettingsPage.js) -- affiche l'identite
@@ -11,20 +10,21 @@ import { PROFILE_RANK_CARD_ENABLED } from './profileRankConfig';
 // Reglages). Memes fonctions de calcul que le reste de l'app (src/bankrollCalc.js, source unique
 // de verite) -- jamais de recalcul parallele. Comptes archives exclus des stats, memes regles que
 // l'accueil/PerformanceInsights (voir accountsNonArchivees ci-dessous).
-export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, onGoToPersonalInfo }) {
+export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, onGoToPersonalInfo, onGoToRank }) {
   const t = getT(lang);
   const [profil, setProfil] = useState(null);
   const [accounts, setAccounts] = useState([]);
   const [paris, setParis] = useState([]);
   const [betsAuto, setBetsAuto] = useState([]);
   const [chargement, setChargement] = useState(true);
+  const [rang, setRang] = useState(null); // { visible, status, percentile } -- voir ci-dessous
 
   useEffect(() => {
     if (!utilisateur?.id) { setChargement(false); return undefined; }
     let annule = false;
     (async () => {
       const [pr, acc, pa, ba] = await Promise.all([
-        supabase.from('profiles').select('first_name, last_name, username, avatar_url').eq('id', utilisateur.id).single(),
+        supabase.from('profiles').select('first_name, last_name, username, avatar_url, leaderboard_visible').eq('id', utilisateur.id).single(),
         supabase.from('bankroll_accounts').select('id, archived_at').eq('user_id', utilisateur.id),
         supabase.from('paris').select('*').eq('user_id', utilisateur.id),
         supabase.from('bets_auto').select('*').eq('user_id', utilisateur.id),
@@ -35,6 +35,16 @@ export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, 
       setParis(pa.data || []);
       setBetsAuto(ba.data || []);
       setChargement(false);
+
+      // Mini-carte "Mon rang" : apercu rapide (portee/metrique/periode par defaut), le detail
+      // complet (onglets, autres metriques) vit sur /classement (src/RankPage.js), jamais
+      // duplique ici.
+      if (pr.data?.leaderboard_visible) {
+        const { data: res } = await supabase.rpc('get_my_rank', { p_scope: 'national', p_metric: 'roi', p_period: 'all' });
+        if (!annule) setRang({ visible: true, status: res?.status, percentile: res?.percentile });
+      } else if (!annule) {
+        setRang({ visible: false });
+      }
     })();
     return () => { annule = true; };
   }, [utilisateur?.id]);
@@ -88,12 +98,19 @@ export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, 
         )}
       </div>
 
-      {PROFILE_RANK_CARD_ENABLED && (
-        <div style={{ ...carteStyle, marginTop: '16px' }}>
+      <button onClick={onGoToRank} style={{ ...carteStyle, marginTop: '16px', width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', boxSizing: 'border-box' }}>
+        <div style={{ flex: 1 }}>
           <p style={titreCarteStyle}>{t('profile_rank_title')}</p>
-          <p style={{ margin: '4px 0 0', color: 'var(--c-555)', fontSize: '13px', lineHeight: 1.5 }}>{t('profile_rank_soon')}</p>
+          {rang?.visible && rang.status === 'ok' && rang.percentile != null ? (
+            <p style={{ margin: '6px 0 0', fontSize: '18px', fontWeight: '800', color: 'var(--c-white)' }}>{t('rank_top_pct').replace('{pct}', rang.percentile)}</p>
+          ) : rang?.visible ? (
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('profile_rank_view_cta')}</p>
+          ) : (
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('profile_rank_join_cta_desc')}</p>
+          )}
         </div>
-      )}
+        <IconChevronRight size={16} color="var(--c-666)" />
+      </button>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '20px' }}>
         <RaccourciLigne icon={<IconGear size={16} color="var(--c-888)" />} label={t('menu_settings')} onClick={onGoToSettings} />

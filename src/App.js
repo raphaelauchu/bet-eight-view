@@ -25,6 +25,7 @@ import DeleteAccountModal from './DeleteAccountModal';
 import { PreferencesProvider, usePreferences } from './PreferencesContext';
 import { SettingsPage } from './SettingsPage';
 import { ProfilePage } from './ProfilePage';
+import { RankPage } from './RankPage';
 
 // Icones SVG (style stroke, modernes)
 function IconProfile({ color = 'currentColor', size = 20 }) {
@@ -51,6 +52,18 @@ function IconWallet({ color = 'currentColor', size = 20 }) {
       <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
       <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
       <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
+    </svg>
+  );
+}
+
+// Classement (src/RankPage.js) : podium (trois barres d'inegale hauteur), jamais une coupe/un
+// trophee -- reste sobre, coherent avec le reste des icones trait fin de la nav.
+function IconPodium({ color = 'currentColor', size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="12" width="5" height="9" />
+      <rect x="9.5" y="7" width="5" height="14" />
+      <rect x="16" y="14" width="5" height="7" />
     </svg>
   );
 }
@@ -834,7 +847,7 @@ function pushHomeUrl() {
 // meme raison que goHome() plus bas : reste correct meme si l'utilisateur a atterri directement
 // sur l'URL (lien partage/rechargement), sans entree reelle derriere dans l'historique.
 function settingsSubPageFromPath(pathname) {
-  const m = pathname.match(/^\/parametres\/(informations|preferences|securite)$/);
+  const m = pathname.match(/^\/parametres\/(informations|preferences|confidentialite|securite)$/);
   return m ? m[1] : null;
 }
 function pushProfileUrl() {
@@ -860,6 +873,7 @@ const CHEMIN_PAR_ONGLET = {
   bankroll: '/bankroll',
   stats: '/analyses',
   pooldraft: '/pool',
+  classement: '/classement',
 };
 
 // Onglet courant a partir du chemin de l'URL -- source unique de verite au premier rendu ET sur
@@ -1418,6 +1432,7 @@ function AppInner() {
     const tabsSecondaires = [
       { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
+      { id: 'classement', label: t('nav_tab_rank'), Icon: IconPodium },
     ];
     // Bottom nav mobile : tabsPrincipaux (Accueil/Recherche/Analyses/Pool) + un dernier onglet
     // "Plus" (icone hamburger) qui ouvre MoreSheet avec tabsSecondaires (Paris/Bankroll) -- ancien
@@ -1447,7 +1462,7 @@ function AppInner() {
     const titresPage = {
       home: t('nav_tab_home'), stats: t('nav_tab_analyses'),
       profil: t('profile_title'), parametres: t('settings_title'), bets: t('menu_bets'), bankroll: t('menu_bankroll'),
-      performance: t('perf_title'), pooldraft: t('nav_tab_pool'), admin: t('menu_admin'),
+      performance: t('perf_title'), pooldraft: t('nav_tab_pool'), admin: t('menu_admin'), classement: t('nav_tab_rank'),
     };
     const pageTitle = joueurFicheGlobal
       ? (joueurFicheGlobal.nom || t('nav_tab_search'))
@@ -1470,7 +1485,7 @@ function AppInner() {
           onSelectPlayer={(j) => { setEquipeFicheGlobal(null); setJoueurFicheGlobal(j); }} />
       </div>
     ) : page === 'profil' ? (
-      <ProfilePage utilisateur={utilisateur} lang={lang} onBack={closeProfileOrSettings} onGoToSettings={goToSettings} onGoToPersonalInfo={() => { goToSettings(); openSettingsSub('informations'); }} />
+      <ProfilePage utilisateur={utilisateur} lang={lang} onBack={closeProfileOrSettings} onGoToSettings={goToSettings} onGoToPersonalInfo={() => { goToSettings(); openSettingsSub('informations'); }} onGoToRank={() => irVersOnglet('classement')} />
     ) : page === 'parametres' ? (
       <SettingsPage utilisateur={utilisateur} lang={lang} setLang={setLang} onBack={closeProfileOrSettings}
         subPage={settingsSubPage} onOpenSub={openSettingsSub} onCloseSub={closeSettingsSub}
@@ -1483,6 +1498,8 @@ function AppInner() {
       <PerformanceInsights utilisateur={utilisateur} lang={lang} onBack={() => irVersOnglet('home')} initialPeriod={pendingInsightsPeriod} />
     ) : page === 'pooldraft' ? (
       <PoolHub utilisateur={utilisateur} lang={lang} openPoolId={pendingOpenPoolId} onConsumedOpenPoolId={() => setPendingOpenPoolId(null)} />
+    ) : page === 'classement' ? (
+      <RankPage utilisateur={utilisateur} lang={lang} onBack={() => irVersOnglet('home')} onOpenLegal={openLegalRoute} />
     ) : page === 'admin' ? (
       // isAdmin verifie cote base de donnees (profiles.is_admin) -- jamais rendu pour un
       // non-admin, meme avant que le useEffect de redirection plus haut ait eu le temps de jouer.

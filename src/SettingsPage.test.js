@@ -85,11 +85,39 @@ test('Connexion et securite : methode de connexion affichee, suppression de comp
   expect(screen.getByText('Delete my account')).toBeInTheDocument();
 });
 
-test('index : grille de 3 cartes + colonne Preferences generales (format des cotes/devise/langue)', async () => {
+test('index : grille de 4 cartes (dont Confidentialite) + colonne Preferences generales (format des cotes/devise/langue)', async () => {
   setup({ subPage: null });
   expect(screen.getByText('Personal information')).toBeInTheDocument();
   expect(screen.getByText('Preferences')).toBeInTheDocument();
+  expect(screen.getByText('Privacy')).toBeInTheDocument();
   expect(screen.getByText('Sign-in & security')).toBeInTheDocument();
   expect(screen.getByText('General preferences')).toBeInTheDocument();
   expect(screen.getByText('Need help?')).toBeInTheDocument();
+});
+
+// ===================== Confidentialite -- interrupteur de participation au classement ========
+
+test('Confidentialite : interrupteur OFF par defaut, l\'activer ecrit leaderboard_visible=true', async () => {
+  mockProfil({ leaderboard_visible: false });
+  setup({ subPage: 'confidentialite' });
+  const interrupteur = await screen.findByRole('switch');
+  expect(interrupteur).toHaveAttribute('aria-checked', 'false');
+  fireEvent.click(interrupteur);
+  await waitFor(() => expect(interrupteur).toHaveAttribute('aria-checked', 'true'));
+  expect(supabase.from).toHaveBeenCalledWith('profiles');
+});
+
+test('Confidentialite : interrupteur ON, le desactiver efface leaderboard_opt_in_at', async () => {
+  mockProfil({ leaderboard_visible: true });
+  const upsertSpy = jest.fn().mockResolvedValue({ error: null });
+  supabase.from.mockImplementation(() => ({
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { leaderboard_visible: true } }) }) }),
+    upsert: upsertSpy,
+  }));
+  setup({ subPage: 'confidentialite' });
+  const interrupteur = await screen.findByRole('switch');
+  expect(interrupteur).toHaveAttribute('aria-checked', 'true');
+  fireEvent.click(interrupteur);
+  await waitFor(() => expect(interrupteur).toHaveAttribute('aria-checked', 'false'));
+  expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({ leaderboard_visible: false, leaderboard_opt_in_at: null }));
 });

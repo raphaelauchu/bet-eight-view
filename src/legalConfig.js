@@ -18,7 +18,7 @@ export const LEGAL_CONTACT_EMAIL = 'contact@betrics.ca';
 // Date affichee en haut de chaque page legale ("Derniere mise a jour"). Mettre a jour cette valeur
 // (les deux langues) chaque fois que le contenu de src/i18n.js:legal_privacy_sections ou
 // legal_terms_sections change reellement.
-export const LEGAL_LAST_UPDATED_DISPLAY = { fr: '26 novembre 2026', en: 'November 26, 2026' };
+export const LEGAL_LAST_UPDATED_DISPLAY = { fr: '2 décembre 2026', en: 'December 2, 2026' };
 
 // Bandeau discret en haut de chaque page legale -- desactiver une fois le contenu valide par un
 // professionnel du droit (et les 4 champs "[A CONFIRMER]" ci-dessus remplaces).

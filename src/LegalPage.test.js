@@ -11,7 +11,7 @@ test('politique de confidentialite (FR) : titre unique (h1), 9 sections numerote
   render(<LegalPage page="privacy" lang="fr" onBack={() => {}} />);
   expect(screen.getAllByRole('heading', { level: 1 }).length).toBe(1);
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Politique de confidentialité');
-  expect(screen.getAllByRole('heading', { level: 2 }).length).toBe(9);
+  expect(screen.getAllByRole('heading', { level: 2 }).length).toBe(10);
   expect(screen.getByText(/5\. Connexion avec Google/)).toBeInTheDocument();
   expect(screen.getByText(/respecte la politique de Google sur les données utilisateur des services d'API \(Google API Services User Data Policy\), y compris les exigences d'utilisation limitée/)).toBeInTheDocument();
 });
@@ -42,7 +42,7 @@ test('logo, bandeau de brouillon, derniere mise a jour, lien retour a l\'accueil
   render(<LegalPage page="privacy" lang="fr" onBack={onBack} />);
   expect(screen.getByAltText('Betrics')).toBeInTheDocument();
   expect(screen.getByText('Version initiale, en cours de validation juridique.')).toBeInTheDocument();
-  expect(screen.getByText('Dernière mise à jour : 26 novembre 2026')).toBeInTheDocument();
+  expect(screen.getByText('Dernière mise à jour : 2 décembre 2026')).toBeInTheDocument();
   const retour = screen.getByText('← Retour à l\'accueil');
   expect(retour.tagName).toBe('BUTTON');
   retour.click();

@@ -6,7 +6,7 @@ import { ProfilePage } from './ProfilePage';
 // (computePeriodStats), jamais de recalcul parallele -- voir aussi src/PerformanceInsights.js
 // qui partage ces memes fonctions. Comptes archives exclus, meme regle que partout ailleurs.
 jest.mock('./supabase', () => ({
-  supabase: { from: jest.fn() },
+  supabase: { from: jest.fn(), rpc: jest.fn() },
 }));
 const { supabase } = require('./supabase');
 
@@ -88,4 +88,37 @@ test('le crayon ouvre "Informations personnelles" (onGoToPersonalInfo)', async (
   await screen.findByText('Alex');
   fireEvent.click(screen.getByLabelText('Edit my information'));
   expect(onGoToPersonalInfo).toHaveBeenCalledTimes(1);
+});
+
+// ===================== Mini-carte "Mon rang" (2 decembre 2026) =====================
+
+test('mini-carte rang : non participant -> invitation a rejoindre, aucun appel RPC', async () => {
+  mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: false } });
+  render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
+  await screen.findByText('Discover your position among other bettors.');
+  expect(supabase.rpc).not.toHaveBeenCalled();
+});
+
+test('mini-carte rang : participant avec statut "ok" -> "Top X%"', async () => {
+  mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: true } });
+  supabase.rpc.mockResolvedValue({ data: { status: 'ok', percentile: 29 }, error: null });
+  render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
+  await screen.findByText('Top 29%');
+  expect(supabase.rpc).toHaveBeenCalledWith('get_my_rank', { p_scope: 'national', p_metric: 'roi', p_period: 'all' });
+});
+
+test('mini-carte rang : participant mais pas encore classe (not_enough_bets) -> lien generique', async () => {
+  mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: true } });
+  supabase.rpc.mockResolvedValue({ data: { status: 'not_enough_bets', percentile: null }, error: null });
+  render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
+  await screen.findByText('View my ranking');
+});
+
+test('mini-carte rang : clic appelle onGoToRank', async () => {
+  mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: false } });
+  const onGoToRank = jest.fn();
+  render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={onGoToRank} />);
+  await screen.findByText('My rank');
+  fireEvent.click(screen.getByText('My rank'));
+  expect(onGoToRank).toHaveBeenCalledTimes(1);
 });

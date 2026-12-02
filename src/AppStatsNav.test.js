@@ -145,7 +145,7 @@ test('sidebar desktop : Pool utilise l\'icone etoile (ex-icone de Modeles), dire
   // Ordre : Home, Search, Analyses, Pool, puis Bets, Bankroll, Settings (lang par defaut de
   // App() = 'en', voir les autres tests de ce fichier).
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'Bets', 'Bankroll', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'Bets', 'Bankroll', 'Rankings', 'Settings']);
 
   // Un seul separateur dans la sidebar, place juste avant Paris (donc apres Pool, pas apres
   // Analyses) : aucun separateur entre Analyses et Pool.

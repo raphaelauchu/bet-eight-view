@@ -29,10 +29,14 @@ export function SettingsPage({ utilisateur, lang, setLang, onBack, subPage, onOp
   if (subPage === 'securite') {
     return <SecurityPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} onLogout={onLogout} onDeleteAccount={onDeleteAccount} />;
   }
+  if (subPage === 'confidentialite') {
+    return <PrivacyPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} />;
+  }
 
   const cartes = [
     { cle: 'informations', icon: <IconUser />, titre: t('settings_card_personal_title'), desc: t('settings_card_personal_desc') },
     { cle: 'preferences', icon: <IconSliders />, titre: t('settings_card_preferences_title'), desc: t('settings_card_preferences_desc') },
+    { cle: 'confidentialite', icon: <IconEyeSettings />, titre: t('settings_card_privacy_title'), desc: t('settings_card_privacy_desc') },
     { cle: 'securite', icon: <IconShieldLock />, titre: t('settings_card_security_title'), desc: t('settings_card_security_desc') },
   ];
 
@@ -245,6 +249,66 @@ function SecurityPage({ utilisateur, lang, t, onBack, onLogout, onDeleteAccount 
   );
 }
 
+// ===================== Confidentialite (classement des parieurs) =====================
+// Un seul interrupteur : participer ou non au classement (src/RankPage.js). Ecrit
+// profiles.leaderboard_visible/leaderboard_opt_in_at -- desactiver retire IMMEDIATEMENT
+// l'utilisateur du groupe de comparaison des autres participants (voir get_my_rank,
+// supabase/migrations/20261202_rank.sql, qui filtre sur leaderboard_visible=true a chaque appel,
+// jamais une liste mise en cache).
+function PrivacyPage({ utilisateur, lang, t, onBack }) {
+  const [chargement, setChargement] = useState(true);
+  const [visible, setVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!utilisateur?.id) { setChargement(false); return undefined; }
+    let annule = false;
+    (async () => {
+      const { data } = await supabase.from('profiles').select('leaderboard_visible').eq('id', utilisateur.id).single();
+      if (annule) return;
+      setVisible(!!data?.leaderboard_visible);
+      setChargement(false);
+    })();
+    return () => { annule = true; };
+  }, [utilisateur?.id]);
+
+  async function basculer() {
+    const nouvelleValeur = !visible;
+    setSaving(true);
+    setVisible(nouvelleValeur);
+    try {
+      await supabase.from('profiles').upsert({
+        id: utilisateur.id,
+        leaderboard_visible: nouvelleValeur,
+        leaderboard_opt_in_at: nouvelleValeur ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (chargement) return <div style={{ minHeight: '40vh' }} />;
+
+  return (
+    <div style={pageWrapStyle}>
+      <Header onBack={onBack} title={t('settings_card_privacy_title')} />
+      <div style={carteStyle}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '14px' }}>
+          <div style={{ flex: 1 }}>
+            <p style={{ margin: '0 0 6px', color: 'var(--c-white)', fontSize: '14px', fontWeight: '700' }}>{t('settings_privacy_toggle_label')}</p>
+            <p style={{ margin: 0, color: 'var(--c-555)', fontSize: '12px', lineHeight: 1.6 }}>{t('settings_privacy_toggle_desc')}</p>
+          </div>
+          <button type="button" role="switch" aria-checked={visible} aria-label={t('settings_privacy_toggle_label')} onClick={basculer} disabled={saving}
+            style={{ width: '42px', height: '24px', borderRadius: '12px', backgroundColor: visible ? '#f97316' : 'var(--c-222)', border: 'none', cursor: saving ? 'default' : 'pointer', position: 'relative', transition: 'background-color 0.2s', flexShrink: 0 }}>
+            <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: 'white', position: 'absolute', top: '3px', left: visible ? '21px' : '3px', transition: 'left 0.2s' }} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ===================== Colonne "Preferences generales" (toujours visible, sauvegarde immediate) ===
 function GeneralPrefsColumn({ lang, setLang, t, onOpenLegal }) {
   const { oddsFormat, currency, setOddsFormat, setCurrency } = usePreferences();
@@ -306,6 +370,15 @@ function IconShieldLock({ color = '#f97316', size = 19 }) {
       <path d="M12 3l8 3v6c0 5-3.5 7.5-8 9-4.5-1.5-8-4-8-9V6l8-3Z" />
       <rect x="9.5" y="11" width="5" height="4" rx="0.8" />
       <path d="M10.3 11V9.7a1.7 1.7 0 0 1 3.4 0V11" />
+    </svg>
+  );
+}
+
+function IconEyeSettings({ color = '#f97316', size = 19 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M1.5 12S5 5 12 5s10.5 7 10.5 7-3.5 7-10.5 7S1.5 12 1.5 12Z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
