@@ -937,7 +937,7 @@ export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoT
     return () => { annule = true; };
   }, []);
 
-  const displayName = firstName || utilisateur?.email?.split('@')[0] || 'there';
+  const displayName = firstName || 'there';
   const recentCombines = [
     ...paris.map(p => ({ key: `m-${p.id}`, titre: p.match, bookmaker: p.bookmaker, cote: p.cote, statut: p.statut, profit: p.profit, mise: p.mise, date: p.date_pari })),
     ...betsAuto.map(b => ({ key: `a-${b.id}`, titre: titreBetAuto(b), bookmaker: b.bookmaker, cote: b.cote, statut: b.statut === 'pending' ? 'actif' : b.statut, profit: b.resultat, mise: b.mise, date: b.verified_at || b.created_at })),

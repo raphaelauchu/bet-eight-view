@@ -4,13 +4,14 @@ import { getT } from './i18n';
 import { MaskedDots } from './MaskedDots';
 import { minBetsForPeriod } from './rankConfig';
 
-// ===================== Page Classement (style "Wealth rank", adapte -- 2 decembre 2026) =========
+// ===================== Page Betrics Rank (style "Wealth rank", adapte -- 2 decembre 2026) =========
 // Chaque utilisateur voit SA position (top X %, rang, evolution) -- AUCUNE liste d'autres
 // utilisateurs, AUCUN pseudo d'autrui n'est jamais recu ni affiche ici : la RPC get_my_rank (voir
-// supabase/migrations/20261202_rank.sql) ne retourne que des agregats concernant l'appelant.
-// Participation facultative (profiles.leaderboard_visible, active depuis cette page OU depuis
-// Reglages > Confidentialite -- src/SettingsPage.js). Route /parametres-like : /classement,
-// controlee depuis src/App.js (irVersOnglet), jamais sa propre gestion d'URL ici.
+// supabase/migrations/20261202_rank.sql + le correctif 20261202_2_rank_counts.sql) ne retourne que
+// des agregats concernant l'appelant. Participation facultative (profiles.leaderboard_visible,
+// active depuis cette page OU depuis Reglages > Confidentialite -- src/SettingsPage.js). Sous-page
+// du Profil (refonte nav du 2 decembre 2026) : route /profil/rank, controlee depuis src/App.js
+// (irVersOnglet), jamais sa propre gestion d'URL ici -- la fleche retour ramene toujours a /profil.
 
 const MASQUE_STORAGE_KEY = 'betrics_rank_hide_v1';
 function lireMasque() {
@@ -24,7 +25,7 @@ function ecrireMasque(v) {
 // ou sans ?rankPreview=1 explicite dans l'URL (voir usePreviewActif ci-dessous).
 const DONNEES_APERCU = {
   status: 'ok', rank: 412, participants: 1420, percentile: 29, my_value: 12.4, my_bets: 83,
-  bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
+  pending_bets: 0, bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
 };
 
 function previewActif() {
@@ -154,14 +155,19 @@ function RankContenu({ t, lang, data, zoneLabel, metric, masque, onToggleMasque,
   if (!data) return null;
   const metricLabel = metric === 'roi' ? t('perf_roi') : t('home_stat_win_rate');
   const pct = data.percentile != null ? Math.max(1, Math.min(100, data.percentile)) : null;
+  // L'oeil ne masque que des chiffres reels (rang/participants/depuis hier), uniquement presents
+  // au statut "ok" -- inutile (et trompeur) de l'afficher pour les autres statuts, voir (e).
+  const desChiffresAMasquer = data.status === 'ok';
 
   return (
     <>
       <div style={{ ...carteStyle, textAlign: 'center', position: 'relative' }}>
-        <button type="button" onClick={onToggleMasque} aria-label={masque ? t('rank_show_numbers') : t('rank_hide_numbers')} title={masque ? t('rank_show_numbers') : t('rank_hide_numbers')}
-          style={{ position: 'absolute', top: '14px', right: '14px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-666)' }}>
-          <IconEye barre={masque} />
-        </button>
+        {desChiffresAMasquer && (
+          <button type="button" onClick={onToggleMasque} aria-label={masque ? t('rank_show_numbers') : t('rank_hide_numbers')} title={masque ? t('rank_show_numbers') : t('rank_hide_numbers')}
+            style={{ position: 'absolute', top: '14px', right: '14px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--c-666)' }}>
+            <IconEye barre={masque} />
+          </button>
+        )}
         {pct != null ? (
           <>
             <p style={{ margin: '4px 0 16px', fontSize: '15px', fontWeight: '700', color: 'var(--c-white)' }}>
@@ -170,7 +176,10 @@ function RankContenu({ t, lang, data, zoneLabel, metric, masque, onToggleMasque,
             <DemiCercleJauge percentile={pct} />
           </>
         ) : (
-          <p style={{ margin: '12px 0', color: 'var(--c-555)', fontSize: '13px' }}>{t('rank_no_data')}</p>
+          <>
+            <p style={{ margin: '4px 0 16px', fontSize: '15px', fontWeight: '700', color: 'var(--c-white)' }}>{t('rank_unlock_title')}</p>
+            <DemiCercleJauge percentile={0} vide />
+          </>
         )}
       </div>
 
@@ -201,7 +210,7 @@ function RankContenu({ t, lang, data, zoneLabel, metric, masque, onToggleMasque,
             <p style={{ margin: 0, fontSize: '13px', color: 'var(--c-ccc)', lineHeight: 1.6 }}>{t('rank_status_ok_top1')}</p>
           )
         ) : data.status === 'not_enough_bets' ? (
-          <BarreProgression t={t} myBets={data.my_bets} betsNeeded={data.bets_needed} period={period} />
+          <BarreProgression t={t} lang={lang} myBets={data.my_bets} pendingBets={data.pending_bets} betsNeeded={data.bets_needed} period={period} />
         ) : data.status === 'cohort_too_small' ? (
           <p style={{ margin: 0, fontSize: '13px', color: 'var(--c-ccc)', lineHeight: 1.6 }}>{t('rank_status_cohort_small')}</p>
         ) : null}
@@ -210,17 +219,26 @@ function RankContenu({ t, lang, data, zoneLabel, metric, masque, onToggleMasque,
   );
 }
 
-function BarreProgression({ t, myBets, betsNeeded, period }) {
+function BarreProgression({ t, lang, myBets, pendingBets, betsNeeded, period }) {
   const total = minBetsForPeriod(period);
-  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(100 * (myBets || 0) / total))) : 0;
+  const bets = myBets || 0;
+  const pct = total > 0 ? Math.max(0, Math.min(100, Math.round(100 * bets / total))) : 0;
   return (
     <div>
-      <p style={{ margin: '0 0 10px', fontSize: '13px', color: 'var(--c-ccc)', lineHeight: 1.6 }}>
-        {t('rank_status_not_enough').replace('{n}', betsNeeded)}
+      <p style={{ margin: '0 0 6px', fontSize: '13px', fontWeight: '700', color: 'var(--c-white)' }}>
+        {formatNombre(bets, lang)} / {formatNombre(total, lang)}
       </p>
-      <div style={{ height: '8px', borderRadius: '6px', backgroundColor: 'var(--c-1a1a1a)', overflow: 'hidden' }}>
+      <div style={{ height: '8px', borderRadius: '6px', backgroundColor: 'var(--c-1a1a1a)', overflow: 'hidden', marginBottom: '10px' }}>
         <div style={{ height: '100%', width: `${pct}%`, borderRadius: '6px', background: 'linear-gradient(90deg, #fb923c, #f97316)' }} />
       </div>
+      <p style={{ margin: 0, fontSize: '13px', color: 'var(--c-ccc)', lineHeight: 1.6 }}>
+        {t('rank_status_not_enough').replace('{n}', betsNeeded)}
+      </p>
+      {pendingBets > 0 && (
+        <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--c-666)', lineHeight: 1.6 }}>
+          {t('rank_pending_bets_note').replace('{n}', pendingBets)}
+        </p>
+      )}
     </div>
   );
 }
@@ -238,17 +256,22 @@ function CarteRejoindre({ t, onActiver, enCours }) {
   );
 }
 
-function DemiCercleJauge({ percentile }) {
+// `vide` (gris, arc non rempli) : statut sans pourcentage reel (ex. not_enough_bets, "Debloque
+// ton rang", voir (e)) -- jamais de chiffre invente, juste l'arc grise avec un tiret au centre.
+// Exportee pour la mini-jauge de la carte "Betrics Rank" du Profil (src/ProfilePage.js), taille
+// reduite via `taille` plutot que de dupliquer ce SVG.
+export function DemiCercleJauge({ percentile, vide = false, taille = 200 }) {
   const r = 80;
   const cx = 100;
   const cy = 95;
   const circonference = Math.PI * r;
-  const rempli = Math.max(0, Math.min(100, 100 - percentile));
+  const rempli = vide ? 0 : Math.max(0, Math.min(100, 100 - percentile));
   const dash = (rempli / 100) * circonference;
   const arc = `M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`;
+  const echelle = taille / 200;
   return (
-    <div style={{ position: 'relative', width: '200px', margin: '0 auto' }}>
-      <svg viewBox="0 0 200 105" width="200" height="105">
+    <div style={{ position: 'relative', width: `${taille}px`, margin: '0 auto' }}>
+      <svg viewBox="0 0 200 105" width={taille} height={105 * echelle}>
         <defs>
           <linearGradient id="rankJaugeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stopColor="#fdba74" />
@@ -256,11 +279,11 @@ function DemiCercleJauge({ percentile }) {
           </linearGradient>
         </defs>
         <path d={arc} fill="none" stroke="var(--c-1a1a1a)" strokeWidth="16" strokeLinecap="round" />
-        <path d={arc} fill="none" stroke="url(#rankJaugeGradient)" strokeWidth="16" strokeLinecap="round"
+        <path d={arc} fill="none" stroke={vide ? 'var(--c-444)' : 'url(#rankJaugeGradient)'} strokeWidth="16" strokeLinecap="round"
           strokeDasharray={`${dash} ${circonference}`} />
       </svg>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: '2px', textAlign: 'center' }}>
-        <span style={{ fontSize: '30px', fontWeight: '900', color: 'var(--c-white)' }}>{percentile}%</span>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: `${2 * echelle}px`, textAlign: 'center' }}>
+        <span style={{ fontSize: `${30 * echelle}px`, fontWeight: '900', color: vide ? 'var(--c-555)' : 'var(--c-white)' }}>{vide ? '—' : `${percentile}%`}</span>
       </div>
     </div>
   );

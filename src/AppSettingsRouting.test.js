@@ -80,11 +80,11 @@ async function ouvrirMenuProfil() {
   fireEvent.click(screen.getByLabelText('Settings'));
 }
 
-test('ouvrir "My Profile" depuis le menu, puis retour du navigateur = accueil', async () => {
+test('ouvrir le profil depuis la ligne d\'en-tete du menu (@pseudo), puis retour du navigateur = accueil', async () => {
   mockSupabaseConnecte();
   render(<App />);
   await ouvrirMenuProfil();
-  fireEvent.click(screen.getByText('My Profile'));
+  fireEvent.click(screen.getByText('@alex'));
 
   await screen.findByText('My activity');
   expect(window.location.pathname).toBe('/profil');

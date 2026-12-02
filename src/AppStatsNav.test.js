@@ -143,9 +143,11 @@ test('sidebar desktop : Pool utilise l\'icone etoile (ex-icone de Modeles), dire
   expect(boutonPool.querySelector('svg rect')).not.toBeInTheDocument();
 
   // Ordre : Home, Search, Analyses, Pool, puis Bets, Bankroll, Settings (lang par defaut de
-  // App() = 'en', voir les autres tests de ce fichier).
+  // App() = 'en', voir les autres tests de ce fichier). Betrics Rank n'est plus un onglet de la
+  // sidebar (refonte nav du 2 decembre 2026) -- accessible uniquement depuis la carte dediee du
+  // Profil, voir src/AppRankRouting.test.js.
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'Bets', 'Bankroll', 'Rankings', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'Bets', 'Bankroll', 'Settings']);
 
   // Un seul separateur dans la sidebar, place juste avant Paris (donc apres Pool, pas apres
   // Analyses) : aucun separateur entre Analyses et Pool.

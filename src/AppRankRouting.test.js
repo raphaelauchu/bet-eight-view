@@ -1,10 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
-// ===================== Routage /classement : navigation, retour, rechargement (2 decembre 2026)
+// ===================== Routage /profil/rank : navigation, retour, rechargement (2 decembre 2026)
 // =====================
-// Meme technique que src/AppSettingsRouting.test.js. "Classement" vit dans tabsSecondaires (sidebar
-// desktop + feuille "Plus" mobile), route via irVersOnglet (src/App.js) comme Paris/Bankroll.
+// Meme technique que src/AppSettingsRouting.test.js. Betrics Rank n'est PLUS un onglet de la
+// sidebar/feuille "Plus" (refonte nav du 2 decembre 2026) -- seul point d'entree : la carte dediee
+// de la page Profil (src/ProfilePage.js:onGoToRank), qui pousse /profil/rank via irVersOnglet.
+// L'ancienne adresse /classement redirige vers /profil/rank au chargement (voir src/App.js).
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
@@ -63,6 +65,9 @@ function mockSupabaseConnecte() {
     if (table === 'bankroll_accounts') {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     }
+    if (table === 'paris' || table === 'bets_auto') {
+      return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
+    }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
@@ -74,50 +79,76 @@ beforeEach(() => {
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
 
-test('ouvrir "Rankings" depuis la sidebar met l\'URL a jour ("/classement")', async () => {
+// Ouvre le Profil depuis la ligne d'en-tete du menu (@pseudo) -- seul chemin existant depuis la
+// refonte nav (plus d'entree "My Profile" separee, voir src/AppSettingsRouting.test.js).
+async function ouvrirProfil() {
+  await screen.findByLabelText('Settings');
+  fireEvent.click(screen.getByLabelText('Settings'));
+  fireEvent.click(screen.getByText('@alex'));
+  await screen.findByText('Betrics Rank');
+}
+
+test('ouvrir "Betrics Rank" depuis la carte du Profil met l\'URL a jour ("/profil/rank")', async () => {
   mockSupabaseConnecte();
   render(<App />);
-  fireEvent.click(await screen.findByLabelText('Rankings'));
-  await waitFor(() => expect(window.location.pathname).toBe('/classement'));
-  await screen.findByText('Join the ranking');
+  await ouvrirProfil();
+  fireEvent.click(screen.getByText('Betrics Rank'));
+  await waitFor(() => expect(window.location.pathname).toBe('/profil/rank'));
+  await screen.findByText('Join Betrics Rank');
 });
 
-test('quitter Classement vers Accueil met a jour l\'URL, un rechargement reste sur Accueil', async () => {
+test('plus d\'entree "Betrics Rank" dans la sidebar ni la feuille "Plus"', async () => {
+  mockSupabaseConnecte();
+  render(<App />);
+  await screen.findByLabelText('Home');
+  expect(screen.queryByLabelText('Rankings')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Betrics Rank')).not.toBeInTheDocument();
+});
+
+test('la fleche retour depuis Betrics Rank ramene toujours a /profil (sous-page, jamais l\'accueil)', async () => {
+  mockSupabaseConnecte();
+  render(<App />);
+  await ouvrirProfil();
+  fireEvent.click(screen.getByText('Betrics Rank'));
+  await waitFor(() => expect(window.location.pathname).toBe('/profil/rank'));
+
+  fireEvent.click(screen.getByText('←'));
+  await waitFor(() => expect(window.location.pathname).toBe('/profil'));
+  await screen.findByText('Betrics Rank'); // la carte du hub est toujours visible
+  expect(screen.queryByText('Join Betrics Rank')).not.toBeInTheDocument();
+});
+
+test('quitter Betrics Rank vers Accueil met a jour l\'URL, un rechargement reste sur Accueil', async () => {
   mockSupabaseConnecte();
   const premier = render(<App />);
-  fireEvent.click(await screen.findByLabelText('Rankings'));
-  await waitFor(() => expect(window.location.pathname).toBe('/classement'));
+  await ouvrirProfil();
+  fireEvent.click(screen.getByText('Betrics Rank'));
+  await waitFor(() => expect(window.location.pathname).toBe('/profil/rank'));
 
   fireEvent.click(screen.getByLabelText('Home'));
   await waitFor(() => expect(window.location.pathname).toBe('/'));
-  await waitFor(() => expect(screen.queryByText('Join the ranking')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Join Betrics Rank')).not.toBeInTheDocument());
 
   premier.unmount();
   render(<App />);
   await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
-  expect(screen.queryByText('Join the ranking')).not.toBeInTheDocument();
+  expect(screen.queryByText('Join Betrics Rank')).not.toBeInTheDocument();
 });
 
-test('rechargement direct sur /classement reste sur Classement', async () => {
+test('rechargement direct sur /profil/rank reste sur Betrics Rank', async () => {
+  mockSupabaseConnecte();
+  window.history.pushState({}, '', '/profil/rank');
+  render(<App />);
+  await screen.findByText('Join Betrics Rank');
+  expect(window.location.pathname).toBe('/profil/rank');
+});
+
+test('l\'ancienne adresse /classement redirige vers /profil/rank au chargement', async () => {
   mockSupabaseConnecte();
   window.history.pushState({}, '', '/classement');
   render(<App />);
-  await screen.findByText('Join the ranking');
-  expect(window.location.pathname).toBe('/classement');
-});
-
-test('bouton retour depuis Classement ramene a l\'onglet precedent (Paris)', async () => {
-  mockSupabaseConnecte();
-  render(<App />);
-  fireEvent.click(await screen.findByLabelText('Bets'));
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
-
-  fireEvent.click(screen.getByLabelText('Rankings'));
-  await waitFor(() => expect(window.location.pathname).toBe('/classement'));
-
-  simulateBack();
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
-  await waitFor(() => expect(screen.queryByText('Join the ranking')).not.toBeInTheDocument());
+  await screen.findByText('Join Betrics Rank');
+  await waitFor(() => expect(window.location.pathname).toBe('/profil/rank'));
 });
 
 test('non connecte : la landing/l\'ecran d\'authentification restent inchanges', async () => {
@@ -128,6 +159,20 @@ test('non connecte : la landing/l\'ecran d\'authentification restent inchanges',
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 
   render(<App />);
-  await waitFor(() => expect(screen.queryByText('Join the ranking')).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByText('Join Betrics Rank')).not.toBeInTheDocument());
   expect(window.location.pathname).toBe('/');
+});
+
+// simulateBack conserve pour d'eventuels tests futurs sur l'historique du navigateur -- la fleche
+// retour interne (ci-dessus) pousse toujours une NOUVELLE entree /profil plutot que d'utiliser
+// history.back(), voir src/App.js:closeProfilRank.
+test('bouton retour du navigateur depuis /profil/rank (atteint via la carte du Profil) revient a /profil', async () => {
+  mockSupabaseConnecte();
+  render(<App />);
+  await ouvrirProfil();
+  fireEvent.click(screen.getByText('Betrics Rank'));
+  await waitFor(() => expect(window.location.pathname).toBe('/profil/rank'));
+
+  simulateBack();
+  await waitFor(() => expect(window.location.pathname).toBe('/profil'));
 });

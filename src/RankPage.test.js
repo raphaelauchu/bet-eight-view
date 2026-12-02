@@ -1,11 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { RankPage } from './RankPage';
 
-// ===================== Page Classement -- composant isole (2 decembre 2026) =====================
+// ===================== Page Betrics Rank -- composant isole (2 decembre 2026) =====================
 // AUCUNE liste d'autres utilisateurs n'est jamais recue ici -- la RPC get_my_rank (mockee dans ce
 // fichier) ne retourne que des agregats concernant l'appelant (voir supabase/migrations/
-// 20261202_rank.sql pour la validation cote serveur). Integration complete a travers App()
-// (routage /classement, bouton retour, rechargement) : voir src/AppRankRouting.test.js.
+// 20261202_rank.sql + le correctif 20261202_2_rank_counts.sql pour la validation cote serveur).
+// Integration complete a travers App() (routage /profil/rank, retour vers /profil, redirection de
+// l'ancienne adresse /classement, rechargement) : voir src/AppRankRouting.test.js.
 jest.mock('./supabase', () => ({
   supabase: { from: jest.fn(), rpc: jest.fn() },
 }));
@@ -25,7 +26,7 @@ function mockProfil(overrides = {}) {
 beforeEach(() => {
   jest.clearAllMocks();
   try { window.localStorage.clear(); } catch { /* ignore */ }
-  window.history.pushState({}, '', '/classement');
+  window.history.pushState({}, '', '/profil/rank');
 });
 
 function setup(props = {}) {
@@ -39,55 +40,92 @@ test('statut "ok" : pourcentage, rang, participants, depuis hier, ecart au palie
   mockProfil();
   supabase.rpc.mockResolvedValue({ data: {
     status: 'ok', rank: 412, participants: 1420, percentile: 29, my_value: 12.4, my_bets: 83,
-    bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
+    pending_bets: 0, bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
   }, error: null });
   setup();
   await screen.findByText("You're in the top 29% of Canada bettors");
   expect(screen.getByText('#412 of 1,420')).toBeInTheDocument();
   expect(screen.getByText('↑ 6')).toBeInTheDocument();
   expect(screen.getByText("You're 0.8 ROI point(s) away from the top 28%")).toBeInTheDocument();
+  // Des chiffres reels sont affiches (rang/depuis hier) : l'oeil doit etre disponible.
+  expect(screen.getByLabelText('Hide exact numbers')).toBeInTheDocument();
 });
 
 test('statut "not_opted_in" : carte d\'invitation avec bouton d\'activation', async () => {
   mockProfil({ leaderboard_visible: false });
   setup();
-  await screen.findByText('Join the ranking');
-  expect(screen.getByText('Turn on ranking')).toBeInTheDocument();
+  await screen.findByText('Join Betrics Rank');
+  expect(screen.getByText('Turn on Betrics Rank')).toBeInTheDocument();
   expect(supabase.rpc).not.toHaveBeenCalled();
 });
 
-test('activer le classement depuis la carte d\'invitation ecrit leaderboard_visible=true', async () => {
+test('activer Betrics Rank depuis la carte d\'invitation ecrit leaderboard_visible=true', async () => {
   mockProfil({ leaderboard_visible: false });
-  supabase.rpc.mockResolvedValue({ data: { status: 'not_enough_bets', rank: null, participants: null, percentile: null, my_value: null, my_bets: 0, bets_needed: 50, gap_to_next_tier: null, change_since_yesterday: null }, error: null });
+  supabase.rpc.mockResolvedValue({ data: { status: 'not_enough_bets', rank: null, participants: null, percentile: null, my_value: null, my_bets: 0, pending_bets: 0, bets_needed: 50, gap_to_next_tier: null, change_since_yesterday: null }, error: null });
   setup();
-  await screen.findByText('Turn on ranking');
-  fireEvent.click(screen.getByText('Turn on ranking'));
+  await screen.findByText('Turn on Betrics Rank');
+  fireEvent.click(screen.getByText('Turn on Betrics Rank'));
   await waitFor(() => expect(supabase.rpc).toHaveBeenCalled());
 });
 
-test('statut "not_enough_bets" : message + barre de progression', async () => {
+test('statut "not_enough_bets" : compteur "X / 50", barre de progression orange proportionnelle, aucun chiffre invente', async () => {
   mockProfil();
   supabase.rpc.mockResolvedValue({ data: {
     status: 'not_enough_bets', rank: null, participants: null, percentile: null, my_value: null,
-    my_bets: 35, bets_needed: 15, gap_to_next_tier: null, change_since_yesterday: null,
+    my_bets: 4, pending_bets: 0, bets_needed: 46, gap_to_next_tier: null, change_since_yesterday: null,
   }, error: null });
-  setup();
-  await screen.findByText('You need 15 more eligible bets to appear in the ranking.');
+  const { container } = setup();
+  // Correctif du compteur (RPC) : 4 paris admissibles affiches tels quels, jamais "0" ni une
+  // valeur inventee -- voir supabase/migrations/20261202_2_rank_counts.sql.
+  await screen.findByText('4 / 50');
+  expect(screen.getByText('You have 46 more eligible bets to go to appear on Betrics Rank.')).toBeInTheDocument();
+  // Barre remplie proportionnellement (4/50 = 8%), en orange (couleur d'accent -- voir le
+  // gradient #fb923c/#f97316 code en dur dans BarreProgression, src/RankPage.js ; jsdom ne
+  // parse pas les gradients CSS, non verifiable ici au-dela de la largeur proportionnelle).
+  const barre = container.querySelector('div[style*="width: 8%"]');
+  expect(barre).toBeInTheDocument();
+  // Carte "jauge grise" (arc vide) avec "Debloque ton rang" a la place de l'ancienne carte vide.
+  expect(screen.getByText('Unlock your rank')).toBeInTheDocument();
+  // Aucun chiffre a masquer a ce statut : l'oeil ne doit pas etre propose.
+  expect(screen.queryByLabelText('Hide exact numbers')).not.toBeInTheDocument();
 });
 
-test('statut "cohort_too_small" : message sobre, aucun chiffre de participants affiche', async () => {
+test('statut "not_enough_bets" avec des paris en attente : note additionnelle affichee', async () => {
+  mockProfil();
+  supabase.rpc.mockResolvedValue({ data: {
+    status: 'not_enough_bets', rank: null, participants: null, percentile: null, my_value: null,
+    my_bets: 4, pending_bets: 2, bets_needed: 46, gap_to_next_tier: null, change_since_yesterday: null,
+  }, error: null });
+  setup();
+  await screen.findByText('4 / 50');
+  expect(screen.getByText("2 pending bet(s) will count once settled.")).toBeInTheDocument();
+});
+
+test('statut "not_enough_bets" sans pari en attente : aucune note affichee', async () => {
+  mockProfil();
+  supabase.rpc.mockResolvedValue({ data: {
+    status: 'not_enough_bets', rank: null, participants: null, percentile: null, my_value: null,
+    my_bets: 4, pending_bets: 0, bets_needed: 46, gap_to_next_tier: null, change_since_yesterday: null,
+  }, error: null });
+  setup();
+  await screen.findByText('4 / 50');
+  expect(screen.queryByText(/pending bet/)).not.toBeInTheDocument();
+});
+
+test('statut "cohort_too_small" : message sobre, aucun chiffre de participants affiche, aucun oeil', async () => {
   mockProfil();
   supabase.rpc.mockResolvedValue({ data: {
     status: 'cohort_too_small', rank: null, participants: null, percentile: null, my_value: 12.4,
-    my_bets: 60, bets_needed: null, gap_to_next_tier: null, change_since_yesterday: null,
+    my_bets: 60, pending_bets: 0, bets_needed: null, gap_to_next_tier: null, change_since_yesterday: null,
   }, error: null });
   setup();
   await screen.findByText("Not enough participants in your group yet — it'll grow with the community.");
+  expect(screen.queryByLabelText('Hide exact numbers')).not.toBeInTheDocument();
 });
 
 test('changer de periode/metrique/portee appelle la RPC avec les bons parametres', async () => {
   mockProfil();
-  supabase.rpc.mockResolvedValue({ data: { status: 'ok', rank: 5, participants: 100, percentile: 5, my_value: 20, my_bets: 60, bets_needed: null, gap_to_next_tier: 1, change_since_yesterday: null }, error: null });
+  supabase.rpc.mockResolvedValue({ data: { status: 'ok', rank: 5, participants: 100, percentile: 5, my_value: 20, my_bets: 60, pending_bets: 0, bets_needed: null, gap_to_next_tier: 1, change_since_yesterday: null }, error: null });
   setup();
   await waitFor(() => expect(supabase.rpc).toHaveBeenCalledWith('get_my_rank', { p_scope: 'national', p_metric: 'roi', p_period: 'all' }));
 
@@ -103,7 +141,7 @@ test('changer de periode/metrique/portee appelle la RPC avec les bons parametres
 
 test('onglet regional absent si le profil n\'a pas de region', async () => {
   mockProfil({ region: null });
-  supabase.rpc.mockResolvedValue({ data: { status: 'ok', rank: 5, participants: 100, percentile: 5, my_value: 20, my_bets: 60, bets_needed: null, gap_to_next_tier: 1, change_since_yesterday: null }, error: null });
+  supabase.rpc.mockResolvedValue({ data: { status: 'ok', rank: 5, participants: 100, percentile: 5, my_value: 20, my_bets: 60, pending_bets: 0, bets_needed: null, gap_to_next_tier: 1, change_since_yesterday: null }, error: null });
   setup();
   await waitFor(() => expect(supabase.rpc).toHaveBeenCalled());
   expect(screen.queryByText('My province')).not.toBeInTheDocument();
@@ -113,7 +151,7 @@ test('oeil : masque le rang/participants/depuis hier, memorise le choix dans loc
   mockProfil();
   supabase.rpc.mockResolvedValue({ data: {
     status: 'ok', rank: 412, participants: 1420, percentile: 29, my_value: 12.4, my_bets: 83,
-    bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
+    pending_bets: 0, bets_needed: null, gap_to_next_tier: 0.8, change_since_yesterday: 6,
   }, error: null });
   setup();
   await screen.findByText('#412 of 1,420');
@@ -126,7 +164,7 @@ test('oeil : masque le rang/participants/depuis hier, memorise le choix dans loc
 });
 
 test('mode apercu (?rankPreview=1, hors production) : donnees fictives clairement etiquetees', async () => {
-  window.history.pushState({}, '', '/classement?rankPreview=1');
+  window.history.pushState({}, '', '/profil/rank?rankPreview=1');
   mockProfil({ leaderboard_visible: false });
   setup();
   await screen.findByText('Preview — fake data');

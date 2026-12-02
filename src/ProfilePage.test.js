@@ -90,16 +90,18 @@ test('le crayon ouvre "Informations personnelles" (onGoToPersonalInfo)', async (
   expect(onGoToPersonalInfo).toHaveBeenCalledTimes(1);
 });
 
-// ===================== Mini-carte "Mon rang" (2 decembre 2026) =====================
+// ===================== Mini-carte "Betrics Rank" (2 decembre 2026) =====================
+// Un statut par test (not_opted_in, not_enough_bets, cohort_too_small, ok) -- voir aussi
+// src/RankPage.test.js pour le detail complet de chaque etat sur la page elle-meme.
 
-test('mini-carte rang : non participant -> invitation a rejoindre, aucun appel RPC', async () => {
+test('mini-carte Betrics Rank : non participant -> invitation a rejoindre, aucun appel RPC', async () => {
   mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: false } });
   render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
   await screen.findByText('Discover your position among other bettors.');
   expect(supabase.rpc).not.toHaveBeenCalled();
 });
 
-test('mini-carte rang : participant avec statut "ok" -> "Top X%"', async () => {
+test('mini-carte Betrics Rank : participant avec statut "ok" -> "Top X%"', async () => {
   mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: true } });
   supabase.rpc.mockResolvedValue({ data: { status: 'ok', percentile: 29 }, error: null });
   render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
@@ -107,18 +109,25 @@ test('mini-carte rang : participant avec statut "ok" -> "Top X%"', async () => {
   expect(supabase.rpc).toHaveBeenCalledWith('get_my_rank', { p_scope: 'national', p_metric: 'roi', p_period: 'all' });
 });
 
-test('mini-carte rang : participant mais pas encore classe (not_enough_bets) -> lien generique', async () => {
+test('mini-carte Betrics Rank : participant mais pas encore classe (not_enough_bets) -> nombre de paris restants', async () => {
   mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: true } });
-  supabase.rpc.mockResolvedValue({ data: { status: 'not_enough_bets', percentile: null }, error: null });
+  supabase.rpc.mockResolvedValue({ data: { status: 'not_enough_bets', percentile: null, bets_needed: 46 }, error: null });
   render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
-  await screen.findByText('View my ranking');
+  await screen.findByText('You have 46 more eligible bets to go to appear on Betrics Rank.');
 });
 
-test('mini-carte rang : clic appelle onGoToRank', async () => {
+test('mini-carte Betrics Rank : groupe trop petit (cohort_too_small) -> message sobre', async () => {
+  mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: true } });
+  supabase.rpc.mockResolvedValue({ data: { status: 'cohort_too_small', percentile: null }, error: null });
+  render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={jest.fn()} />);
+  await screen.findByText("Not enough participants in your group yet — it'll grow with the community.");
+});
+
+test('mini-carte Betrics Rank : clic appelle onGoToRank', async () => {
   mockDonnees({ profil: { first_name: 'Alex', username: 'alextrem', leaderboard_visible: false } });
   const onGoToRank = jest.fn();
   render(<ProfilePage utilisateur={UTILISATEUR} lang="en" onBack={jest.fn()} onGoToSettings={jest.fn()} onGoToPersonalInfo={jest.fn()} onGoToRank={onGoToRank} />);
-  await screen.findByText('My rank');
-  fireEvent.click(screen.getByText('My rank'));
+  await screen.findByText('Betrics Rank');
+  fireEvent.click(screen.getByText('Betrics Rank'));
   expect(onGoToRank).toHaveBeenCalledTimes(1);
 });

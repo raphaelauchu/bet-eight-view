@@ -173,15 +173,26 @@ test('le bouton de profil reste present et cliquable apres un re-render du paren
   expect(screen.getByText('Alex')).toBeInTheDocument();
 });
 
-test('ouvrir la feuille de profil puis cliquer a l\'interieur (ex. le nom) ne la referme pas aussitot', () => {
+test('ouvrir la feuille de profil puis cliquer a l\'interieur (ex. Apparence) ne la referme pas aussitot', () => {
   renderTopBar();
   fireEvent.click(screen.getByLabelText('Réglages'));
   expect(screen.getByText('Alex')).toBeInTheDocument();
 
-  fireEvent.mouseDown(screen.getByText('Alex'));
-  fireEvent.click(screen.getByText('Alex'));
+  fireEvent.mouseDown(screen.getByText('Apparence'));
+  fireEvent.click(screen.getByText('Apparence'));
   expect(screen.getByText('Alex')).toBeInTheDocument();
   expect(screen.getByText('Apparence')).toBeInTheDocument();
+});
+
+// La ligne d'en-tete (avatar + nom) est desormais cliquable -- elle ouvre le profil ET ferme la
+// feuille (refonte nav du 2 decembre 2026, voir src/AppSettingsRouting.test.js pour l'integration
+// complete a travers App()).
+test('cliquer sur la ligne d\'en-tete (nom) du menu de profil ouvre le profil', () => {
+  const onGoToProfile = jest.fn();
+  renderTopBar({ onGoToProfile });
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  fireEvent.click(screen.getByText('Alex'));
+  expect(onGoToProfile).toHaveBeenCalledTimes(1);
 });
 
 // ===================== Ordre de la navigation + Admin dans le menu de profil =====================

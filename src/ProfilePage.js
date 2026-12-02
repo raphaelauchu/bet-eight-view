@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { normalizeAllBets, computePeriodStats, signColor } from './bankrollCalc';
+import { DemiCercleJauge } from './RankPage';
 
 // ===================== Page Profil (refonte style Wealthsimple, 30 nov 2026) =====================
 // Nouvelle page /profil, DISTINCTE des reglages (voir src/SettingsPage.js) -- affiche l'identite
@@ -36,12 +37,12 @@ export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, 
       setBetsAuto(ba.data || []);
       setChargement(false);
 
-      // Mini-carte "Mon rang" : apercu rapide (portee/metrique/periode par defaut), le detail
-      // complet (onglets, autres metriques) vit sur /classement (src/RankPage.js), jamais
+      // Mini-carte "Betrics Rank" : apercu rapide (portee/metrique/periode par defaut), le detail
+      // complet (onglets, autres metriques) vit sur /profil/rank (src/RankPage.js), jamais
       // duplique ici.
       if (pr.data?.leaderboard_visible) {
         const { data: res } = await supabase.rpc('get_my_rank', { p_scope: 'national', p_metric: 'roi', p_period: 'all' });
-        if (!annule) setRang({ visible: true, status: res?.status, percentile: res?.percentile });
+        if (!annule) setRang({ visible: true, status: res?.status, percentile: res?.percentile, betsNeeded: res?.bets_needed });
       } else if (!annule) {
         setRang({ visible: false });
       }
@@ -56,7 +57,7 @@ export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, 
 
   const prenom = profil?.first_name || '';
   const username = profil?.username || '';
-  const initiales = (prenom || username || utilisateur?.email || 'U').slice(0, 2).toUpperCase();
+  const initiales = (prenom || username || 'U').slice(0, 2).toUpperCase();
 
   if (chargement) {
     return <div style={{ minHeight: '60vh' }} />;
@@ -98,11 +99,22 @@ export function ProfilePage({ utilisateur, lang = 'fr', onBack, onGoToSettings, 
         )}
       </div>
 
-      <button onClick={onGoToRank} style={{ ...carteStyle, marginTop: '16px', width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '14px', boxSizing: 'border-box' }}>
+      <button onClick={onGoToRank} style={{ ...carteStyle, marginTop: '16px', width: '100%', textAlign: 'left', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '10px', boxSizing: 'border-box' }}>
+        <div style={{ flexShrink: 0, marginLeft: '-6px' }}>
+          <DemiCercleJauge
+            percentile={rang?.visible && rang.status === 'ok' && rang.percentile != null ? rang.percentile : 0}
+            vide={!(rang?.visible && rang.status === 'ok' && rang.percentile != null)}
+            taille={76}
+          />
+        </div>
         <div style={{ flex: 1 }}>
           <p style={titreCarteStyle}>{t('profile_rank_title')}</p>
           {rang?.visible && rang.status === 'ok' && rang.percentile != null ? (
             <p style={{ margin: '6px 0 0', fontSize: '18px', fontWeight: '800', color: 'var(--c-white)' }}>{t('rank_top_pct').replace('{pct}', rang.percentile)}</p>
+          ) : rang?.visible && rang.status === 'not_enough_bets' ? (
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('rank_status_not_enough').replace('{n}', rang.betsNeeded)}</p>
+          ) : rang?.visible && rang.status === 'cohort_too_small' ? (
+            <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('rank_status_cohort_small')}</p>
           ) : rang?.visible ? (
             <p style={{ margin: '6px 0 0', fontSize: '13px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('profile_rank_view_cta')}</p>
           ) : (
