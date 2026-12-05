@@ -23,3 +23,10 @@ yarn-debug.log*
 yarn-error.log*
 .vercel
 .env*
+
+# --- Betrics : fichiers de travail du modèle (ne pas commiter) ---
+betrics_analyse.xlsx
+base5_*.csv
+skaters_*.csv
+data/model/skaters_*.csv
+# team_pk_*.csv dans data/model/ DOIT être commité (cache des avantages numériques)

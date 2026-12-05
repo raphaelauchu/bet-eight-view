@@ -1,0 +1,373 @@
+"""
+predict_daily.py
+----------------
+Pipeline quotidien des probabilités joueur de Betrics (GitHub Actions, chaque matin).
+
+1. Télécharge les game logs MoneyPuck À JOUR (2025-2026 + saison en cours, TOUS les matchs)
+   et les avantages numériques de l'API NHL (cache data/model/team_pk_<saison>.csv).
+2. Reconstruit la table d'analyse (une ligne par joueur et par match, moyennes AVANT le match,
+   continuité entre les saisons) avec les fonctions de betrics_analyse.py.
+3. Recalcule les coefficients des 5 modèles sur TOUS les matchs disputés à ce jour :
+     - Tirs        : binomiale négative (lien log)
+     - Buts, Passes, Points, Points en AN : Poisson (lien log)
+   Garde-fou : si un coefficient bouge anormalement (fichier MoneyPuck incomplet, etc.),
+   on garde les coefficients de la veille pour ce résultat.
+4. Calcule les moyennes de chaque joueur et de chaque équipe jusqu'à hier,
+   puis les probabilités pour chaque joueur des matchs du jour.
+5. Écrit :
+     public/data/model_coefficients.json
+     public/data/predictions_latest.json
+     public/data/predictions/predictions_YYYY-MM-DD.json   (historique, pour suivre la calibration)
+
+Usage :
+  python predict_daily.py                 # matchs d'aujourd'hui (heure de Toronto)
+  python predict_daily.py --date 2026-12-05
+"""
+
+import argparse
+import json
+import math
+import os
+import sys
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize_scalar
+from scipy.special import gammaln
+from scipy.stats import nbinom, poisson
+
+import betrics_analyse as ba
+
+RACINE = os.path.dirname(os.path.abspath(__file__))
+DOSSIER_CACHE = os.path.join(RACINE, "data", "model")          # team_pk_*.csv (commités) + skaters_*.csv (ignorés)
+DOSSIER_PUBLIC = os.path.join(RACINE, "public", "data")
+FICHIER_COEFS = os.path.join(DOSSIER_PUBLIC, "model_coefficients.json")
+FICHIER_LATEST = os.path.join(DOSSIER_PUBLIC, "predictions_latest.json")
+DOSSIER_HISTO = os.path.join(DOSSIER_PUBLIC, "predictions")
+
+SAISON_DEBUT = 2025            # première saison de la série continue (2025-2026)
+FUSEAU = ZoneInfo("America/Toronto")
+
+# variable du modèle -> colonne de la table d'analyse
+VARIABLES = {
+    "toi": "j_toi_min",
+    "ixg60": "j_ixg60",
+    "a60": "j_passes60",
+    "sog60": "j_tirs60",
+    "pp_toi": "j_an_min",
+    "pp_pts_pg": "j_an_points",
+    "opp_sa60": "a_sa60",
+    "is_d": "is_d",
+    "opp_xga60": "a_xga60",
+    "opp_pk_pct": "a_pk",
+}
+NOMS_VAR = ["const"] + list(VARIABLES)
+
+RESULTATS = {
+    # résultat : (colonne réelle, loi, seuils affichés)
+    "tirs": ("r_tirs", "binomiale_negative", [2, 3, 4]),
+    "buts": ("r_buts", "poisson", [1]),
+    "passes": ("r_passes", "poisson", [1]),
+    "points": ("r_points", "poisson", [1, 2, 3]),
+    "points_an": ("r_an_points", "poisson", [1]),
+}
+
+LIBELLE_MODELE = ("Probabilités calculées par régression de Poisson (binomiale négative pour les tirs) "
+                  "sur tous les matchs depuis 2025-2026. Mises à jour après chaque match.")
+
+GARDE_FOU_T = 5.0   # un coefficient qui bouge de plus de 5 erreurs-types en un jour = suspect
+
+
+# ---------------------------------------------------------------------------
+# 1-2. Données
+# ---------------------------------------------------------------------------
+def saison_en_cours(aujourd_hui):
+    # la saison N-(N+1) commence en septembre/octobre de l'année N
+    return aujourd_hui.year if aujourd_hui.month >= 8 else aujourd_hui.year - 1
+
+
+def charger_donnees(saison_courante):
+    """Retourne (j, e) : lignes joueur-match et équipe-match de toutes les saisons, sans limite de matchs."""
+    os.makedirs(DOSSIER_CACHE, exist_ok=True)
+    cwd = os.getcwd()
+    os.chdir(DOSSIER_CACHE)   # betrics_analyse lit/écrit ses caches dans le dossier courant
+    try:
+        joueurs, equipes = [], []
+        for saison in range(SAISON_DEBUT, saison_courante + 1):
+            libelle = f"{saison}-{saison + 1}"
+            print(f"\n========== {libelle} ==========")
+            if saison == saison_courante and os.path.exists(f"skaters_{saison}.csv"):
+                os.remove(f"skaters_{saison}.csv")   # saison en cours : toujours retélécharger
+            df = ba.charger_skaters(saison)
+            pk = ba.charger_pk(saison, sorted(df["gameId"].unique()))
+            joueurs.append(ba.lignes_joueurs(df, None, libelle))
+            equipes.append(ba.lignes_equipes(df, pk, None, libelle))
+    finally:
+        os.chdir(cwd)
+    return pd.concat(joueurs, ignore_index=True), pd.concat(equipes, ignore_index=True)
+
+
+def table_modele(analyse):
+    """Lignes utilisables pour la régression : toutes les variables et tous les résultats connus."""
+    t = analyse.copy()
+    t["is_d"] = (t["position"] == "D").astype(float)
+    cols = list(VARIABLES.values()) + [c for c, _, _ in RESULTATS.values()]
+    t = t.dropna(subset=cols)
+    return t
+
+
+# ---------------------------------------------------------------------------
+# 3. Régressions (lien log)
+# ---------------------------------------------------------------------------
+def matrice(t):
+    return np.column_stack([np.ones(len(t))] + [t[c].to_numpy(float) for c in VARIABLES.values()])
+
+
+def irls(X, y, poids_mu, b0=None, iters=100):
+    """Newton / IRLS pour un modèle à lien log. poids_mu(mu) = poids de Fisher."""
+    b = np.zeros(X.shape[1]) if b0 is None else b0.copy()
+    if b0 is None:
+        b[0] = math.log(max(y.mean(), 1e-6))
+    for _ in range(iters):
+        mu = np.exp(X @ b)
+        w = poids_mu(mu)
+        H = (X * w[:, None]).T @ X
+        g = (X * w[:, None]).T @ ((y - mu) / mu)
+        pas = np.linalg.solve(H, g)
+        b += pas
+        if np.abs(pas).max() < 1e-10:
+            break
+    mu = np.exp(X @ b)
+    H = (X * poids_mu(mu)[:, None]).T @ X
+    se = np.sqrt(np.diag(np.linalg.inv(H)))
+    return b, se
+
+
+def ajuster_poisson(X, y):
+    return irls(X, y, lambda mu: mu)
+
+
+def ajuster_binomiale_negative(X, y):
+    b, _ = ajuster_poisson(X, y)
+    r = 10.0
+    for _ in range(30):
+        mu = np.exp(X @ b)
+
+        def nll(log_r):
+            rr = math.exp(log_r)
+            return -(gammaln(y + rr) - gammaln(rr) + rr * np.log(rr / (rr + mu)) + y * np.log(mu / (rr + mu))).sum()
+
+        r_nouveau = math.exp(minimize_scalar(nll, bounds=(-3, 8), method="bounded").x)
+        b, se = irls(X, y, lambda m, rr=r_nouveau: m / (1 + m / rr), b0=b)
+        if abs(r_nouveau - r) < 1e-4:
+            r = r_nouveau
+            break
+        r = r_nouveau
+    return b, se, r
+
+
+def calibrer(t):
+    X = matrice(t)
+    modeles = {}
+    for nom, (col, loi, _) in RESULTATS.items():
+        y = t[col].to_numpy(float)
+        if loi == "binomiale_negative":
+            b, se, r = ajuster_binomiale_negative(X, y)
+        else:
+            (b, se), r = ajuster_poisson(X, y), None
+        m = {"loi": loi,
+             "coef": {n: round(float(v), 6) for n, v in zip(NOMS_VAR, b)},
+             "se": {n: round(float(v), 6) for n, v in zip(NOMS_VAR, se)}}
+        if r is not None:
+            m["r"] = round(float(r), 4)
+        modeles[nom] = m
+        print(f"  {nom:10s} " + " ".join(f"{n}={v:+.4f}" for n, v in m["coef"].items()) + (f" r={r:.2f}" if r else ""))
+    return modeles
+
+
+def appliquer_garde_fou(nouveaux, n_lignes):
+    """Garde les coefficients de la veille pour un résultat dont un coefficient bouge anormalement."""
+    if not os.path.exists(FICHIER_COEFS):
+        return nouveaux, []
+    with open(FICHIER_COEFS, encoding="utf-8") as f:
+        ancien = json.load(f)
+    alertes = []
+    if n_lignes < ancien.get("n_lignes", 0):
+        alertes.append(f"moins de lignes qu'hier ({n_lignes} < {ancien['n_lignes']}) : coefficients d'hier conservés")
+        return ancien["resultats"], alertes
+    gardes = {}
+    for nom, m in nouveaux.items():
+        vieux = ancien.get("resultats", {}).get(nom)
+        suspect = vieux and any(abs(m["coef"][v] - vieux["coef"][v]) > GARDE_FOU_T * m["se"][v] for v in NOMS_VAR)
+        if suspect:
+            alertes.append(f"{nom} : changement anormal des coefficients, ceux d'hier sont conservés")
+            gardes[nom] = vieux
+        else:
+            gardes[nom] = m
+    return gardes, alertes
+
+
+# ---------------------------------------------------------------------------
+# 4. État des joueurs et des équipes jusqu'à hier
+# ---------------------------------------------------------------------------
+def etat_joueurs(j):
+    j = j.sort_values(["playerId", "date", "gameId"])
+    s = j.groupby("playerId").agg(
+        nb=("gameId", "count"),
+        toi_all=("TOI_sec_all", "sum"), ixg_all=("ixG_all", "sum"),
+        passes_all=("passes_all", "sum"), tirs_all=("tirs_all", "sum"),
+        toi_an=("TOI_sec_5on4", "sum"), points_an=("points_5on4", "sum"),
+        name=("name", "last"), position=("position", "last"), team=("team", "last"),
+        dernier_match=("date", "last"),
+    )
+    toi = s["toi_all"].where(s["toi_all"] > 0)
+    return pd.DataFrame({
+        "name": s["name"], "position": s["position"], "team_dernier_match": s["team"],
+        "dernier_match": s["dernier_match"], "nb": s["nb"],
+        "toi": s["toi_all"] / s["nb"] / 60,
+        "ixg60": s["ixg_all"] / toi * 3600,
+        "a60": s["passes_all"] / toi * 3600,
+        "sog60": s["tirs_all"] / toi * 3600,
+        "pp_toi": s["toi_an"] / s["nb"] / 60,
+        "pp_pts_pg": s["points_an"] / s["nb"],
+        "is_d": (s["position"] == "D").astype(float),
+    })
+
+
+def etat_equipes(e):
+    ok = e["minutes_all"].notna()
+    s = e[ok].groupby("team")[["minutes_all", "SA_all", "xGA_all"]].sum()
+    pk = e.groupby("team")[["ppGoalsAgainst", "timesShorthanded"]].sum()
+    out = pd.DataFrame({
+        "opp_sa60": s["SA_all"] / s["minutes_all"] * 60,
+        "opp_xga60": s["xGA_all"] / s["minutes_all"] * 60,
+    })
+    out["opp_pk_pct"] = 1 - pk["ppGoalsAgainst"] / pk["timesShorthanded"].where(pk["timesShorthanded"] > 0)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 5. Matchs du jour, alignements, probabilités
+# ---------------------------------------------------------------------------
+def matchs_du_jour(date_str):
+    data = ba.get_json(f"https://api-web.nhle.com/v1/schedule/{date_str}") or {}
+    matchs = []
+    for jour in data.get("gameWeek", []):
+        if jour.get("date") != date_str:
+            continue
+        for g in jour.get("games", []):
+            if g.get("gameType") != 2:
+                continue
+            matchs.append({"gameId": str(g["id"]), "startTimeUTC": g.get("startTimeUTC"),
+                           "home": g["homeTeam"]["abbrev"], "away": g["awayTeam"]["abbrev"]})
+    return matchs
+
+
+def joueurs_equipe(team, joueurs, date_ref):
+    """Patineurs de l'équipe : roster officiel NHL, sinon joueurs dont le dernier match était avec elle."""
+    roster = ba.get_json(f"https://api-web.nhle.com/v1/roster/{team}/current")
+    if roster:
+        ids = [p["id"] for grp in ("forwards", "defensemen") for p in roster.get(grp, [])]
+        return [i for i in ids if i in joueurs.index]
+    recents = joueurs[(joueurs["team_dernier_match"] == team) &
+                      (pd.to_datetime(joueurs["dernier_match"]) >= pd.Timestamp(date_ref) - pd.Timedelta(days=30))]
+    return list(recents.index)
+
+
+def probabilites(modeles, x):
+    vec = np.array([1.0] + [x[v] for v in VARIABLES])
+    attendus, probs = {}, {}
+    for nom, (_, loi, seuils) in RESULTATS.items():
+        m = modeles[nom]
+        lam = float(math.exp(vec @ np.array([m["coef"][v] for v in NOMS_VAR])))
+        attendus[nom] = round(lam, 3)
+        if loi == "binomiale_negative":
+            r = m["r"]
+            probs[nom] = {str(k): round(float(nbinom.sf(k - 1, r, r / (r + lam))), 4) for k in seuils}
+        else:
+            probs[nom] = {str(k): round(float(poisson.sf(k - 1, lam)), 4) for k in seuils}
+    return attendus, probs
+
+
+def predire(matchs, joueurs, equipes, modeles, date_str):
+    sortie = []
+    for g in matchs:
+        for team, opp, lieu in ((g["home"], g["away"], "Domicile"), (g["away"], g["home"], "Visiteur")):
+            if opp not in equipes.index or equipes.loc[opp].isna().any():
+                print(f"  ATTENTION : pas de moyennes pour l'adversaire {opp}, {team} ignorée")
+                continue
+            adv = equipes.loc[opp]
+            for pid in joueurs_equipe(team, joueurs, date_str):
+                p = joueurs.loc[pid]
+                x = {v: (adv[v] if v.startswith("opp_") else p[v]) for v in VARIABLES}
+                if any(pd.isna(val) for val in x.values()):
+                    continue
+                attendus, probs = probabilites(modeles, x)
+                sortie.append({
+                    "playerId": int(pid), "name": p["name"], "position": p["position"],
+                    "team": team, "opp": opp, "lieu": lieu, "gameId": g["gameId"],
+                    "matchs_joues": int(p["nb"]),
+                    "variables": {k: round(float(v), 4) for k, v in x.items()},
+                    "attendus": attendus, "probabilites": probs,
+                })
+    return sortie
+
+
+# ---------------------------------------------------------------------------
+def ecrire_json(chemin, contenu):
+    os.makedirs(os.path.dirname(chemin), exist_ok=True)
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(contenu, f, ensure_ascii=False, indent=1)
+    print(f"  -> {os.path.relpath(chemin, RACINE)}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--date", help="date des matchs à prédire (AAAA-MM-JJ), défaut : aujourd'hui à Toronto")
+    args = parser.parse_args()
+    date_str = args.date or datetime.now(FUSEAU).date().isoformat()
+    aujourd_hui = datetime.fromisoformat(date_str).date()
+    saison = saison_en_cours(aujourd_hui)
+
+    j, e = charger_donnees(saison)
+    # on ne garde que les matchs AVANT la date à prédire (utile avec --date dans le passé)
+    j = j[pd.to_datetime(j["date"]).dt.date < aujourd_hui]
+    e = e[pd.to_datetime(e["date"]).dt.date < aujourd_hui]
+
+    print("\nTable d'analyse (moyennes avant chaque match, continuité entre les saisons)...")
+    t = table_modele(ba.construire_analyse(j, e))
+    print(f"  {len(t)} lignes joueur-match utilisables jusqu'au {pd.to_datetime(j['date']).max().date()}")
+
+    print("\nCalibration des 5 modèles sur tous les matchs disputés à ce jour...")
+    modeles, alertes = appliquer_garde_fou(calibrer(t), len(t))
+    for a in alertes:
+        print(f"  ATTENTION : {a}")
+    genere = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    ecrire_json(FICHIER_COEFS, {
+        "version": date_str, "genere_le": genere, "n_lignes": int(len(t)),
+        "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date()),
+        "modele": LIBELLE_MODELE, "variables": VARIABLES, "alertes": alertes, "resultats": modeles,
+    })
+
+    print(f"\nMatchs du {date_str}...")
+    matchs = matchs_du_jour(date_str)
+    print(f"  {len(matchs)} matchs")
+    joueurs, equipes = etat_joueurs(j), etat_equipes(e)
+    preds = predire(matchs, joueurs, equipes, modeles, date_str)
+    print(f"  {len(preds)} joueurs projetés")
+
+    contenu = {
+        "date": date_str, "genere_le": genere,
+        "modele": {"libelle": LIBELLE_MODELE, "version": date_str, "n_lignes": int(len(t)),
+                   "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date())},
+        "matchs": matchs, "joueurs": preds,
+    }
+    ecrire_json(FICHIER_LATEST, contenu)
+    ecrire_json(os.path.join(DOSSIER_HISTO, f"predictions_{date_str}.json"), contenu)
+    print("✅ TERMINÉ")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,43 @@
+name: Prédictions joueurs (quotidien)
+
+on:
+  schedule:
+    - cron: "20 10 * * *"   # 10h20 UTC = 5h20 (heure normale de l'Est), après la mise à jour de MoneyPuck
+  workflow_dispatch:          # bouton « Run workflow » pour lancer à la main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: predict-daily
+  cancel-in-progress: false
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Dépendances
+        run: pip install pandas numpy scipy requests openpyxl
+
+      - name: Calibration + prédictions du jour
+        run: python predict_daily.py
+
+      - name: Commit des résultats
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add public/data/predictions_latest.json public/data/predictions/ public/data/model_coefficients.json data/model/team_pk_*.csv
+          if git diff --cached --quiet; then echo "Rien à commiter"; exit 0; fi
+          git commit -m "Prédictions joueurs $(date -u +%F)"
+          for i in 1 2 3; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+            sleep 15
+          done
+          exit 1

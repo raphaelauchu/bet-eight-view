@@ -3358,6 +3358,8 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
         </div>
       )}
 
+      <CarteProbabilites playerId={joueur.id} playerName={joueur.nom} team={joueur.equipe} opp={adversaireAbbrev} dateMatch={prochainMatch?.gameDate} pad={pad} />
+
       <div
         onClick={selectionnerGardien}
         style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: pad, marginBottom: '12px', cursor: gardienPartant ? 'pointer' : 'default', transition: 'border-color 0.2s ease' }}
