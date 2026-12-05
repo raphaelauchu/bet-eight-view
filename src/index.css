@@ -166,6 +166,179 @@ body {
   }
 }
 
+/* ===================== Ecran de connexion/inscription (refonte "split", 6 decembre 2026) =========
+   <900px : une seule colonne, en-tete de marque compact puis la carte. >=900px : panneau de
+   marque a gauche (~55%, position fixe sur toute la hauteur), carte a droite (~45%). Le panneau
+   de marque reste TOUJOURS sombre (identite de marque fixe) -- seule la carte suit le theme de
+   l'app (var(--c-xxx)). Voir src/Auth.js. */
+.auth-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.auth-brand {
+  position: relative;
+  background: linear-gradient(160deg, #050505 0%, #0d0704 55%, #170d05 100%);
+  padding: 24px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.auth-brand-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  align-self: flex-start;
+}
+.auth-brand-tagline {
+  color: #666;
+  font-size: 12.5px;
+  text-align: center;
+  margin: 8px 0 0;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+.auth-card-col {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 32px;
+  background-color: var(--c-080808);
+  box-sizing: border-box;
+}
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background-color: var(--c-0d0d0d);
+  border: 1px solid var(--c-161616);
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-sizing: border-box;
+  font-family: -apple-system, sans-serif;
+}
+
+@media (min-width: 900px) {
+  .auth-shell { flex-direction: row; }
+  .auth-brand {
+    width: 55%;
+    min-height: 100vh;
+    padding: 56px;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .auth-brand-tagline { text-align: left; max-width: 380px; font-size: 13.5px; }
+  .auth-card-col { width: 45%; min-height: 100vh; padding: 40px; }
+  .auth-card { padding: 40px 36px; }
+}
+
+/* ----- Animation du panneau de marque (SVG + CSS purs) ----- */
+.auth-anim {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  height: 120px;
+  margin: 16px 0;
+}
+@media (min-width: 900px) {
+  .auth-anim { height: 300px; max-width: 420px; margin: 28px 0; }
+}
+.auth-anim-halo {
+  position: absolute;
+  inset: -25% -10%;
+  background: radial-gradient(circle at 32% 55%, rgba(249, 115, 22, 0.22), transparent 60%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.auth-anim-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.auth-bar {
+  fill: rgba(249, 115, 22, 0.2);
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+.auth-anim-curve {
+  stroke-dasharray: 460;
+  stroke-dashoffset: 0;
+}
+.auth-anim-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.85;
+}
+.auth-anim-badges {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.auth-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background-color: rgba(15, 15, 15, 0.85);
+  border: 1px solid rgba(249, 115, 22, 0.3);
+  color: #ddd;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.auth-badge-1 { top: 4%; left: 0%; }
+.auth-badge-2 { top: 0%; right: 2%; }
+.auth-badge-3 { bottom: 16%; left: 6%; }
+.auth-badge-4 { bottom: 2%; right: 8%; }
+
+@keyframes auth-curve-draw {
+  0% { stroke-dashoffset: 460; }
+  55%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes auth-bar-grow {
+  0%, 100% { transform: scaleY(0.72); }
+  50% { transform: scaleY(1); }
+}
+@keyframes auth-dot-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.3); }
+}
+@keyframes auth-halo-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.75; }
+}
+@keyframes auth-badge-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+/* Par defaut (reduced-motion ou navigateur sans la media feature) : etat statique COMPLET --
+   courbe entierement dessinee, barres a leur hauteur finale, points/halo a opacite fixe, aucune
+   pastille deplacee. Rien n'anime en dessous de cette regle. */
+@media (prefers-reduced-motion: no-preference) {
+  .auth-anim-curve { animation: auth-curve-draw 5.5s ease-in-out infinite; }
+  .auth-bar-1 { animation: auth-bar-grow 2.6s ease-in-out infinite; }
+  .auth-bar-2 { animation: auth-bar-grow 2.6s ease-in-out infinite 0.2s; }
+  .auth-bar-3 { animation: auth-bar-grow 2.6s ease-in-out infinite 0.4s; }
+  .auth-bar-4 { animation: auth-bar-grow 2.6s ease-in-out infinite 0.6s; }
+  .auth-dot-1 { animation: auth-dot-pulse 2.2s ease-in-out infinite; }
+  .auth-dot-2 { animation: auth-dot-pulse 2.2s ease-in-out infinite 0.5s; }
+  .auth-dot-3 { animation: auth-dot-pulse 2.2s ease-in-out infinite 1s; }
+  .auth-anim-halo { animation: auth-halo-pulse 4.5s ease-in-out infinite; }
+  .auth-badge-1 { animation: auth-badge-float 4.2s ease-in-out infinite; }
+  .auth-badge-2 { animation: auth-badge-float 4.6s ease-in-out infinite 0.3s; }
+  .auth-badge-3 { animation: auth-badge-float 5s ease-in-out infinite 0.6s; }
+  .auth-badge-4 { animation: auth-badge-float 4.4s ease-in-out infinite 0.9s; }
+}
+
 /* ===================== Analyse (espace de travail unifie equipe/joueur) =====================
    <768px (mobile) : .analyse-shell-mobile, une seule colonne (recherche + onglets + fiche) ;
    liste de suivi et paris a faire deviennent des tiroirs (AnalyseDrawer, geres en JS).

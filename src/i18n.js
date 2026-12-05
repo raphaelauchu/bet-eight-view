@@ -38,6 +38,8 @@ const translations = {
     auth_error_oauth_generic: 'La connexion avec Google a échoué. Réessaie dans un instant.',
     auth_legal_prefix: 'En continuant, tu acceptes nos',
     auth_legal_and: 'et notre',
+    auth_show_password: 'Afficher le mot de passe',
+    auth_hide_password: 'Masquer le mot de passe',
 
     // ===================== Porte d'entree "Complete ton profil" (src/ProfileSetup.js) =====
     profile_setup_title: 'Complète ton profil',
@@ -1786,6 +1788,8 @@ const translations = {
     auth_error_oauth_generic: 'Signing in with Google failed. Please try again in a moment.',
     auth_legal_prefix: 'By continuing, you agree to our',
     auth_legal_and: 'and our',
+    auth_show_password: 'Show password',
+    auth_hide_password: 'Hide password',
 
     // ===================== "Complete your profile" gate (src/ProfileSetup.js) =====
     profile_setup_title: 'Complete your profile',

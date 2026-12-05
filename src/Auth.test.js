@@ -176,3 +176,57 @@ test('accessibilite : boutons principaux focusables au clavier', () => {
   google.focus();
   expect(document.activeElement).toBe(google);
 });
+
+// ===================== Refonte "split" (6 decembre 2026) : panneau de marque =====================
+// Le formulaire lui-meme (textes/placeholders/aria-labels/logique) est deja entierement couvert
+// par les tests ci-dessus, inchange -- ici, uniquement le nouveau panneau de marque (logo,
+// animation, slogan), present dans les DEUX modes, et le fait que l'animation ne depend d'aucune
+// condition JS (le repli prefers-reduced-motion est gere entierement en CSS, voir src/index.css).
+
+test('panneau de marque (connexion) : logo, slogan et pastilles generiques (aucun chiffre) presents', () => {
+  const { container } = setup();
+  expect(container.querySelector('img.auth-brand-logo')).toBeInTheDocument();
+  expect(screen.getByText('Stats LNH et suivi de bankroll dans une seule app.')).toBeInTheDocument();
+  // Pastilles : des mots generiques deja traduits ailleurs dans l'app, jamais un chiffre invente.
+  expect(screen.getByText('Bankroll')).toBeInTheDocument();
+  expect(screen.getByText('Betrics Rank')).toBeInTheDocument();
+  expect(screen.getByText('Prop joueur')).toBeInTheDocument();
+  expect(screen.getByText('ROI')).toBeInTheDocument();
+  expect(container.textContent).not.toMatch(/[0-9]+\s?%/);
+});
+
+test('panneau de marque (inscription) : memes elements affiches qu\'en connexion', () => {
+  const { container } = setup({ initialMode: 'signup' });
+  expect(container.querySelector('img.auth-brand-logo')).toBeInTheDocument();
+  expect(screen.getByText('Stats LNH et suivi de bankroll dans une seule app.')).toBeInTheDocument();
+  expect(screen.getByText('Bankroll')).toBeInTheDocument();
+});
+
+test('animation du panneau de marque : memes elements rendus quelle que soit prefers-reduced-motion (repli gere en CSS, jamais en supprimant les elements en JS)', () => {
+  // Le composant n'appelle jamais matchMedia lui-meme -- le repli "statique" vient entierement de
+  // src/index.css (@media (prefers-reduced-motion: no-preference) { ... animation ... }), donc le
+  // DOM doit etre IDENTIQUE que la preference systeme soit mockee ou non.
+  const { container, unmount } = setup();
+  const courbe = container.querySelector('.auth-anim-curve');
+  const barres = container.querySelectorAll('.auth-bar');
+  const pastillesFlottantes = container.querySelectorAll('.auth-badge');
+  expect(courbe).toBeInTheDocument();
+  expect(barres.length).toBe(4);
+  expect(pastillesFlottantes.length).toBe(4);
+  unmount();
+
+  const matchMediaOriginal = window.matchMedia;
+  window.matchMedia = jest.fn().mockImplementation(query => ({
+    matches: query.includes('reduce'), media: query, addEventListener: () => {}, removeEventListener: () => {},
+  }));
+  const { container: container2 } = setup();
+  expect(container2.querySelectorAll('.auth-bar').length).toBe(4);
+  expect(container2.querySelectorAll('.auth-badge').length).toBe(4);
+  expect(container2.querySelector('.auth-anim-curve')).toBeInTheDocument();
+  window.matchMedia = matchMediaOriginal;
+});
+
+test('l\'animation du panneau de marque est decorative (aria-hidden, jamais lue par un lecteur d\'ecran)', () => {
+  const { container } = setup();
+  expect(container.querySelector('.auth-anim')).toHaveAttribute('aria-hidden', 'true');
+});
