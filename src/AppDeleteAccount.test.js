@@ -8,7 +8,7 @@ import App from './App';
 // deconnexion, nettoyage localStorage). Meme technique que src/AppProfileSetup.test.js.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -58,6 +58,7 @@ function mockSupabaseConnecte() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
   window.history.pushState({}, '', '/?page=profile');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });

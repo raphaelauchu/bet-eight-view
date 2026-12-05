@@ -9,7 +9,7 @@ import App from './App';
 // l'ecran precedent -- jamais hors de l'app.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn(), listFactors: jest.fn() } },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -71,6 +71,8 @@ function mockSupabaseConnecte() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
+  supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
   window.history.pushState({}, '', '/');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
@@ -124,6 +126,35 @@ test('rechargement direct sur /parametres/informations affiche directement cette
   render(<App />);
   await screen.findByText('@alex');
   expect(screen.getAllByText('Alex T').length).toBe(2);
+});
+
+test('rechargement direct sur /parametres/securite/2fa affiche directement l\'onglet 2FA', async () => {
+  mockSupabaseConnecte();
+  window.history.pushState({}, '', '/parametres/securite/2fa');
+  render(<App />);
+  await screen.findByText('Two-factor authentication');
+  await screen.findByText('Disabled');
+  // L'onglet "Sign-in" (pas 2FA) n'est pas affiche comme actif par erreur -- pas de champ mot de
+  // passe ici (ce serait le contenu de l'onglet Connexion, pas celui de 2FA).
+  expect(screen.queryByText('Change password')).not.toBeInTheDocument();
+});
+
+test('depuis l\'onglet 2FA, un premier retour navigateur depile seulement vers l\'onglet Connexion (pas l\'index de Reglages)', async () => {
+  mockSupabaseConnecte();
+  render(<App />);
+  await ouvrirMenuProfil();
+  fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Sign-in & security');
+  fireEvent.click(screen.getByText('Sign-in & security'));
+  await screen.findByText('Two-factor authentication');
+  expect(window.location.pathname).toBe('/parametres/securite');
+
+  fireEvent.click(screen.getByText('Two-factor authentication'));
+  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite/2fa'));
+
+  simulateBack();
+  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite'));
+  await screen.findByText('Sign-in method');
 });
 
 test('la suppression de compte reste accessible depuis Reglages > Informations personnelles (plus sur Connexion et securite)', async () => {

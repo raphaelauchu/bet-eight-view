@@ -9,7 +9,7 @@ import App from './App';
 // src/AppProfileSetup.test.js.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -61,6 +61,7 @@ function mockSupabase() {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
   window.history.pushState({}, '', '/');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });

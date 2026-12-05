@@ -26,6 +26,7 @@ import { PreferencesProvider, usePreferences } from './PreferencesContext';
 import { SettingsPage } from './SettingsPage';
 import { ProfilePage } from './ProfilePage';
 import { RankPage } from './RankPage';
+import { TwoFactorChallenge } from './TwoFactorChallenge';
 
 // Icones SVG (style stroke, modernes)
 
@@ -836,9 +837,14 @@ function pushHomeUrl() {
 // "Retour" interne a ces pages pousse lui aussi une nouvelle entree (jamais history.back()) --
 // meme raison que goHome() plus bas : reste correct meme si l'utilisateur a atterri directement
 // sur l'URL (lien partage/rechargement), sans entree reelle derriere dans l'historique.
+// "securite" a un onglet enfant ("/2fa") -- le seul sous-page a avoir ce niveau d'imbrication
+// (6 decembre 2026, voir src/SettingsPage.js:SecurityPage). Retourne 'securite/2fa' tel quel (pas
+// decompose) : SettingsPage compare cette chaine directement, pushSettingsUrl la reutilise telle
+// quelle pour reconstruire l'URL -- un seul format aller-retour, pas de traduction a part.
 function settingsSubPageFromPath(pathname) {
-  const m = pathname.match(/^\/parametres\/(informations|preferences|confidentialite|securite)$/);
-  return m ? m[1] : null;
+  const m = pathname.match(/^\/parametres\/(informations|confidentialite|securite)(\/2fa)?$/);
+  if (!m) return null;
+  return m[2] ? `${m[1]}${m[2]}` : m[1];
 }
 function pushProfileUrl() {
   window.history.pushState({}, '', '/profil');
@@ -941,6 +947,11 @@ function AppInner() {
   // jamais un non-admin ne la voit, meme furtivement.
   const [isAdmin, setIsAdmin] = useState(false);
   const [profilCharge, setProfilCharge] = useState(false);
+  // Porte MFA (authentification a deux facteurs, src/TwoFactorChallenge.js) -- verifiee pour TOUT
+  // utilisateur authentifie, AVANT meme profilCharge/ProfileSetup (voir l'effet plus bas et le
+  // rendu de `if (utilisateur)`). 'checking' tant que l'appel reseau n'a pas repondu (meme ecran
+  // de chargement neutre que profilCharge, jamais de flash de l'app pendant ce temps).
+  const [aalStatus, setAalStatus] = useState('checking'); // checking | required | clear
   // Pages legales (src/LegalPage.js) : /confidentialite, /conditions, /privacy, /terms --
   // TOUJOURS redecouvert depuis le pathname (meme principe que authMode/onboardingStep plus bas),
   // accessible sans connexion et SANS redirection vers l'accueil, quel que soit l'etat de
@@ -1148,6 +1159,28 @@ function AppInner() {
         setProfilCharge(true);
       }
     });
+    return () => { annule = true; };
+  }, [utilisateur?.id]);
+
+  // ===================== Porte MFA (TOTP, authentification a deux facteurs) =====================
+  // currentLevel==='aal1' && nextLevel==='aal2' signifie : un facteur TOTP verifie existe sur ce
+  // compte ET la session courante ne l'a pas encore satisfait -- c'est exactement l'etat qui doit
+  // bloquer sur l'ecran "Entre ton code a 6 chiffres" (src/TwoFactorChallenge.js). Un compte sans
+  // 2FA garde nextLevel==='aal1' pour toujours -- jamais bloque, aucun changement visible pour lui.
+  // Fonctionne identiquement pour une connexion par courriel OU un retour de Google (meme appel,
+  // declenche par le meme changement de `utilisateur`).
+  useEffect(() => {
+    if (!utilisateur?.id) { setAalStatus('clear'); return undefined; }
+    let annule = false;
+    setAalStatus('checking');
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data, error }) => {
+      if (annule) return;
+      if (!error && data?.currentLevel === 'aal1' && data?.nextLevel === 'aal2') {
+        setAalStatus('required');
+      } else {
+        setAalStatus('clear');
+      }
+    }).catch(() => { if (!annule) setAalStatus('clear'); });
     return () => { annule = true; };
   }, [utilisateur?.id]);
 
@@ -1384,6 +1417,18 @@ function AppInner() {
   // App connectée : sidebar gauche fixe (desktop/tablette) ou bottom nav (mobile)
   if (utilisateur) {
     const t = getT(lang);
+
+    // ===================== Porte MFA : TOUJOURS verifiee EN PREMIER =====================
+    // Avant meme profilCharge/ProfileSetup/l'onboarding -- un utilisateur avec un facteur TOTP
+    // verifie non encore satisfait ne doit jamais voir le dashboard, meme furtivement. 'checking'
+    // partage le MEME ecran de chargement neutre que profilCharge juste en dessous (aucune
+    // difference visuelle entre les deux, donc aucun flash).
+    if (aalStatus === 'checking') {
+      return <div style={{ minHeight: '100vh', backgroundColor: 'var(--c-080808)' }} />;
+    }
+    if (aalStatus === 'required') {
+      return <TwoFactorChallenge lang={lang} onVerified={() => setAalStatus('clear')} onLogout={handleDeconnexion} />;
+    }
 
     // Ecran de chargement tant que le statut du profil (profileCompleted) ET de l'onboarding
     // (onboardingCompleted) ne sont pas tous les deux connus -- jamais de flash du dashboard
