@@ -92,35 +92,41 @@ export default function CarteProbabilites({ playerId, playerName, team, opp, dat
         {/* Plus / Moins */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '8px' }}>
           {tuiles.map((c) => (
-            <div key={c.titre} style={{ textAlign: 'center', padding: '12px 6px', backgroundColor: '#1a1a1a', borderRadius: '10px' }}>
+            <div key={c.titre} style={{ position: 'relative', textAlign: 'center', padding: '12px 6px', backgroundColor: '#1a1a1a', borderRadius: '10px' }}>
+              <span
+                role="button"
+                tabIndex={0}
+                aria-label="Explication"
+                title="Explication"
+                onClick={() => setInfo(info === c.cle ? null : c.cle)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setInfo(info === c.cle ? null : c.cle)}
+                style={{
+                  position: 'absolute',
+                  top: '8px',
+                  right: '8px',
+                  width: '16px',
+                  height: '16px',
+                  borderRadius: '50%',
+                  border: `1px solid ${info === c.cle ? ORANGE : '#444'}`,
+                  color: info === c.cle ? ORANGE : '#777',
+                  fontSize: '10px',
+                  fontWeight: 'bold',
+                  fontStyle: 'italic',
+                  fontFamily: 'Georgia, serif',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  userSelect: 'none',
+                }}
+              >
+                i
+              </span>
               <div style={{ fontSize: '9px', color: '#666', fontWeight: 'bold', letterSpacing: '0.5px' }}>{c.titre}</div>
               <div style={{ fontSize: '28px', fontWeight: '900', color: c.accent ? couleurProba(c.p) : '#aaa', transition: 'color 0.3s ease' }}>
                 {pct(c.p)}
               </div>
-              <div style={{ fontSize: '10px', color: '#555', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
-                <span>Rentable à {coteAmericaine(c.p)} ou plus ({coteDecimale(c.p)})</span>
-                <button
-                  onClick={() => setInfo(info === c.cle ? null : c.cle)}
-                  aria-label="Explication"
-                  title="Explication"
-                  style={{
-                    background: 'none',
-                    border: `1px solid ${info === c.cle ? ORANGE : '#444'}`,
-                    color: info === c.cle ? ORANGE : '#777',
-                    borderRadius: '50%',
-                    width: '15px',
-                    height: '15px',
-                    fontSize: '9px',
-                    fontWeight: 'bold',
-                    lineHeight: '13px',
-                    padding: 0,
-                    cursor: 'pointer',
-                    flexShrink: 0,
-                  }}
-                >
-                  i
-                </button>
-              </div>
+              <div style={{ fontSize: '10px', color: '#555' }}>Rentable à {coteAmericaine(c.p)} ou plus ({coteDecimale(c.p)})</div>
             </div>
           ))}
         </div>
