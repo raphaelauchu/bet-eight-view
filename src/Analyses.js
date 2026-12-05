@@ -4221,7 +4221,7 @@ function FicheJoueurStats({ joueur, onBack, onAnalyser }) {
               </thead>
               <tbody>
                 {carriere.map((s, i) => (
-                  <tr key={i} style={{ borderBottom: '1px solid #191919' }}>
+                  <tr key={i} style={{ borderBottom: '1px solid var(--c-1a1a1a)' }}>
                     <td style={{ padding: '8px 6px', color: 'var(--c-white)', fontWeight: '600', whiteSpace: 'nowrap' }}>{formatSaison(s.season)}</td>
                     <td style={{ padding: '8px 6px', color: 'var(--c-aaa)', whiteSpace: 'nowrap' }}>{s.teamCommonName?.default || s.teamName?.default || '-'}</td>
                     <td style={{ padding: '8px 6px', color: 'var(--c-aaa)', textAlign: 'center' }}>{s.gamesPlayed ?? 0}</td>

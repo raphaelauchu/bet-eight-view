@@ -272,6 +272,39 @@ test('ProfileMenuButton (desktop) : "Admin" visible tout en haut pour un admin, 
   expect(onGoToAdmin).toHaveBeenCalledTimes(1);
 });
 
+// ===================== Selection de l'apparence (Sombre/Clair/Systeme, 5 decembre 2026) ==========
+
+test('menu de profil : deplier "Apparence" puis choisir "Clair" appelle setThemePref("light")', () => {
+  const setThemePref = jest.fn();
+  render(
+    <ProfileMenuButton
+      utilisateur={{ id: 'u1', email: 'alex@example.com' }} avatarUrl={null} displayName="Alex"
+      themePref="dark" setThemePref={setThemePref} lang="fr" setLang={noop}
+      onGoToProfile={noop} onLogout={noop} t={t}
+    />
+  );
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  fireEvent.click(screen.getByText('Apparence'));
+  fireEvent.click(screen.getByText('Clair'));
+  expect(setThemePref).toHaveBeenCalledWith('light');
+});
+
+test('menu de profil : "Systeme" et "Sombre" egalement selectionnables, le choix actif est marque (radio)', () => {
+  const setThemePref = jest.fn();
+  render(
+    <ProfileMenuButton
+      utilisateur={{ id: 'u1', email: 'alex@example.com' }} avatarUrl={null} displayName="Alex"
+      themePref="dark" setThemePref={setThemePref} lang="fr" setLang={noop}
+      onGoToProfile={noop} onLogout={noop} t={t}
+    />
+  );
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  fireEvent.click(screen.getByText('Apparence'));
+  expect(screen.getByText('Sombre').closest('button')).toHaveTextContent('Sombre');
+  fireEvent.click(screen.getByText('Système'));
+  expect(setThemePref).toHaveBeenCalledWith('system');
+});
+
 test('ProfileMenuButton : "Admin" absent du DOM (pas seulement masque) pour un utilisateur non-admin', () => {
   render(
     <ProfileMenuButton

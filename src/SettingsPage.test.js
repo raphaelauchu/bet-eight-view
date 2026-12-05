@@ -1,10 +1,13 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { SettingsPage } from './SettingsPage';
 
-// ===================== Page Reglages -- composant isole (30 nov 2026) =====================
+// ===================== Page Reglages -- composant isole (refonte du 5 decembre 2026) =====================
 // Integration complete (routes/historique du navigateur, suppression de compte accessible) :
-// voir src/AppSettingsRouting.test.js. Ici : validation du nom d'utilisateur (exclusion du nom
-// deja enregistre), confirmation de sauvegarde, date de naissance en lecture seule.
+// voir src/AppSettingsRouting.test.js. Ici : grille a 3 cartes (plus de carte "Preferences"),
+// edition en ligne de chaque champ sur Informations personnelles (pseudo/nom/region, chacun avec
+// son propre crayon), region avec blocage d'age, date de naissance en lecture seule, bouton
+// pilule "Supprimer le profil" accessible en bas de cette meme page (plus sur Connexion et
+// securite), interrupteur de Confidentialite.
 jest.mock('./supabase', () => ({
   supabase: { from: jest.fn(), rpc: jest.fn() },
 }));
@@ -12,19 +15,21 @@ const { supabase } = require('./supabase');
 
 jest.mock('./useIsMobile', () => ({ useIsMobile: () => false }));
 jest.mock('./PreferencesContext', () => ({
-  usePreferences: () => ({ oddsFormat: 'decimal', currency: 'CAD', setOddsFormat: jest.fn(), setCurrency: jest.fn() }),
+  usePreferences: () => ({ oddsFormat: 'decimal', setOddsFormat: jest.fn() }),
 }));
 
 const UTILISATEUR = { id: 'u1', email: 'alex@example.com', app_metadata: { provider: 'email' } };
 
 function mockProfil(overrides = {}) {
+  const upsertSpy = jest.fn().mockResolvedValue({ error: null });
   supabase.from.mockImplementation(() => ({
     select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: {
       first_name: 'Alex', last_name: 'Tremblay', username: 'alex', country: 'CA', region: 'QC', birth_date: '2000-05-15',
       ...overrides,
     } }) }) }),
-    upsert: jest.fn().mockResolvedValue({ error: null }),
+    upsert: upsertSpy,
   }));
+  return upsertSpy;
 }
 
 beforeEach(() => {
@@ -36,66 +41,144 @@ beforeEach(() => {
 function setup(props = {}) {
   const onOpenSub = jest.fn();
   const onCloseSub = jest.fn();
+  const onDeleteAccount = jest.fn();
   const utils = render(
     <SettingsPage utilisateur={UTILISATEUR} lang="en" setLang={jest.fn()} onBack={jest.fn()}
       subPage="informations" onOpenSub={onOpenSub} onCloseSub={onCloseSub}
-      onLogout={jest.fn()} onDeleteAccount={jest.fn()} onOpenLegal={jest.fn()} {...props} />
+      onLogout={jest.fn()} onDeleteAccount={onDeleteAccount} onOpenLegal={jest.fn()} {...props} />
   );
-  return { ...utils, onOpenSub, onCloseSub };
+  return { ...utils, onOpenSub, onCloseSub, onDeleteAccount };
 }
 
-test('Informations personnelles : prefill depuis profiles, date de naissance en lecture seule (pas un champ modifiable)', async () => {
-  setup();
-  await waitFor(() => expect(screen.getByDisplayValue('Alex')).toBeInTheDocument());
-  expect(screen.getByDisplayValue('Tremblay')).toBeInTheDocument();
-  expect(screen.getByDisplayValue('alex')).toBeInTheDocument();
-  // La date de naissance est affichee en texte (lecture seule), jamais un <input type="date">.
-  expect(screen.getByText('May 15, 2000')).toBeInTheDocument();
-  expect(document.querySelector('input[type="date"]')).toBeNull();
-});
-
-test('nom d\'utilisateur inchange (deja le sien) : jamais revérifié via la RPC', async () => {
-  setup();
-  await waitFor(() => expect(screen.getByDisplayValue('alex')).toBeInTheDocument());
-  expect(supabase.rpc).not.toHaveBeenCalled();
-  const bouton = screen.getByText('Save Changes');
-  await waitFor(() => expect(bouton).not.toBeDisabled());
-});
-
-test('nom d\'utilisateur modifie : verifie via la RPC is_username_available (debounce 400ms)', async () => {
-  setup();
-  const champ = await screen.findByDisplayValue('alex');
-  fireEvent.change(champ, { target: { value: 'nouvelalex' } });
-  await waitFor(() => expect(screen.getByText('✓ Username available!')).toBeInTheDocument(), { timeout: 2000 });
-  expect(supabase.rpc).toHaveBeenCalledWith('is_username_available', { p_username: 'nouvelalex' });
-});
-
-test('sauvegarde : upsert profiles puis confirmation visuelle ("Saved!")', async () => {
-  setup();
-  await waitFor(() => expect(screen.getByDisplayValue('alex')).toBeInTheDocument());
-  const bouton = await waitFor(() => { const b = screen.getByText('Save Changes'); expect(b).not.toBeDisabled(); return b; });
-  fireEvent.click(bouton);
-  await waitFor(() => expect(screen.getByText('✓ Saved!')).toBeInTheDocument());
-});
-
-test('Connexion et securite : methode de connexion affichee, suppression de compte toujours accessible', async () => {
-  setup({ subPage: 'securite' });
-  await screen.findByText('Email');
-  expect(screen.getByText('alex@example.com')).toBeInTheDocument();
-  expect(screen.getByText('Delete my account')).toBeInTheDocument();
-});
-
-test('index : grille de 4 cartes (dont Confidentialite) + colonne Preferences generales (format des cotes/devise/langue)', async () => {
+test('index : grille de 3 cartes (plus de "Preferences") + colonne Preferences generales (langue/cotes seulement, pas de devise)', async () => {
   setup({ subPage: null });
   expect(screen.getByText('Personal information')).toBeInTheDocument();
-  expect(screen.getByText('Preferences')).toBeInTheDocument();
-  expect(screen.getByText('Privacy')).toBeInTheDocument();
   expect(screen.getByText('Sign-in & security')).toBeInTheDocument();
+  expect(screen.getByText('Privacy')).toBeInTheDocument();
+  expect(screen.queryByText('Preferences')).not.toBeInTheDocument();
   expect(screen.getByText('General preferences')).toBeInTheDocument();
+  expect(screen.getByText('Language')).toBeInTheDocument();
+  expect(screen.getByText('Odds format')).toBeInTheDocument();
+  expect(screen.queryByText('Currency')).not.toBeInTheDocument();
   expect(screen.getByText('Need help?')).toBeInTheDocument();
 });
 
-// ===================== Confidentialite -- interrupteur de participation au classement ========
+// ===================== Informations personnelles =====================
+
+test('Ton profil : avatar (initiales), nom complet, @pseudo affiches ; date de naissance en lecture seule', async () => {
+  setup();
+  await screen.findByText('@alex');
+  // "Alex Tremblay" apparait a la fois dans "Ton profil" et "Nom et date de naissance" (deux
+  // cartes distinctes, voir src/SettingsPage.js) -- jamais un seul.
+  expect(screen.getAllByText('Alex Tremblay').length).toBe(2);
+  expect(screen.getByText('AL')).toBeInTheDocument();
+  expect(screen.getByText('May 15, 2000')).toBeInTheDocument();
+  expect(document.querySelector('input[type="date"]')).toBeNull();
+  expect(screen.getByText('To change it, email us at contact@betrics.ca.')).toBeInTheDocument();
+});
+
+test('Pseudo : pris, disponible et "le sien" (jamais revérifié via la RPC)', async () => {
+  setup();
+  await screen.findByText('@alex');
+  fireEvent.click(screen.getByLabelText('Edit username'));
+
+  // Valeur deja la sienne : disponible immediatement, aucun appel RPC.
+  const champ = screen.getByDisplayValue('alex');
+  await waitFor(() => expect(screen.getByText('✓ Username available!')).toBeInTheDocument());
+  expect(supabase.rpc).not.toHaveBeenCalled();
+
+  // Changement -> verifie via la RPC (debounce).
+  fireEvent.change(champ, { target: { value: 'dejapris' } });
+  supabase.rpc.mockResolvedValueOnce({ data: false, error: null });
+  await waitFor(() => expect(screen.getByText('✗ Username already taken')).toBeInTheDocument(), { timeout: 2000 });
+  expect(supabase.rpc).toHaveBeenCalledWith('is_username_available', { p_username: 'dejapris' });
+
+  fireEvent.change(champ, { target: { value: 'nouvelalex' } });
+  await waitFor(() => expect(screen.getByText('✓ Username available!')).toBeInTheDocument(), { timeout: 2000 });
+});
+
+test('Pseudo : enregistrer ecrit le nouveau pseudo et quitte le mode edition', async () => {
+  const upsertSpy = mockProfil();
+  setup();
+  await screen.findByText('@alex');
+  fireEvent.click(screen.getByLabelText('Edit username'));
+  const champ = await waitFor(() => { const c = screen.getByDisplayValue('alex'); return c; });
+  fireEvent.change(champ, { target: { value: 'nouvelalex' } });
+  await waitFor(() => expect(screen.getByText('✓ Username available!')).toBeInTheDocument(), { timeout: 2000 });
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => expect(screen.getByText('@nouvelalex')).toBeInTheDocument());
+  expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({ username: 'nouvelalex' }));
+});
+
+test('Nom : crayon ouvre l\'edition du prenom/nom, enregistrer met a jour l\'affichage', async () => {
+  const upsertSpy = mockProfil();
+  setup();
+  await screen.findByText('@alex');
+  fireEvent.click(screen.getByLabelText('Edit name'));
+  const champPrenom = screen.getByDisplayValue('Alex');
+  const champNom = screen.getByDisplayValue('Tremblay');
+  fireEvent.change(champPrenom, { target: { value: 'Alexandre' } });
+  fireEvent.change(champNom, { target: { value: 'Tremblay-Roy' } });
+  fireEvent.click(screen.getByText('Save'));
+  // Affiche a la fois dans "Ton profil" et "Nom et date de naissance" (meme etat partage).
+  await waitFor(() => expect(screen.getAllByText('Alexandre Tremblay-Roy').length).toBe(2));
+  expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Alexandre', last_name: 'Tremblay-Roy' }));
+});
+
+test('Coordonnees : courriel en lecture seule (seul endroit de l\'app ou il est affiche)', async () => {
+  setup();
+  await screen.findByText('alex@example.com');
+  expect(screen.getByText("The only place in the app where your email is shown.")).toBeInTheDocument();
+});
+
+test('Region : changement normal (pas de blocage d\'age) ecrit pays+region', async () => {
+  const upsertSpy = mockProfil();
+  setup();
+  await screen.findByText('Quebec, Canada');
+  fireEvent.click(screen.getByLabelText('Edit region'));
+  fireEvent.click(screen.getByLabelText('Province or state'));
+  fireEvent.click(screen.getByRole('option', { name: 'Ontario' }));
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => expect(screen.getByText('Ontario, Canada')).toBeInTheDocument());
+  expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({ country: 'CA', region: 'ON' }));
+});
+
+test('Region : refus poli si l\'utilisateur tombe sous l\'age minimum de la nouvelle region, rien n\'est enregistre', async () => {
+  // 18 ans -- admissible au Quebec (minimum 18) mais pas en Ontario (minimum 19).
+  const anneeIl18Ans = new Date().getFullYear() - 18;
+  const upsertSpy = mockProfil({ birth_date: `${anneeIl18Ans}-01-01` });
+  setup();
+  await screen.findByText('Quebec, Canada');
+  fireEvent.click(screen.getByLabelText('Edit region'));
+  fireEvent.click(screen.getByLabelText('Province or state'));
+  fireEvent.click(screen.getByRole('option', { name: 'Ontario' }));
+  fireEvent.click(screen.getByText('Save'));
+  await screen.findByText('Change declined: you must be at least 19 in this region.');
+  expect(upsertSpy).not.toHaveBeenCalled();
+  // Toujours sur l'ancienne region, toujours en mode edition (l'utilisateur peut corriger).
+  expect(screen.queryByText('Quebec, Canada')).not.toBeInTheDocument();
+  expect(screen.getByText('Save')).toBeInTheDocument();
+});
+
+test('Supprimer le profil : bouton pilule accessible en bas de la page, ouvre la modale de suppression', async () => {
+  setup();
+  await screen.findByText('@alex');
+  fireEvent.click(screen.getByText('Delete profile'));
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByText('Delete your account?')).toBeInTheDocument();
+});
+
+// ===================== Connexion et securite =====================
+
+test('Connexion et securite : methode de connexion affichee, plus de courriel ni de bouton de suppression ici', async () => {
+  setup({ subPage: 'securite' });
+  await screen.findByText('Email');
+  expect(screen.queryByText('alex@example.com')).not.toBeInTheDocument();
+  expect(screen.queryByText('Delete my account')).not.toBeInTheDocument();
+  expect(screen.queryByText('Danger zone')).not.toBeInTheDocument();
+});
+
+// ===================== Confidentialite -- interrupteur de participation a Betrics Rank ========
 
 test('Confidentialite : interrupteur OFF par defaut, l\'activer ecrit leaderboard_visible=true', async () => {
   mockProfil({ leaderboard_visible: false });
@@ -108,7 +191,6 @@ test('Confidentialite : interrupteur OFF par defaut, l\'activer ecrit leaderboar
 });
 
 test('Confidentialite : interrupteur ON, le desactiver efface leaderboard_opt_in_at', async () => {
-  mockProfil({ leaderboard_visible: true });
   const upsertSpy = jest.fn().mockResolvedValue({ error: null });
   supabase.from.mockImplementation(() => ({
     select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { leaderboard_visible: true } }) }) }),

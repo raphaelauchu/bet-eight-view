@@ -105,11 +105,16 @@ function IconChevronRight({ color = 'currentColor', size = 14, style }) {
   );
 }
 
+// Palette de peintre (trait fin, coherent avec le reste des icones du menu) -- pas un cercle
+// mi-sombre/mi-clair (ancienne icone, ambigue -- renommee lors de la refonte des Reglages du
+// 5 decembre 2026).
 function IconAppearance({ color = 'currentColor', size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 3v18a9 9 0 0 0 0-18Z" fill={color} stroke="none" />
+      <path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.2 5.2 0 0 0 21 9.5C21 5.9 16.9 3 12 3Z" />
+      <circle cx="7.5" cy="10.5" r="1.1" fill={color} stroke="none" />
+      <circle cx="10.5" cy="7.3" r="1.1" fill={color} stroke="none" />
+      <circle cx="15" cy="7.8" r="1.1" fill={color} stroke="none" />
     </svg>
   );
 }

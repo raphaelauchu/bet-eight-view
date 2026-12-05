@@ -2,10 +2,10 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
 // ===================== Suppression de compte -- integration via App() (Loi 25) =====================
-// Bouton "Delete my account" dans Reglages > Connexion et securite (src/SettingsPage.js, section
-// "Danger zone") -> modale en 2 temps (src/DeleteAccountModal.js) -> App.js:handleDeleteAccount
-// (RPC delete_my_account, deconnexion, nettoyage localStorage). Meme technique que
-// src/AppProfileSetup.test.js.
+// Bouton pilule "Delete profile" en bas de Reglages > Informations personnelles (src/SettingsPage.js
+// -- deplace depuis "Connexion et securite" lors de la refonte du 5 decembre 2026) -> modale en 2
+// temps (src/DeleteAccountModal.js) -> App.js:handleDeleteAccount (RPC delete_my_account,
+// deconnexion, nettoyage localStorage). Meme technique que src/AppProfileSetup.test.js.
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn() },
@@ -62,36 +62,36 @@ beforeEach(() => {
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
 
-// "Connexion et securite" -- sous-page de la nouvelle page Reglages (src/SettingsPage.js), qui
-// contient desormais "Danger zone" (avant : directement sur l'ex-page de profil combinee).
-async function ouvrirSecurite() {
-  await screen.findByText('Sign-in & security');
-  fireEvent.click(screen.getByText('Sign-in & security'));
+// "Informations personnelles" -- sous-page de la nouvelle page Reglages (src/SettingsPage.js),
+// qui contient desormais le bouton pilule "Delete profile" tout en bas (avant : "Connexion et
+// securite" > "Danger zone").
+async function ouvrirInformationsPersonnelles() {
+  await screen.findByText('Personal information');
+  fireEvent.click(screen.getByText('Personal information'));
 }
 
 async function ouvrirModaleEtTaperDelete() {
-  await ouvrirSecurite();
-  await screen.findByText('Danger zone');
-  fireEvent.click(screen.getByText('Delete my account'));
+  await ouvrirInformationsPersonnelles();
+  await screen.findByText('Delete profile');
+  fireEvent.click(screen.getByText('Delete profile'));
   await screen.findByText('Delete your account?');
   fireEvent.click(screen.getByText('Continue'));
   fireEvent.change(screen.getByPlaceholderText('DELETE'), { target: { value: 'DELETE' } });
 }
 
-test('bouton "Delete my account" visible dans "Connexion et securite" ("Danger zone")', async () => {
+test('bouton pilule "Delete profile" visible en bas de "Informations personnelles"', async () => {
   mockSupabaseConnecte();
   render(<App />);
-  await ouvrirSecurite();
-  await screen.findByText('Danger zone');
-  expect(screen.getByText('Delete my account')).toBeInTheDocument();
+  await ouvrirInformationsPersonnelles();
+  expect(await screen.findByText('Delete profile')).toBeInTheDocument();
 });
 
 test('le bouton final de la modale reste desactive jusqu\'a ce que "DELETE" soit tape exactement', async () => {
   mockSupabaseConnecte();
   render(<App />);
-  await ouvrirSecurite();
-  await screen.findByText('Danger zone');
-  fireEvent.click(screen.getByText('Delete my account'));
+  await ouvrirInformationsPersonnelles();
+  await screen.findByText('Delete profile');
+  fireEvent.click(screen.getByText('Delete profile'));
   await screen.findByText('Delete your account?');
   fireEvent.click(screen.getByText('Continue'));
   const bouton = screen.getByText('Permanently delete my account').closest('button');
@@ -130,7 +130,7 @@ test('echec : message d\'erreur clair affiche, AUCUNE deconnexion, possibilite d
   expect(supabase.auth.signOut).not.toHaveBeenCalled();
   expect(screen.getByText('Try again')).toBeInTheDocument();
   // Toujours sur la page de profil, rien n'a deconnecte l'utilisateur.
-  expect(screen.getByText('Danger zone')).toBeInTheDocument();
+  expect(screen.getByText('Delete profile')).toBeInTheDocument();
 });
 
 test('lien discret "Delete my account" accessible depuis ProfileSetup (profil incomplet)', async () => {

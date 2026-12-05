@@ -1,10 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PreferencesProvider, usePreferences } from './PreferencesContext';
 
-// ===================== Contexte global de preferences (format des cotes/devise) =====================
+// ===================== Contexte global de preferences (format des cotes) =====================
 // Le choix vient du profil, est mis en cache dans localStorage (anti-flash) et propage via
 // React Context -- un changement doit s'appliquer PARTOUT instantanement, sans rechargement de
 // page (voir src/BetRow.js/src/PerformanceInsights.js, qui lisent tous ce meme contexte).
+// Devise retiree (refonte des Reglages du 5 decembre 2026, voir src/SettingsPage.js) --
+// `currency`/`setCurrency` n'existent plus sur ce contexte.
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), onAuthStateChange: jest.fn() },
@@ -16,13 +18,11 @@ const { supabase } = require('./supabase');
 const LOCAL_KEY = 'betrics_preferences_v1';
 
 function ConsommateurA() {
-  const { oddsFormat, currency, setOddsFormat, setCurrency } = usePreferences();
+  const { oddsFormat, setOddsFormat } = usePreferences();
   return (
     <div>
       <span data-testid="odds-a">{oddsFormat}</span>
-      <span data-testid="currency-a">{currency}</span>
       <button onClick={() => setOddsFormat('american')}>passer-americain</button>
-      <button onClick={() => setCurrency('USD')}>passer-usd</button>
     </div>
   );
 }
@@ -30,11 +30,10 @@ function ConsommateurA() {
 // Deuxieme consommateur, ailleurs dans l'arbre -- verifie que la propagation n'est pas limitee
 // au composant qui a declenche le changement.
 function ConsommateurB() {
-  const { oddsFormat, currency } = usePreferences();
+  const { oddsFormat } = usePreferences();
   return (
     <div>
       <span data-testid="odds-b">{oddsFormat}</span>
-      <span data-testid="currency-b">{currency}</span>
     </div>
   );
 }
@@ -45,15 +44,14 @@ beforeEach(() => {
   supabase.auth.getSession.mockResolvedValue({ data: { session: null } });
   supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
   supabase.from.mockImplementation(() => ({
-    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { odds_format: 'decimal', currency: 'CAD' } }) }) }),
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { odds_format: 'decimal' } }) }) }),
     upsert: jest.fn().mockResolvedValue({ error: null }),
   }));
 });
 
-test('valeurs par defaut (decimal/CAD) sans utilisateur connecte', () => {
+test('valeur par defaut (decimal) sans utilisateur connecte', () => {
   render(<PreferencesProvider><ConsommateurA /></PreferencesProvider>);
   expect(screen.getByTestId('odds-a')).toHaveTextContent('decimal');
-  expect(screen.getByTestId('currency-a')).toHaveTextContent('CAD');
 });
 
 test('un changement de preference s\'applique immediatement, sans rechargement, a TOUS les composants qui lisent le contexte', async () => {
@@ -64,10 +62,6 @@ test('un changement de preference s\'applique immediatement, sans rechargement, 
   // ConsommateurB n'a rien declenche lui-meme -- la propagation vient bien du Context, pas d'un
   // etat local au composant qui a cliqué.
   expect(screen.getByTestId('odds-b')).toHaveTextContent('american');
-
-  fireEvent.click(screen.getByText('passer-usd'));
-  await waitFor(() => expect(screen.getByTestId('currency-a')).toHaveTextContent('USD'));
-  expect(screen.getByTestId('currency-b')).toHaveTextContent('USD');
 });
 
 test('un changement est mis en cache dans localStorage (anti-flash au prochain chargement)', async () => {
@@ -80,19 +74,17 @@ test('un changement est mis en cache dans localStorage (anti-flash au prochain c
 });
 
 test('charge la preference deja en cache localStorage au montage (avant meme la reponse Supabase)', () => {
-  window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ oddsFormat: 'american', currency: 'USD' }));
+  window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ oddsFormat: 'american' }));
   render(<PreferencesProvider><ConsommateurA /></PreferencesProvider>);
   expect(screen.getByTestId('odds-a')).toHaveTextContent('american');
-  expect(screen.getByTestId('currency-a')).toHaveTextContent('USD');
 });
 
 test('utilisateur connecte : la preference chargee depuis profiles ecrase le cache local perime', async () => {
-  window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ oddsFormat: 'american', currency: 'USD' }));
+  window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ oddsFormat: 'american' }));
   supabase.auth.getSession.mockResolvedValue({ data: { session: { user: { id: 'u1' } } } });
   supabase.from.mockImplementation(() => ({
-    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { odds_format: 'decimal', currency: 'CAD' } }) }) }),
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { odds_format: 'decimal' } }) }) }),
   }));
   render(<PreferencesProvider><ConsommateurA /></PreferencesProvider>);
   await waitFor(() => expect(screen.getByTestId('odds-a')).toHaveTextContent('decimal'));
-  expect(screen.getByTestId('currency-a')).toHaveTextContent('CAD');
 });

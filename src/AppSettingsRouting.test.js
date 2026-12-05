@@ -104,7 +104,7 @@ test('ouvrir "Settings" (Reglages), ouvrir une sous-page, puis depiler avec le b
   expect(window.location.pathname).toBe('/parametres');
 
   fireEvent.click(screen.getByText('Personal information'));
-  await waitFor(() => expect(screen.getByDisplayValue('Alex')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('@alex')).toBeInTheDocument());
   expect(window.location.pathname).toBe('/parametres/informations');
 
   // Un premier retour depile seulement la sous-page (retombe sur l'index de Reglages).
@@ -118,23 +118,33 @@ test('ouvrir "Settings" (Reglages), ouvrir une sous-page, puis depiler avec le b
   await waitFor(() => expect(screen.queryByText('Sign-in & security')).not.toBeInTheDocument());
 });
 
-test('rechargement direct sur /parametres/preferences affiche directement cette sous-page', async () => {
+test('rechargement direct sur /parametres/informations affiche directement cette sous-page', async () => {
   mockSupabaseConnecte();
-  window.history.pushState({}, '', '/parametres/preferences');
+  window.history.pushState({}, '', '/parametres/informations');
   render(<App />);
-  await screen.findByText('Odds format');
-  expect(screen.getByText(/Example/)).toBeInTheDocument();
+  await screen.findByText('@alex');
+  expect(screen.getAllByText('Alex T').length).toBe(2);
 });
 
-test('la suppression de compte reste accessible depuis Reglages > Connexion et securite', async () => {
+test('la suppression de compte reste accessible depuis Reglages > Informations personnelles (plus sur Connexion et securite)', async () => {
   mockSupabaseConnecte();
   render(<App />);
   await ouvrirMenuProfil();
   fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Personal information');
+  fireEvent.click(screen.getByText('Personal information'));
+  await screen.findByText('Delete profile');
+  fireEvent.click(screen.getByText('Delete profile'));
+  expect(screen.getByText('Delete your account?')).toBeInTheDocument();
+
+  // Plus sur Connexion et securite.
+  fireEvent.click(screen.getByText('Cancel'));
+  simulateBack();
   await screen.findByText('Sign-in & security');
   fireEvent.click(screen.getByText('Sign-in & security'));
-  await screen.findByText('Danger zone');
-  expect(screen.getByText('Delete my account')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText('Sign-in method')).toBeInTheDocument());
+  expect(screen.queryByText('Delete my account')).not.toBeInTheDocument();
+  expect(screen.queryByText('Danger zone')).not.toBeInTheDocument();
 });
 
 // ===================== Correctif du 1er decembre 2026 : rechargement pendant que Reglages/Profil

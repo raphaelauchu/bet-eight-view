@@ -5,29 +5,26 @@ import { useIsMobile } from './useIsMobile';
 import { DropdownPill } from './DropdownPill';
 import { usePreferences } from './PreferencesContext';
 import { formatOdds } from './oddsFormat';
-import { COUNTRIES, REGIONS_BY_COUNTRY, useUsernameAvailability } from './profileConfig';
+import { COUNTRIES, REGIONS_BY_COUNTRY, useUsernameAvailability, computeAge, minimumAgeFor } from './profileConfig';
 import DeleteAccountModal from './DeleteAccountModal';
 
-// ===================== Page Reglages (refonte style Wealthsimple, 30 nov 2026) =====================
-// Nouvelle page /parametres, remplace l'ancienne page combinee profil+reglages (voir l'ex-
-// `ProfilePage` dans src/App.js, retiree). Desktop : grille de cartes (index) + colonne
-// "Preferences generales" toujours visible a droite. Mobile : liste verticale pleine largeur,
-// colonne de droite ajoutee en bas de la meme liste (pas de grille a 2 colonnes). `subPage`
-// (null | 'informations' | 'preferences' | 'securite') et la navigation (onOpenSub/onCloseSub)
-// sont CONTROLES depuis src/App.js, qui possede l'historique du navigateur (pushState/popstate,
-// meme convention que les autres routes de l'app) -- cette page ne gere jamais sa propre URL.
+// ===================== Page Reglages (refonte style Wealthsimple, 5 decembre 2026) =====================
+// Nouvelle grille a 3 cartes (Informations personnelles, Connexion et securite, Confidentialite)
+// -- la carte "Preferences" a ete retiree : Langue/Format des cotes vivent desormais UNIQUEMENT
+// dans la colonne de droite "Preferences generales" (toujours visible, enregistrement immediat),
+// voir GeneralPrefsColumn. Le reglage de devise est entierement retire (UI + PreferencesContext,
+// voir ce fichier) -- la colonne `profiles.currency` reste en base, inutilisee, sans migration.
+// `subPage`/navigation sont CONTROLES depuis src/App.js (historique du navigateur), cette page ne
+// gere jamais sa propre URL.
 export function SettingsPage({ utilisateur, lang, setLang, onBack, subPage, onOpenSub, onCloseSub, onLogout, onDeleteAccount, onOpenLegal }) {
   const t = getT(lang);
   const isMobile = useIsMobile();
 
   if (subPage === 'informations') {
-    return <PersonalInfoPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} />;
-  }
-  if (subPage === 'preferences') {
-    return <PreferencesPage lang={lang} setLang={setLang} t={t} onBack={onCloseSub} />;
+    return <PersonalInfoPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} onDeleteAccount={onDeleteAccount} />;
   }
   if (subPage === 'securite') {
-    return <SecurityPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} onLogout={onLogout} onDeleteAccount={onDeleteAccount} />;
+    return <SecurityPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} onLogout={onLogout} />;
   }
   if (subPage === 'confidentialite') {
     return <PrivacyPage utilisateur={utilisateur} lang={lang} t={t} onBack={onCloseSub} />;
@@ -35,9 +32,8 @@ export function SettingsPage({ utilisateur, lang, setLang, onBack, subPage, onOp
 
   const cartes = [
     { cle: 'informations', icon: <IconUser />, titre: t('settings_card_personal_title'), desc: t('settings_card_personal_desc') },
-    { cle: 'preferences', icon: <IconSliders />, titre: t('settings_card_preferences_title'), desc: t('settings_card_preferences_desc') },
-    { cle: 'confidentialite', icon: <IconEyeSettings />, titre: t('settings_card_privacy_title'), desc: t('settings_card_privacy_desc') },
     { cle: 'securite', icon: <IconShieldLock />, titre: t('settings_card_security_title'), desc: t('settings_card_security_desc') },
+    { cle: 'confidentialite', icon: <IconEyeSettings />, titre: t('settings_card_privacy_title'), desc: t('settings_card_privacy_desc') },
   ];
 
   return (
@@ -69,9 +65,11 @@ const carteNavStyle = { display: 'flex', alignItems: 'center', gap: '14px', widt
 const pageWrapStyle = { padding: '20px', maxWidth: '560px', margin: '0 auto', fontFamily: '-apple-system, sans-serif' };
 const carteStyle = { backgroundColor: 'var(--c-0d0d0d)', borderRadius: '20px', padding: '18px', border: '1px solid var(--c-161616)' };
 const titreCarteStyle = { margin: 0, color: 'var(--c-555)', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px' };
+const labelStyleFlat = { margin: 0, fontSize: '11px', color: 'var(--c-555)', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' };
 const labelStyle = { display: 'block', marginBottom: '8px', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.6px' };
 const inputStyle = { width: '100%', padding: '12px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', fontSize: '14px', boxSizing: 'border-box', outline: 'none' };
-const readonlyBoxStyle = { padding: '12px 14px', backgroundColor: 'var(--c-080808)', border: '1px solid var(--c-161616)', borderRadius: '12px', color: 'var(--c-444)', fontSize: '14px' };
+const avatarCircleStyle = { width: '48px', height: '48px', borderRadius: '50%', backgroundColor: 'var(--c-1a1a1a)', border: '2px solid #f97316', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '15px', fontWeight: '900', color: '#f97316', flexShrink: 0 };
+const pilulesSuppressionStyle = { padding: '12px 28px', borderRadius: '999px', backgroundColor: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)', cursor: 'pointer', fontSize: '14px', fontWeight: '700' };
 
 function Header({ onBack, title }) {
   return (
@@ -92,8 +90,35 @@ function Champ({ label, children, hint }) {
   );
 }
 
+function BoutonCrayon({ onClick, aria }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={aria} title={aria}
+      style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: 'var(--c-161616)', border: 'none', color: 'var(--c-888)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', flexShrink: 0 }}>
+      <IconPencil size={13} color="var(--c-888)" />
+    </button>
+  );
+}
+
+function EditActions({ onSave, onCancel, disabled, t }) {
+  return (
+    <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+      <button type="button" onClick={onSave} disabled={disabled}
+        style={{ padding: '8px 16px', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '10px', cursor: disabled ? 'not-allowed' : 'pointer', fontSize: '13px', fontWeight: '700', opacity: disabled ? 0.5 : 1 }}>
+        {t('settings_edit_save')}
+      </button>
+      <button type="button" onClick={onCancel}
+        style={{ padding: '8px 16px', backgroundColor: 'transparent', color: 'var(--c-666)', border: '1px solid var(--c-222)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600' }}>
+        {t('settings_edit_cancel')}
+      </button>
+    </div>
+  );
+}
+
 // ===================== Informations personnelles =====================
-function PersonalInfoPage({ utilisateur, lang, t, onBack }) {
+// Trois sections editables INDEPENDAMMENT (pseudo / nom / region), chacune avec son propre crayon
+// et son propre couple Enregistrer/Annuler -- jamais un seul gros formulaire. La date de naissance
+// n'a AUCUN crayon (verification d'age non contournable, voir settings_birthdate_locked_note).
+function PersonalInfoPage({ utilisateur, lang, t, onBack, onDeleteAccount }) {
   const [chargement, setChargement] = useState(true);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -102,9 +127,21 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack }) {
   const [country, setCountry] = useState('CA');
   const [region, setRegion] = useState('');
   const [birthDate, setBirthDate] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const usernameStatus = useUsernameAvailability(username, originalUsername);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [savingChamp, setSavingChamp] = useState(false);
+
+  const [editPseudo, setEditPseudo] = useState(false);
+  const [pseudoDraft, setPseudoDraft] = useState('');
+  const usernameStatus = useUsernameAvailability(editPseudo ? pseudoDraft : '', originalUsername);
+
+  const [editNom, setEditNom] = useState(false);
+  const [firstNameDraft, setFirstNameDraft] = useState('');
+  const [lastNameDraft, setLastNameDraft] = useState('');
+
+  const [editRegion, setEditRegion] = useState(false);
+  const [countryDraft, setCountryDraft] = useState('CA');
+  const [regionDraft, setRegionDraft] = useState('');
+  const [regionErreur, setRegionErreur] = useState('');
 
   useEffect(() => {
     if (!utilisateur?.id) { setChargement(false); return undefined; }
@@ -126,21 +163,14 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack }) {
     return () => { annule = true; };
   }, [utilisateur?.id]);
 
-  const regionsDisponibles = REGIONS_BY_COUNTRY[country] || [];
-  const peutSauvegarder = !!(firstName.trim() && lastName.trim() && usernameStatus === 'available' && country && region && !saving);
-
-  async function sauvegarder() {
-    if (!peutSauvegarder) return;
-    setSaving(true);
-    const { error } = await supabase.from('profiles').upsert({
-      id: utilisateur.id, first_name: firstName.trim(), last_name: lastName.trim(), username, country, region,
-      updated_at: new Date().toISOString(),
-    });
-    setSaving(false);
-    if (!error) { setOriginalUsername(username); setSaved(true); setTimeout(() => setSaved(false), 2000); }
-  }
-
   if (chargement) return <div style={{ minHeight: '60vh' }} />;
+
+  const regionsDisponibles = REGIONS_BY_COUNTRY[countryDraft] || [];
+  const nomComplet = [firstName, lastName].filter(Boolean).join(' ') || t('settings_full_name_fallback');
+  const initiales = (firstName || username || 'U').slice(0, 2).toUpperCase();
+  const dateAffichee = birthDate ? new Date(`${birthDate}T00:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+  const labelRegion = (code, codePays) => { const r = (REGIONS_BY_COUNTRY[codePays] || []).find(x => x.code === code); return r ? t(r.labelKey) : code; };
+  const labelPays = (code) => { const c = COUNTRIES.find(x => x.code === code); return c ? t(c.labelKey) : code; };
 
   const usernameMessage = usernameStatus === 'checking' ? t('profile_checking')
     : usernameStatus === 'available' ? t('profile_available')
@@ -148,78 +178,153 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack }) {
     : usernameStatus === 'invalid' ? t('profile_invalid')
     : null;
   const usernameColor = usernameStatus === 'available' ? '#22c55e' : (usernameStatus === 'taken' || usernameStatus === 'invalid') ? '#ef4444' : 'var(--c-666)';
-  const dateAffichee = birthDate ? new Date(`${birthDate}T00:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '—';
+
+  function ouvrirEditionPseudo() { setPseudoDraft(username); setEditPseudo(true); }
+  function annulerPseudo() { setEditPseudo(false); }
+  async function enregistrerPseudo() {
+    if (usernameStatus !== 'available') return;
+    setSavingChamp(true);
+    const { error } = await supabase.from('profiles').upsert({ id: utilisateur.id, username: pseudoDraft, updated_at: new Date().toISOString() });
+    setSavingChamp(false);
+    if (!error) { setUsername(pseudoDraft); setOriginalUsername(pseudoDraft); setEditPseudo(false); }
+  }
+
+  function ouvrirEditionNom() { setFirstNameDraft(firstName); setLastNameDraft(lastName); setEditNom(true); }
+  function annulerNom() { setEditNom(false); }
+  async function enregistrerNom() {
+    if (!firstNameDraft.trim() || !lastNameDraft.trim()) return;
+    setSavingChamp(true);
+    const { error } = await supabase.from('profiles').upsert({ id: utilisateur.id, first_name: firstNameDraft.trim(), last_name: lastNameDraft.trim(), updated_at: new Date().toISOString() });
+    setSavingChamp(false);
+    if (!error) { setFirstName(firstNameDraft.trim()); setLastName(lastNameDraft.trim()); setEditNom(false); }
+  }
+
+  function ouvrirEditionRegion() { setCountryDraft(country); setRegionDraft(region); setRegionErreur(''); setEditRegion(true); }
+  function annulerRegion() { setEditRegion(false); setRegionErreur(''); }
+  // Changer de region peut changer l'age minimum legal applicable -- revalide avec la date de
+  // naissance DEJA enregistree (jamais redemandee ici) avant d'ecrire quoi que ce soit ; refuse
+  // poliment et n'ecrit rien si l'utilisateur tombe sous le nouveau minimum (meme fonction que
+  // src/ProfileSetup.js, voir src/profileConfig.js:minimumAgeFor/computeAge).
+  async function enregistrerRegion() {
+    if (!regionDraft) return;
+    const age = computeAge(birthDate);
+    const ageMinimum = minimumAgeFor(countryDraft, regionDraft);
+    if (age != null && age < ageMinimum) {
+      setRegionErreur(t('settings_region_age_blocked').replace('{age}', ageMinimum));
+      return;
+    }
+    setSavingChamp(true);
+    const { error } = await supabase.from('profiles').upsert({ id: utilisateur.id, country: countryDraft, region: regionDraft, updated_at: new Date().toISOString() });
+    setSavingChamp(false);
+    if (!error) { setCountry(countryDraft); setRegion(regionDraft); setEditRegion(false); setRegionErreur(''); }
+  }
 
   return (
     <div style={pageWrapStyle}>
       <Header onBack={onBack} title={t('settings_card_personal_title')} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <Champ label={t('profile_first_name')}>
-            <input value={firstName} onChange={e => setFirstName(e.target.value)} placeholder={t('profile_first_name_ph')} style={inputStyle} />
-          </Champ>
-          <Champ label={t('profile_last_name')}>
-            <input value={lastName} onChange={e => setLastName(e.target.value)} placeholder={t('profile_last_name_ph')} style={inputStyle} />
-          </Champ>
+
+        <div style={carteStyle}>
+          <p style={titreCarteStyle}>{t('settings_profile_section_title')}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '12px' }}>
+            <div style={avatarCircleStyle}>{initiales}</div>
+            <p style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: 'var(--c-white)' }}>{nomComplet}</p>
+          </div>
+          <div style={{ marginTop: '16px', borderTop: '1px solid var(--c-161616)', paddingTop: '14px' }}>
+            {!editPseudo ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <div>
+                  <p style={labelStyleFlat}>{t('settings_pseudo_label')}</p>
+                  <p style={{ margin: '2px 0 0', fontSize: '14px', color: 'var(--c-white)', fontWeight: '600' }}>@{username || '—'}</p>
+                </div>
+                <BoutonCrayon onClick={ouvrirEditionPseudo} aria={t('settings_edit_pseudo_aria')} />
+              </div>
+            ) : (
+              <div>
+                <p style={labelStyleFlat}>{t('settings_pseudo_label')}</p>
+                <input value={pseudoDraft} onChange={e => setPseudoDraft(e.target.value)} autoFocus
+                  style={{ ...inputStyle, marginTop: '6px', borderColor: usernameStatus === 'taken' || usernameStatus === 'invalid' ? '#ef4444' : usernameStatus === 'available' ? '#22c55e' : 'var(--c-222)' }} />
+                {pseudoDraft.length > 0 && <div style={{ marginTop: '6px', fontSize: '12px', color: usernameColor }}>{usernameMessage}</div>}
+                <EditActions onSave={enregistrerPseudo} onCancel={annulerPseudo} disabled={usernameStatus !== 'available' || savingChamp} t={t} />
+              </div>
+            )}
+          </div>
         </div>
-        <Champ label={t('profile_username')}>
-          <input value={username} onChange={e => setUsername(e.target.value)} placeholder={t('profile_username_ph')}
-            style={{ ...inputStyle, borderColor: usernameStatus === 'taken' || usernameStatus === 'invalid' ? '#ef4444' : usernameStatus === 'available' ? '#22c55e' : 'var(--c-222)' }} />
-          {username.length > 0 && <div style={{ marginTop: '6px', fontSize: '12px', color: usernameColor }}>{usernameMessage}</div>}
-        </Champ>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <Champ label={t('profile_setup_country_label')}>
-            <DropdownPill fullWidth ariaLabel={t('profile_setup_country_label')} value={country}
-              onChange={v => { setCountry(v); setRegion(''); }}
-              options={COUNTRIES.map(c => ({ value: c.code, label: t(c.labelKey) }))} />
-          </Champ>
-          <Champ label={t('profile_setup_region_label')}>
-            <DropdownPill fullWidth ariaLabel={t('profile_setup_region_label')} value={region} onChange={setRegion}
-              options={regionsDisponibles.map(r => ({ value: r.code, label: t(r.labelKey) }))} />
-          </Champ>
+
+        <div style={carteStyle}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <p style={titreCarteStyle}>{t('settings_name_dob_section_title')}</p>
+            {!editNom && <BoutonCrayon onClick={ouvrirEditionNom} aria={t('settings_edit_name_aria')} />}
+          </div>
+          {!editNom ? (
+            <p style={{ margin: '10px 0 0', fontSize: '14px', color: 'var(--c-white)', fontWeight: '600' }}>{nomComplet}</p>
+          ) : (
+            <div style={{ marginTop: '10px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <input value={firstNameDraft} onChange={e => setFirstNameDraft(e.target.value)} placeholder={t('profile_first_name_ph')} style={inputStyle} autoFocus />
+                <input value={lastNameDraft} onChange={e => setLastNameDraft(e.target.value)} placeholder={t('profile_last_name_ph')} style={inputStyle} />
+              </div>
+              <EditActions onSave={enregistrerNom} onCancel={annulerNom} disabled={!firstNameDraft.trim() || !lastNameDraft.trim() || savingChamp} t={t} />
+            </div>
+          )}
+          <div style={{ marginTop: '14px', paddingTop: '14px', borderTop: '1px solid var(--c-161616)' }}>
+            <p style={labelStyleFlat}>{t('settings_birthdate_label')}</p>
+            <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--c-aaa)' }}>{dateAffichee}</p>
+            <p style={{ margin: '6px 0 0', fontSize: '11px', color: 'var(--c-555)', lineHeight: 1.5 }}>{t('settings_birthdate_locked_note')}</p>
+          </div>
         </div>
-        <Champ label={t('settings_birthdate_label')} hint={t('settings_birthdate_locked_note')}>
-          <div style={readonlyBoxStyle}>{dateAffichee}</div>
-        </Champ>
-        <button onClick={sauvegarder} disabled={!peutSauvegarder}
-          style={{ width: '100%', padding: '14px', background: saved ? 'rgba(34,197,94,0.15)' : 'linear-gradient(135deg, #f97316, #ea580c)', color: saved ? '#22c55e' : 'white', border: saved ? '1px solid rgba(34,197,94,0.3)' : 'none', borderRadius: '12px', cursor: peutSauvegarder ? 'pointer' : 'not-allowed', fontSize: '15px', fontWeight: '700', opacity: peutSauvegarder || saved ? 1 : 0.5 }}>
-          {saved ? t('profile_saved') : saving ? t('saving_text') : t('profile_save')}
+
+        <div style={carteStyle}>
+          <p style={titreCarteStyle}>{t('settings_coordinates_section_title')}</p>
+          <div style={{ marginTop: '12px' }}>
+            <p style={labelStyleFlat}>{t('settings_signin_email')}</p>
+            <p style={{ margin: '4px 0 0', fontSize: '14px', color: 'var(--c-aaa)' }}>{utilisateur?.email}</p>
+            <p style={{ margin: '4px 0 0', fontSize: '11px', color: 'var(--c-555)' }}>{t('settings_email_readonly_note')}</p>
+          </div>
+          <div style={{ marginTop: '16px', borderTop: '1px solid var(--c-161616)', paddingTop: '14px' }}>
+            {!editRegion ? (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                <div>
+                  <p style={labelStyleFlat}>{t('settings_region_label')}</p>
+                  <p style={{ margin: '2px 0 0', fontSize: '14px', color: 'var(--c-white)', fontWeight: '600' }}>{`${labelRegion(region, country)}, ${labelPays(country)}`}</p>
+                </div>
+                <BoutonCrayon onClick={ouvrirEditionRegion} aria={t('settings_edit_region_aria')} />
+              </div>
+            ) : (
+              <div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <DropdownPill fullWidth ariaLabel={t('profile_setup_country_label')} value={countryDraft}
+                    onChange={v => { setCountryDraft(v); setRegionDraft(''); setRegionErreur(''); }}
+                    options={COUNTRIES.map(c => ({ value: c.code, label: t(c.labelKey) }))} />
+                  <DropdownPill fullWidth ariaLabel={t('profile_setup_region_label')} value={regionDraft}
+                    onChange={v => { setRegionDraft(v); setRegionErreur(''); }}
+                    options={regionsDisponibles.map(r => ({ value: r.code, label: t(r.labelKey) }))} />
+                </div>
+                {regionErreur && <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#ef4444', lineHeight: 1.5 }}>{regionErreur}</p>}
+                <EditActions onSave={enregistrerRegion} onCancel={annulerRegion} disabled={!regionDraft || savingChamp} t={t} />
+              </div>
+            )}
+          </div>
+        </div>
+
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: '28px' }}>
+        <button type="button" onClick={() => setShowDeleteModal(true)} style={pilulesSuppressionStyle}>
+          {t('settings_delete_profile_btn')}
         </button>
       </div>
-    </div>
-  );
-}
-
-// ===================== Preferences (format des cotes / devise / langue) =====================
-function PreferencesPage({ lang, setLang, t, onBack }) {
-  const { oddsFormat, currency, setOddsFormat, setCurrency } = usePreferences();
-  return (
-    <div style={pageWrapStyle}>
-      <Header onBack={onBack} title={t('settings_card_preferences_title')} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        <Champ label={t('settings_odds_format_label')}>
-          <DropdownPill fullWidth ariaLabel={t('settings_odds_format_label')} value={oddsFormat} onChange={setOddsFormat}
-            options={[{ value: 'decimal', label: t('odds_format_decimal') }, { value: 'american', label: t('odds_format_american') }]} />
-          <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--c-555)' }}>
-            {t('settings_odds_format_example')} : {formatOdds(1.91, 'decimal')} · {formatOdds(1.91, 'american')}
-          </p>
-        </Champ>
-        <Champ label={t('settings_currency_label')}>
-          <DropdownPill fullWidth ariaLabel={t('settings_currency_label')} value={currency} onChange={setCurrency}
-            options={[{ value: 'CAD', label: 'CAD' }, { value: 'USD', label: 'USD' }]} />
-        </Champ>
-        <Champ label={t('menu_language')}>
-          <DropdownPill fullWidth ariaLabel={t('menu_language')} value={lang} onChange={setLang}
-            options={[{ value: 'fr', label: t('lang_francais') }, { value: 'en', label: t('lang_english') }]} />
-        </Champ>
-      </div>
+      {showDeleteModal && <DeleteAccountModal lang={lang} onConfirm={onDeleteAccount} onClose={() => setShowDeleteModal(false)} />}
     </div>
   );
 }
 
 // ===================== Connexion et securite =====================
-function SecurityPage({ utilisateur, lang, t, onBack, onLogout, onDeleteAccount }) {
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+// La suppression de compte a demenage sur "Informations personnelles" (bouton pilule en bas de
+// page, voir PersonalInfoPage) -- cette page ne montre plus que la methode de connexion. Le
+// courriel ne s'affiche plus ici non plus : "Coordonnees" (Informations personnelles) en est
+// desormais le seul endroit dans toute l'app.
+function SecurityPage({ utilisateur, lang, t, onBack, onLogout }) {
   const methode = utilisateur?.app_metadata?.provider === 'google' ? 'Google' : t('settings_signin_email');
 
   return (
@@ -229,32 +334,21 @@ function SecurityPage({ utilisateur, lang, t, onBack, onLogout, onDeleteAccount 
         <div style={carteStyle}>
           <p style={titreCarteStyle}>{t('settings_signin_method_label')}</p>
           <p style={{ margin: '8px 0 0', color: 'var(--c-white)', fontSize: '14px', fontWeight: '700' }}>{methode}</p>
-          <p style={{ margin: '2px 0 0', color: 'var(--c-555)', fontSize: '12px' }}>{utilisateur?.email}</p>
         </div>
         <button onClick={onLogout} style={{ width: '100%', padding: '13px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: '700' }}>
           {t('menu_signout')}
         </button>
-
-        <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '20px', padding: '18px', border: '1px solid rgba(239,68,68,0.25)' }}>
-          <p style={{ margin: '0 0 4px', color: '#ef4444', fontSize: '12px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.6px' }}>{t('delete_account_section_title')}</p>
-          <p style={{ margin: '0 0 14px', color: 'var(--c-555)', fontSize: '12px', lineHeight: '1.5' }}>{t('delete_account_section_desc')}</p>
-          <button type="button" onClick={() => setShowDeleteModal(true)}
-            style={{ padding: '10px 18px', backgroundColor: 'transparent', color: '#ef4444', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>
-            {t('delete_account_btn')}
-          </button>
-        </div>
       </div>
-      {showDeleteModal && <DeleteAccountModal lang={lang} onConfirm={onDeleteAccount} onClose={() => setShowDeleteModal(false)} />}
     </div>
   );
 }
 
 // ===================== Confidentialite (classement des parieurs) =====================
-// Un seul interrupteur : participer ou non au classement (src/RankPage.js). Ecrit
+// Un seul interrupteur : participer ou non a Betrics Rank (src/RankPage.js). Ecrit
 // profiles.leaderboard_visible/leaderboard_opt_in_at -- desactiver retire IMMEDIATEMENT
 // l'utilisateur du groupe de comparaison des autres participants (voir get_my_rank,
-// supabase/migrations/20261202_rank.sql, qui filtre sur leaderboard_visible=true a chaque appel,
-// jamais une liste mise en cache).
+// supabase/migrations/20261202_rank.sql + 20261202_2_rank_counts.sql, qui filtrent sur
+// leaderboard_visible=true a chaque appel, jamais une liste mise en cache).
 function PrivacyPage({ utilisateur, lang, t, onBack }) {
   const [chargement, setChargement] = useState(true);
   const [visible, setVisible] = useState(false);
@@ -310,8 +404,9 @@ function PrivacyPage({ utilisateur, lang, t, onBack }) {
 }
 
 // ===================== Colonne "Preferences generales" (toujours visible, sauvegarde immediate) ===
+// Seulement Langue + Format des cotes (plus de Devise, voir l'entete du fichier).
 function GeneralPrefsColumn({ lang, setLang, t, onOpenLegal }) {
-  const { oddsFormat, currency, setOddsFormat, setCurrency } = usePreferences();
+  const { oddsFormat, setOddsFormat } = usePreferences();
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={carteStyle}>
@@ -324,10 +419,9 @@ function GeneralPrefsColumn({ lang, setLang, t, onOpenLegal }) {
           <Champ label={t('settings_odds_format_label')}>
             <DropdownPill fullWidth ariaLabel={t('settings_odds_format_label')} value={oddsFormat} onChange={setOddsFormat}
               options={[{ value: 'decimal', label: t('odds_format_decimal') }, { value: 'american', label: t('odds_format_american') }]} />
-          </Champ>
-          <Champ label={t('settings_currency_label')}>
-            <DropdownPill fullWidth ariaLabel={t('settings_currency_label')} value={currency} onChange={setCurrency}
-              options={[{ value: 'CAD', label: 'CAD' }, { value: 'USD', label: 'USD' }]} />
+            <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--c-555)' }}>
+              {t('settings_odds_format_example')} : {formatOdds(1.91, 'decimal')} · {formatOdds(1.91, 'american')}
+            </p>
           </Champ>
         </div>
       </div>
@@ -350,16 +444,6 @@ function IconUser({ color = '#f97316', size = 19 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="8" r="4" />
       <path d="M4 20c0-4.2 3.6-7 8-7s8 2.8 8 7" />
-    </svg>
-  );
-}
-
-function IconSliders({ color = '#f97316', size = 19 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="4" y1="6" x2="20" y2="6" /><circle cx="14" cy="6" r="2" fill={color} stroke="none" />
-      <line x1="4" y1="12" x2="20" y2="12" /><circle cx="8" cy="12" r="2" fill={color} stroke="none" />
-      <line x1="4" y1="18" x2="20" y2="18" /><circle cx="16" cy="18" r="2" fill={color} stroke="none" />
     </svg>
   );
 }
@@ -387,6 +471,15 @@ function IconChevronRight({ color = 'currentColor', size = 14 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="m9 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+function IconPencil({ color = 'currentColor', size = 14 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 1 1 3 3L7 19l-4 1 1-4Z" />
     </svg>
   );
 }
