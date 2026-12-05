@@ -40,6 +40,10 @@ function coteAmericaine(p) {
   const q = Math.min(Math.max(p, 0.001), 0.999);
   return q >= 0.5 ? `-${Math.round((100 * q) / (1 - q))}` : `+${Math.round((100 * (1 - q)) / q)}`;
 }
+function coteDecimale(p) {
+  const q = Math.min(Math.max(p, 0.001), 0.999);
+  return (1 / q).toLocaleString('fr-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 
 const sTitre = { color: '#666', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px' };
 const sMessage = { color: '#666', fontSize: '12px', margin: 0 };
@@ -58,6 +62,7 @@ export default function CarteProbabilites({ playerId, playerName, team, opp, dat
   const { data, loading, error } = usePredictions();
   const [statCle, setStatCle] = useState('points');
   const [lignes, setLignes] = useState(() => Object.fromEntries(STATS.map((s) => [s.cle, s.defaut])));
+  const [info, setInfo] = useState(null); // 'plus' | 'moins' | null : explication ouverte
 
   const pred = trouverPrediction(data, { playerId, name: playerName, team, opp });
   const autreJour = data?.date && dateMatch && data.date !== dateMatch;
@@ -76,24 +81,58 @@ export default function CarteProbabilites({ playerId, playerName, team, opp, dat
     const pMoins = 1 - pPlus;
     const pMax = Math.max(...dist);
     const unite = stat.unite[ligne < 1 ? 0 : 1];
+    const tuiles = [
+      { cle: 'plus', titre: `PLUS DE ${fr(ligne)} ${unite.toUpperCase()}`, texte: `plus de ${fr(ligne)} ${unite}`, p: pPlus, accent: true },
+      { cle: 'moins', titre: `MOINS DE ${fr(ligne)} ${unite.toUpperCase()}`, texte: `moins de ${fr(ligne)} ${unite}`, p: pMoins, accent: false },
+    ];
+    const tInfo = tuiles.find((t) => t.cle === info);
 
     contenu = (
       <>
         {/* Plus / Moins */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginBottom: '8px' }}>
-          {[
-            { titre: `PLUS DE ${fr(ligne)} ${unite.toUpperCase()}`, p: pPlus, accent: true },
-            { titre: `MOINS DE ${fr(ligne)} ${unite.toUpperCase()}`, p: pMoins, accent: false },
-          ].map((c) => (
+          {tuiles.map((c) => (
             <div key={c.titre} style={{ textAlign: 'center', padding: '12px 6px', backgroundColor: '#1a1a1a', borderRadius: '10px' }}>
               <div style={{ fontSize: '9px', color: '#666', fontWeight: 'bold', letterSpacing: '0.5px' }}>{c.titre}</div>
               <div style={{ fontSize: '28px', fontWeight: '900', color: c.accent ? couleurProba(c.p) : '#aaa', transition: 'color 0.3s ease' }}>
                 {pct(c.p)}
               </div>
-              <div style={{ fontSize: '10px', color: '#555' }}>Cote équitable {coteAmericaine(c.p)}</div>
+              <div style={{ fontSize: '10px', color: '#555', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+                <span>Rentable à {coteAmericaine(c.p)} ou plus ({coteDecimale(c.p)})</span>
+                <button
+                  onClick={() => setInfo(info === c.cle ? null : c.cle)}
+                  aria-label="Explication"
+                  title="Explication"
+                  style={{
+                    background: 'none',
+                    border: `1px solid ${info === c.cle ? ORANGE : '#444'}`,
+                    color: info === c.cle ? ORANGE : '#777',
+                    borderRadius: '50%',
+                    width: '15px',
+                    height: '15px',
+                    fontSize: '9px',
+                    fontWeight: 'bold',
+                    lineHeight: '13px',
+                    padding: 0,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  i
+                </button>
+              </div>
             </div>
           ))}
         </div>
+
+        {/* Explication (ouverte par le bouton i) */}
+        {tInfo && (
+          <div style={{ backgroundColor: '#1a1a1a', border: '1px solid #333', borderRadius: '8px', padding: '10px 12px', fontSize: '11px', color: '#aaa', lineHeight: 1.5, marginBottom: '8px' }}>
+            Selon notre modèle, ce joueur a <b style={{ color: 'white' }}>{pct(tInfo.p)}</b> de chances de faire {tInfo.texte}.
+            Si votre sportsbook paie <b style={{ color: 'white' }}>{coteAmericaine(tInfo.p)} ({coteDecimale(tInfo.p)})</b> ou plus,
+            le pari est rentable à long terme ; en dessous, il ne l'est pas. Cette cote est calculée sans la marge du sportsbook.
+          </div>
+        )}
 
         {/* Barre Plus / Moins */}
         <div style={{ height: '6px', backgroundColor: '#1a1a1a', borderRadius: '3px', overflow: 'hidden', marginBottom: '16px' }}>
