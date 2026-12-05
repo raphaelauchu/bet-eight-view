@@ -361,7 +361,8 @@ def main():
     contenu = {
         "date": date_str, "genere_le": genere,
         "modele": {"libelle": LIBELLE_MODELE, "version": date_str, "n_lignes": int(len(t)),
-                   "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date())},
+                   "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date()),
+                   "lois": {nom: {"loi": m["loi"], **({"r": m["r"]} if "r" in m else {})} for nom, m in modeles.items()}},
         "matchs": matchs, "joueurs": preds,
     }
     ecrire_json(FICHIER_LATEST, contenu)

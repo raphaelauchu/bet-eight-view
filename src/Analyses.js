@@ -3340,21 +3340,8 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
       {donutInfo && (
         <div style={{ backgroundColor: '#111', borderRadius: '14px', border: '1px solid #222', padding: pad, marginBottom: '12px' }}>
           <div style={{ color: '#666', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px' }}>QUALITÉ DU MATCHUP</div>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
             <AnneauMatchup pourcentage={donutInfo.moyenne} />
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-            {[
-              { label: 'TIRS', valeur: donutInfo.tirs },
-              { label: 'BUTS', valeur: donutInfo.buts },
-              { label: 'PASSES', valeur: donutInfo.passes },
-              { label: 'POINTS', valeur: donutInfo.points },
-            ].map(item => (
-              <div key={item.label} style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: '#1a1a1a', borderRadius: '7px' }}>
-                <div style={{ fontSize: '15px', fontWeight: '900', color: couleurScoreMatchup(item.valeur) }}>{item.valeur}%</div>
-                <div style={{ fontSize: '9px', color: '#555', marginTop: '2px' }}>{item.label}</div>
-              </div>
-            ))}
           </div>
         </div>
       )}
