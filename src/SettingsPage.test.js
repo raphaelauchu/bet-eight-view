@@ -16,6 +16,8 @@ jest.mock('./supabase', () => ({
       signInWithPassword: jest.fn(),
       updateUser: jest.fn(),
       signOut: jest.fn(),
+      registerPasskey: jest.fn(),
+      passkey: { list: jest.fn(), update: jest.fn(), delete: jest.fn() },
       mfa: { listFactors: jest.fn(), enroll: jest.fn(), challenge: jest.fn(), verify: jest.fn(), unenroll: jest.fn() },
     },
   },
@@ -178,75 +180,124 @@ test('Supprimer le profil : bouton pilule accessible en bas de la page, ouvre la
   expect(screen.getByText('Delete your account?')).toBeInTheDocument();
 });
 
-// ===================== Connexion et securite : onglet "Connexion" =====================
+// ===================== Connexion et securite -- refonte sans onglets (6 decembre 2026) ========
+// L'authentification a deux facteurs TOTP est derriere TWO_FACTOR_TOTP_ENABLED=false (voir
+// src/securityConfig.js) -- son UI (onglets, enrolement...) est testee separement, avec le
+// drapeau mocke a `true`, dans src/SecurityPageTotpFlag.test.js (preuve que le code est
+// preserve, pas supprime). Ici : la page par defaut (drapeau a `false`, cas reel actuel).
 
-test('Connexion et securite : methode de connexion affichee, plus de courriel ni de bouton de suppression ici', async () => {
+function mockSessionsVide() {
+  supabase.rpc.mockImplementation((nom) => nom === 'get_my_sessions' ? Promise.resolve({ data: [], error: null }) : Promise.resolve({ data: null, error: null }));
+}
+
+test('Connexion et securite : plus de courriel, plus de bouton de suppression, plus d\'onglet 2FA ici', async () => {
+  mockSessionsVide();
   setup({ subPage: 'securite' });
-  await screen.findByText('Email');
+  await screen.findByText('Passkeys');
   expect(screen.queryByText('alex@example.com')).not.toBeInTheDocument();
   expect(screen.queryByText('Delete my account')).not.toBeInTheDocument();
   expect(screen.queryByText('Danger zone')).not.toBeInTheDocument();
+  expect(screen.queryByText('Two-factor authentication')).not.toBeInTheDocument();
+  expect(screen.queryByText('Sign-in')).not.toBeInTheDocument(); // plus d'onglet-pastille du tout
 });
 
-test('Connexion et securite : les deux onglets-pastilles sont presents, "Connexion" actif par defaut', async () => {
-  setup({ subPage: 'securite' });
-  await screen.findByText('Sign-in');
-  expect(screen.getByText('Two-factor authentication')).toBeInTheDocument();
-});
-
-test('basculer vers l\'onglet 2FA appelle onOpenSub("securite/2fa")', async () => {
+test('Cles d\'acces : lien "Add a passkey" ouvre /parametres/securite/cle-acces', async () => {
+  mockSessionsVide();
   const { onOpenSub } = setup({ subPage: 'securite' });
-  await screen.findByText('Two-factor authentication');
-  fireEvent.click(screen.getByText('Two-factor authentication'));
-  expect(onOpenSub).toHaveBeenCalledWith('securite/2fa');
+  await screen.findByText('Passkeys');
+  fireEvent.click(screen.getByText('Add a passkey →'));
+  expect(onOpenSub).toHaveBeenCalledWith('securite/cle-acces');
 });
 
-test('compte Google : aucun champ de mot de passe, message explicatif affiche', async () => {
+test('Cles d\'acces : compte Google -> message explicatif a la place du lien', async () => {
+  mockSessionsVide();
   const UTIL_GOOGLE = { id: 'u1', email: 'alex@example.com', app_metadata: { provider: 'google' } };
   setup({ subPage: 'securite', utilisateur: UTIL_GOOGLE });
-  await screen.findByText('Google');
+  await screen.findByText('Passkeys');
+  expect(screen.getByText('Passkeys are not available for accounts signed in with Google.')).toBeInTheDocument();
+  expect(screen.queryByText('Add a passkey →')).not.toBeInTheDocument();
+  // Meme chose pour le mot de passe.
   expect(screen.getByText(/your password is managed by Google/)).toBeInTheDocument();
-  expect(screen.queryByText('Current password')).not.toBeInTheDocument();
+  expect(screen.queryByText('Change password →')).not.toBeInTheDocument();
 });
 
-test('compte courriel : changement de mot de passe reussi (verifie le mot de passe actuel puis met a jour)', async () => {
+test('Mot de passe : le lien ouvre une fenetre MODALE (pas une page)', async () => {
+  mockSessionsVide();
+  setup({ subPage: 'securite' });
+  await screen.findByText('Passkeys');
+  fireEvent.click(screen.getByText('Change password →'));
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
+  expect(screen.getByText('At least 6 characters.')).toBeInTheDocument();
+});
+
+test('Mot de passe : bouton "Change" grise tant que le formulaire n\'est pas valide', async () => {
+  mockSessionsVide();
+  setup({ subPage: 'securite' });
+  await screen.findByText('Passkeys');
+  fireEvent.click(screen.getByText('Change password →'));
+  const bouton = screen.getByText('Change').closest('button');
+  expect(bouton).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'ancien123' } });
+  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'nouveau456' } });
+  expect(bouton).toBeDisabled(); // confirmation pas encore remplie
+  fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'nouveau456' } });
+  expect(bouton).not.toBeDisabled();
+});
+
+test('Mot de passe : soumission valide verifie le mot de passe actuel puis met a jour', async () => {
+  mockSessionsVide();
   supabase.auth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
   supabase.auth.updateUser.mockResolvedValue({ data: {}, error: null });
   setup({ subPage: 'securite' });
-  await screen.findByText('Current password');
+  await screen.findByText('Passkeys');
+  fireEvent.click(screen.getByText('Change password →'));
   fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'ancien123' } });
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'nouveau456' } });
   fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'nouveau456' } });
-  fireEvent.click(screen.getByText('Update password'));
+  fireEvent.click(screen.getByText('Change'));
   await screen.findByText('Password updated.');
   expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'alex@example.com', password: 'ancien123' });
   expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'nouveau456' });
 });
 
-test('changement de mot de passe : mots de passe differents -> erreur, aucun appel a updateUser', async () => {
-  setup({ subPage: 'securite' });
-  await screen.findByText('Current password');
-  fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'ancien123' } });
-  fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'abc' } });
-  fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'xyz' } });
-  fireEvent.click(screen.getByText('Update password'));
-  await screen.findByText('Passwords do not match.');
-  expect(supabase.auth.updateUser).not.toHaveBeenCalled();
-});
-
-test('changement de mot de passe : mot de passe actuel incorrect -> erreur claire, aucune mise a jour', async () => {
+test('Mot de passe : mot de passe actuel incorrect -> erreur claire, aucune mise a jour', async () => {
+  mockSessionsVide();
   supabase.auth.signInWithPassword.mockResolvedValue({ data: null, error: { message: 'invalid' } });
   setup({ subPage: 'securite' });
-  await screen.findByText('Current password');
+  await screen.findByText('Passkeys');
+  fireEvent.click(screen.getByText('Change password →'));
   fireEvent.change(screen.getByLabelText('Current password'), { target: { value: 'mauvais' } });
   fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'nouveau456' } });
   fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'nouveau456' } });
-  fireEvent.click(screen.getByText('Update password'));
+  fireEvent.click(screen.getByText('Change'));
   await screen.findByText('Current password is incorrect.');
   expect(supabase.auth.updateUser).not.toHaveBeenCalled();
 });
 
+// ===================== Connexions recentes =====================
+
+test('Connexions recentes : tableau Date/Appareil, user-agent converti en "Navigateur, systeme" lisible', async () => {
+  supabase.rpc.mockImplementation((nom) => nom === 'get_my_sessions' ? Promise.resolve({ data: [
+    { id: 's1', created_at: '2026-12-01T10:00:00Z', refreshed_at: '2026-12-05T08:00:00Z', user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15', is_current: true },
+    { id: 's2', created_at: '2026-11-20T10:00:00Z', refreshed_at: '2026-11-28T08:00:00Z', user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0.0.0 Safari/537.36', is_current: false },
+  ], error: null }) : Promise.resolve({ data: null, error: null }));
+  setup({ subPage: 'securite' });
+  await screen.findByText('Safari, Mac');
+  expect(screen.getByText('Only active sessions are listed.')).toBeInTheDocument();
+  expect(screen.getByText('Chrome, Windows')).toBeInTheDocument();
+  expect(screen.getByText(/This device/)).toBeInTheDocument();
+  // Pas de ville ni d'adresse IP.
+  expect(screen.queryByText(/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/)).not.toBeInTheDocument();
+});
+
+test('Connexions recentes : aucune session active -> message sobre', async () => {
+  mockSessionsVide();
+  setup({ subPage: 'securite' });
+  await screen.findByText('No active sessions.');
+});
+
 test('deconnexion des autres appareils : confirmation en deux temps puis supabase.auth.signOut({scope:"others"})', async () => {
+  mockSessionsVide();
   supabase.auth.signOut.mockResolvedValue({ error: null });
   setup({ subPage: 'securite' });
   await screen.findByText('Sign out of all other devices');
@@ -257,92 +308,85 @@ test('deconnexion des autres appareils : confirmation en deux temps puis supabas
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
 });
 
-// ===================== Connexion et securite : onglet "Authentification a deux facteurs" ========
+// ===================== Page plein ecran : cles d'acces (/parametres/securite/cle-acces) ========
 
-test('2FA desactivee par defaut : avertissement visible AVANT toute activation, bouton Activer', async () => {
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Disabled');
-  expect(screen.getByText(/you won't be able to sign in without help/)).toBeInTheDocument();
-  expect(screen.getByText('Enable')).toBeInTheDocument();
+test('Cles d\'acces (plein ecran) : 3 points, bouton noir "Get started" lance registerPasskey()', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({ data: { id: 'p1', friendly_name: null, created_at: '2026-12-01T00:00:00Z' }, error: null });
+  setup({ subPage: 'securite/cle-acces' });
+  const bouton = await screen.findByText('Get started');
+  expect(screen.getByText(/face, fingerprint, or device passcode/)).toBeInTheDocument();
+  fireEvent.click(bouton);
+  await waitFor(() => expect(supabase.auth.registerPasskey).toHaveBeenCalledTimes(1));
 });
 
-test('2FA : enrolement complet (QR + cle secrete + code valide) active le facteur', async () => {
-  supabase.auth.mfa.enroll.mockResolvedValue({ data: { id: 'factor1', totp: { qr_code: '<svg>qr</svg>', secret: 'ABCD1234' } }, error: null });
-  supabase.auth.mfa.challenge.mockResolvedValue({ data: { id: 'chal1' }, error: null });
-  supabase.auth.mfa.verify.mockResolvedValue({ data: {}, error: null });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enable');
-  fireEvent.click(screen.getByText('Enable'));
-  await screen.findByText('ABCD1234');
-  fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '123456' } });
-  fireEvent.click(screen.getByText('Confirm activation'));
-  await screen.findByText('Two-factor authentication enabled.');
-  expect(supabase.auth.mfa.challenge).toHaveBeenCalledWith({ factorId: 'factor1' });
-  expect(supabase.auth.mfa.verify).toHaveBeenCalledWith({ factorId: 'factor1', challengeId: 'chal1', code: '123456' });
-  expect(screen.getByText('Enabled')).toBeInTheDocument();
+test('Cles d\'acces : apres succes, affiche la liste (nom, creee le, derniere utilisation)', async () => {
+  supabase.auth.passkey.list
+    .mockResolvedValueOnce({ data: [], error: null })
+    .mockResolvedValueOnce({ data: [{ id: 'p1', friendly_name: 'MacBook pro', created_at: '2026-12-01T00:00:00Z', last_used_at: '2026-12-04T00:00:00Z' }], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({ data: { id: 'p1' }, error: null });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Get started');
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText('MacBook pro');
+  expect(screen.getByText(/Created on/)).toBeInTheDocument();
+  expect(screen.getByText(/Last used/)).toBeInTheDocument();
 });
 
-test('2FA : copier la cle secrete affiche une confirmation', async () => {
-  Object.assign(navigator, { clipboard: { writeText: jest.fn() } });
-  supabase.auth.mfa.enroll.mockResolvedValue({ data: { id: 'factor1', totp: { qr_code: '<svg>qr</svg>', secret: 'ABCD1234' } }, error: null });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enable');
-  fireEvent.click(screen.getByText('Enable'));
-  await screen.findByText('ABCD1234');
-  fireEvent.click(screen.getByText('Copy'));
-  expect(navigator.clipboard.writeText).toHaveBeenCalledWith('ABCD1234');
-  expect(screen.getByText('Copied!')).toBeInTheDocument();
+test('Cles d\'acces : liste existante -> Renommer met a jour le nom', async () => {
+  const updateSpy = jest.fn().mockResolvedValue({ data: { id: 'p1', friendly_name: 'Nouveau nom' }, error: null });
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'Ancien nom', created_at: '2026-12-01T00:00:00Z' }], error: null });
+  supabase.auth.passkey.update = updateSpy;
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Ancien nom');
+  fireEvent.click(screen.getByText('Rename'));
+  fireEvent.change(screen.getByPlaceholderText('Passkey name'), { target: { value: 'Nouveau nom' } });
+  fireEvent.click(screen.getByText('Save'));
+  await waitFor(() => expect(updateSpy).toHaveBeenCalledWith({ passkeyId: 'p1', friendlyName: 'Nouveau nom' }));
 });
 
-test('2FA : code invalide a l\'enrolement -> message clair, pas active', async () => {
-  supabase.auth.mfa.enroll.mockResolvedValue({ data: { id: 'factor1', totp: { qr_code: '<svg>qr</svg>', secret: 'ABCD1234' } }, error: null });
-  supabase.auth.mfa.challenge.mockResolvedValue({ data: { id: 'chal1' }, error: null });
-  supabase.auth.mfa.verify.mockResolvedValue({ data: null, error: { message: 'invalid code' } });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enable');
-  fireEvent.click(screen.getByText('Enable'));
-  await screen.findByText('ABCD1234');
-  fireEvent.change(screen.getByLabelText('6-digit code'), { target: { value: '000000' } });
-  fireEvent.click(screen.getByText('Confirm activation'));
-  await screen.findByText("Invalid code. Check your device's clock and try again.");
-  expect(screen.queryByText('Two-factor authentication enabled.')).not.toBeInTheDocument();
+test('Cles d\'acces : Supprimer demande confirmation puis appelle passkey.delete', async () => {
+  const deleteSpy = jest.fn().mockResolvedValue({ data: null, error: null });
+  supabase.auth.passkey.list
+    .mockResolvedValueOnce({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null })
+    .mockResolvedValueOnce({ data: [], error: null });
+  supabase.auth.passkey.delete = deleteSpy;
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('MacBook');
+  fireEvent.click(screen.getByText('Delete'));
+  await screen.findByText(/Delete this passkey/);
+  fireEvent.click(screen.getByText('Yes, delete'));
+  await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith({ passkeyId: 'p1' }));
 });
 
-test('2FA activee : etat "Enabled" affiche, bouton Desactiver visible', async () => {
-  supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'factor1', status: 'verified' }], all: [] }, error: null });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enabled');
-  expect(screen.getByText('Disable')).toBeInTheDocument();
+test('Cles d\'acces : erreur d\'enrolement (origine non autorisee) affiche un message clair', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({ data: null, error: { code: 'ERROR_INVALID_RP_ID', message: 'bad origin' } });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Get started');
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText(/not available from this address/);
 });
 
-test('2FA : desactivation exige un code valide (challenge + verify) avant unenroll', async () => {
-  supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'factor1', status: 'verified' }], all: [] }, error: null });
-  supabase.auth.mfa.challenge.mockResolvedValue({ data: { id: 'chal2' }, error: null });
-  supabase.auth.mfa.verify.mockResolvedValue({ data: {}, error: null });
-  supabase.auth.mfa.unenroll.mockResolvedValue({ data: {}, error: null });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enabled');
-  fireEvent.click(screen.getByText('Disable'));
-  fireEvent.change(screen.getByLabelText('Current 6-digit code'), { target: { value: '654321' } });
-  fireEvent.click(screen.getByText('Confirm deactivation'));
-  await screen.findByText('Two-factor authentication disabled.');
-  expect(supabase.auth.mfa.verify).toHaveBeenCalledWith({ factorId: 'factor1', challengeId: 'chal2', code: '654321' });
-  expect(supabase.auth.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'factor1' });
-  expect(screen.getByText('Disabled')).toBeInTheDocument();
+test('Cles d\'acces : annulation par l\'utilisateur -> aucun message d\'erreur affiche', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({ data: null, error: { code: 'ERROR_CEREMONY_ABORTED', message: 'aborted' } });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Get started');
+  fireEvent.click(screen.getByText('Get started'));
+  await waitFor(() => expect(supabase.auth.registerPasskey).toHaveBeenCalled());
+  // Annulation = silencieuse : toujours sur l'ecran "Get started", aucun message d'erreur.
+  expect(screen.getByText('Get started')).toBeInTheDocument();
+  expect(screen.queryByText(/not available|couldn't add|doesn't support/i)).not.toBeInTheDocument();
 });
 
-test('2FA : code invalide a la desactivation -> le facteur reste actif, unenroll jamais appele', async () => {
-  supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [{ id: 'factor1', status: 'verified' }], all: [] }, error: null });
-  supabase.auth.mfa.challenge.mockResolvedValue({ data: { id: 'chal2' }, error: null });
-  supabase.auth.mfa.verify.mockResolvedValue({ data: null, error: { message: 'invalid' } });
-  setup({ subPage: 'securite/2fa' });
-  await screen.findByText('Enabled');
-  fireEvent.click(screen.getByText('Disable'));
-  fireEvent.change(screen.getByLabelText('Current 6-digit code'), { target: { value: '111111' } });
-  fireEvent.click(screen.getByText('Confirm deactivation'));
-  await screen.findByText('Invalid code.');
-  expect(supabase.auth.mfa.unenroll).not.toHaveBeenCalled();
-  expect(screen.getByText('Enabled')).toBeInTheDocument();
+test('Cles d\'acces : navigateur non compatible -> message clair', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({ data: null, error: { name: 'AuthUnknownError', message: 'Browser does not support WebAuthn' } });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Get started');
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText("Your browser doesn't support passkeys.");
 });
 
 // ===================== Confidentialite -- interrupteur de participation a Betrics Rank ========

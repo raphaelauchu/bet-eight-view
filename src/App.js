@@ -837,12 +837,14 @@ function pushHomeUrl() {
 // "Retour" interne a ces pages pousse lui aussi une nouvelle entree (jamais history.back()) --
 // meme raison que goHome() plus bas : reste correct meme si l'utilisateur a atterri directement
 // sur l'URL (lien partage/rechargement), sans entree reelle derriere dans l'historique.
-// "securite" a un onglet enfant ("/2fa") -- le seul sous-page a avoir ce niveau d'imbrication
-// (6 decembre 2026, voir src/SettingsPage.js:SecurityPage). Retourne 'securite/2fa' tel quel (pas
-// decompose) : SettingsPage compare cette chaine directement, pushSettingsUrl la reutilise telle
-// quelle pour reconstruire l'URL -- un seul format aller-retour, pas de traduction a part.
+// "securite" a des sous-pages ("/2fa" -- TOTP, derriere TWO_FACTOR_TOTP_ENABLED=false, voir
+// src/securityConfig.js ; "/cle-acces" -- page plein ecran de gestion des cles d'acces, 6
+// decembre 2026) -- les seules sous-pages a avoir ce niveau d'imbrication, voir
+// src/SecurityPage.js. Retourne 'securite/2fa' ou 'securite/cle-acces' tel quel (pas decompose) :
+// SettingsPage compare cette chaine directement, pushSettingsUrl la reutilise telle quelle pour
+// reconstruire l'URL -- un seul format aller-retour, pas de traduction a part.
 function settingsSubPageFromPath(pathname) {
-  const m = pathname.match(/^\/parametres\/(informations|confidentialite|securite)(\/2fa)?$/);
+  const m = pathname.match(/^\/parametres\/(informations|confidentialite|securite)(\/2fa|\/cle-acces)?$/);
   if (!m) return null;
   return m[2] ? `${m[1]}${m[2]}` : m[1];
 }

@@ -9,7 +9,7 @@ import App from './App';
 // l'ecran precedent -- jamais hors de l'app.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn(), listFactors: jest.fn() } },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn(), listFactors: jest.fn() }, passkey: { list: jest.fn(), update: jest.fn(), delete: jest.fn() }, registerPasskey: jest.fn() },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -73,6 +73,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
   supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
+  supabase.rpc.mockResolvedValue({ data: [], error: null }); // get_my_sessions, voir src/SecurityPage.js
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
   window.history.pushState({}, '', '/');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
@@ -128,33 +130,38 @@ test('rechargement direct sur /parametres/informations affiche directement cette
   expect(screen.getAllByText('Alex T').length).toBe(2);
 });
 
-test('rechargement direct sur /parametres/securite/2fa affiche directement l\'onglet 2FA', async () => {
+// L'authentification a deux facteurs TOTP (onglets) est mise de cote derriere
+// TWO_FACTOR_TOTP_ENABLED=false (voir src/securityConfig.js) -- la page "Connexion et securite"
+// n'a donc plus d'onglets par defaut, seulement les 3 sections (Cles d'acces, Mot de passe,
+// Connexions recentes). Les deux tests suivants couvrent desormais le routage de la nouvelle
+// sous-page plein ecran des cles d'acces (/parametres/securite/cle-acces), equivalent du
+// scenario original avec l'ancien onglet 2FA. Voir src/SecurityPageTotpFlag.test.js pour la
+// preuve que l'ancienne UI a onglets fonctionne toujours si le drapeau est reactive.
+test('rechargement direct sur /parametres/securite/cle-acces affiche directement la page plein ecran des cles d\'acces', async () => {
   mockSupabaseConnecte();
-  window.history.pushState({}, '', '/parametres/securite/2fa');
+  window.history.pushState({}, '', '/parametres/securite/cle-acces');
   render(<App />);
-  await screen.findByText('Two-factor authentication');
-  await screen.findByText('Disabled');
-  // L'onglet "Sign-in" (pas 2FA) n'est pas affiche comme actif par erreur -- pas de champ mot de
-  // passe ici (ce serait le contenu de l'onglet Connexion, pas celui de 2FA).
-  expect(screen.queryByText('Change password')).not.toBeInTheDocument();
+  await screen.findByText('Get started');
+  expect(screen.queryByText('Personal information')).not.toBeInTheDocument();
 });
 
-test('depuis l\'onglet 2FA, un premier retour navigateur depile seulement vers l\'onglet Connexion (pas l\'index de Reglages)', async () => {
+test('depuis la page plein ecran des cles d\'acces, un premier retour navigateur depile seulement vers Connexion et securite (pas l\'index de Reglages)', async () => {
   mockSupabaseConnecte();
   render(<App />);
   await ouvrirMenuProfil();
   fireEvent.click(screen.getByText('Settings'));
   await screen.findByText('Sign-in & security');
   fireEvent.click(screen.getByText('Sign-in & security'));
-  await screen.findByText('Two-factor authentication');
+  await screen.findByText('Passkeys');
   expect(window.location.pathname).toBe('/parametres/securite');
 
-  fireEvent.click(screen.getByText('Two-factor authentication'));
-  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite/2fa'));
+  fireEvent.click(screen.getByText('Add a passkey →'));
+  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite/cle-acces'));
+  await screen.findByText('Get started');
 
   simulateBack();
   await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite'));
-  await screen.findByText('Sign-in method');
+  await screen.findByText('Passkeys');
 });
 
 test('la suppression de compte reste accessible depuis Reglages > Informations personnelles (plus sur Connexion et securite)', async () => {
@@ -173,7 +180,7 @@ test('la suppression de compte reste accessible depuis Reglages > Informations p
   simulateBack();
   await screen.findByText('Sign-in & security');
   fireEvent.click(screen.getByText('Sign-in & security'));
-  await waitFor(() => expect(screen.getByText('Sign-in method')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Passkeys')).toBeInTheDocument());
   expect(screen.queryByText('Delete my account')).not.toBeInTheDocument();
   expect(screen.queryByText('Danger zone')).not.toBeInTheDocument();
 });

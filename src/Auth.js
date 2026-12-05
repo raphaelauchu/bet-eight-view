@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { AUTH_GOOGLE_ENABLED, AUTH_EMAIL_ENABLED } from './authConfig';
+import { libellerErreurPasskey } from './SecurityPage';
 
 // ===================== Ecran de connexion/inscription (refonte "split" style Wealthsimple, 6
 // decembre 2026) =====================
@@ -213,6 +214,23 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
     }
   }
 
+  // Cle d'acces (src/SecurityPage.js:libellerErreurPasskey -- meme logique d'erreur que la
+  // gestion des cles d'acces dans les reglages, reutilisee ici pour rester coherente). Une
+  // annulation (fenetre native fermee par l'utilisateur) ne renvoie AUCUN message -- seulement
+  // les echecs reels (navigateur non compatible, origine non autorisee, erreur serveur).
+  async function handlePasskey() {
+    setChargement(true);
+    setErreur('');
+    const { error } = await supabase.auth.signInWithPasskey();
+    if (error) {
+      const message = libellerErreurPasskey(error, t);
+      if (message) setErreur(message);
+      setChargement(false);
+      return;
+    }
+    onConnexion();
+  }
+
   async function handleSoumission(e) {
     e.preventDefault();
     setChargement(true);
@@ -349,6 +367,14 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
                 {t('auth_continue_email')}
               </button>
             )}
+
+            {/* Bouton secondaire (texte souligne, pas une carte pleine comme Google/courriel) --
+                supabase.auth.signInWithPasskey() gere lui-meme toute la ceremonie WebAuthn, voir
+                handlePasskey plus haut. */}
+            <button type="button" onClick={handlePasskey} disabled={chargement}
+              style={{ width: '100%', minHeight: '32px', padding: '4px', backgroundColor: 'transparent', color: 'var(--c-666)', border: 'none', textDecoration: 'underline', fontSize: '13px', fontWeight: '600', cursor: chargement ? 'default' : 'pointer' }}>
+              {t('auth_continue_passkey')}
+            </button>
           </div>
 
           {erreur && (
