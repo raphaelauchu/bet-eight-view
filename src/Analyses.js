@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import CarteProbabilites from './components/CarteProbabilites';
 import { ResponsiveContainer, Tooltip as RechartsTooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, ReferenceLine } from 'recharts';
 import { getUrl, getSOGParPeriode, calcSOGPeriode, getGameLogJoueur, calcStatsPeriode, getHitsBlocksParMatch, getShotChartData } from './nhlApi';
 import { useSaisonCourante, construireSaisonReg, construireSaisonPO, formatSaisonLabel, formatAnneeCourte, seasonIdDepuisDate } from './season';
