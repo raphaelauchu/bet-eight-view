@@ -1,0 +1,9506 @@
+{
+ "date": "2026-12-13",
+ "genere_le": "2026-12-14T02:02:34+00:00",
+ "modele": {
+  "libelle": "Probabilités calculées par régression de Poisson (binomiale négative pour les tirs) sur tous les matchs depuis 2025-2026. Mises à jour après chaque match.",
+  "version": "2026-12-13",
+  "n_lignes": 64972,
+  "donnees_jusqu_au": "2026-12-12",
+  "lois": {
+   "tirs": {
+    "loi": "binomiale_negative",
+    "r": 12.6024
+   },
+   "buts": {
+    "loi": "poisson"
+   },
+   "passes": {
+    "loi": "poisson"
+   },
+   "points": {
+    "loi": "poisson"
+   },
+   "points_an": {
+    "loi": "poisson"
+   }
+  }
+ },
+ "matchs": [
+  {
+   "gameId": "2026020527",
+   "startTimeUTC": "2026-12-13T18:00:00Z",
+   "home": "CAR",
+   "away": "BOS"
+  },
+  {
+   "gameId": "2026020528",
+   "startTimeUTC": "2026-12-13T23:00:00Z",
+   "home": "NYR",
+   "away": "CBJ"
+  },
+  {
+   "gameId": "2026020529",
+   "startTimeUTC": "2026-12-14T00:00:00Z",
+   "home": "TOR",
+   "away": "ANA"
+  },
+  {
+   "gameId": "2026020530",
+   "startTimeUTC": "2026-12-14T01:00:00Z",
+   "home": "STL",
+   "away": "TBL"
+  }
+ ],
+ "joueurs": [
+  {
+   "playerId": 8478427,
+   "name": "Sebastian Aho",
+   "position": "C",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 110,
+   "variables": {
+    "toi": 19.658,
+    "ixg60": 1.1492,
+    "a60": 2.192,
+    "sog60": 7.7692,
+    "pp_toi": 3.118,
+    "pp_pts_pg": 0.3182,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.599,
+    "buts": 0.407,
+    "passes": 0.609,
+    "points": 1.022,
+    "points_an": 0.284
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.703,
+     "3": 0.4671,
+     "4": 0.2708
+    },
+    "buts": {
+     "1": 0.3343
+    },
+    "passes": {
+     "1": 0.456
+    },
+    "points": {
+     "1": 0.6402,
+     "2": 0.2724,
+     "3": 0.0844
+    },
+    "points_an": {
+     "1": 0.2473
+    }
+   }
+  },
+  {
+   "playerId": 8482809,
+   "name": "Jackson Blake",
+   "position": "R",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 16.9207,
+    "ixg60": 1.3439,
+    "a60": 1.6147,
+    "sog60": 8.0417,
+    "pp_toi": 2.5714,
+    "pp_pts_pg": 0.1875,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.154,
+    "buts": 0.317,
+    "passes": 0.405,
+    "points": 0.725,
+    "points_an": 0.161
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6113,
+     "3": 0.3613,
+     "4": 0.1837
+    },
+    "buts": {
+     "1": 0.2718
+    },
+    "passes": {
+     "1": 0.3331
+    },
+    "points": {
+     "1": 0.5156,
+     "2": 0.1645,
+     "3": 0.0372
+    },
+    "points_an": {
+     "1": 0.1483
+    }
+   }
+  },
+  {
+   "playerId": 8477478,
+   "name": "William Carrier",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 101,
+   "variables": {
+    "toi": 11.4289,
+    "ixg60": 0.9448,
+    "a60": 1.2995,
+    "sog60": 6.9652,
+    "pp_toi": 0.0272,
+    "pp_pts_pg": 0.0099,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.246,
+    "buts": 0.138,
+    "passes": 0.166,
+    "points": 0.302,
+    "points_an": 0.024
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3498,
+     "3": 0.1383,
+     "4": 0.0456
+    },
+    "buts": {
+     "1": 0.1287
+    },
+    "passes": {
+     "1": 0.1529
+    },
+    "points": {
+     "1": 0.261,
+     "2": 0.0375,
+     "3": 0.0037
+    },
+    "points_an": {
+     "1": 0.0241
+    }
+   }
+  },
+  {
+   "playerId": 8475235,
+   "name": "Nicolas Deslauriers",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 48,
+   "variables": {
+    "toi": 8.5875,
+    "ixg60": 0.4758,
+    "a60": 0.4367,
+    "sog60": 4.5124,
+    "pp_toi": 0.0087,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 0.83,
+    "buts": 0.083,
+    "passes": 0.11,
+    "points": 0.193,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.204,
+     "3": 0.0574,
+     "4": 0.0133
+    },
+    "buts": {
+     "1": 0.0801
+    },
+    "passes": {
+     "1": 0.1043
+    },
+    "points": {
+     "1": 0.1754,
+     "2": 0.0164,
+     "3": 0.001
+    },
+    "points_an": {
+     "1": 0.0156
+    }
+   }
+  },
+  {
+   "playerId": 8477940,
+   "name": "Nikolaj Ehlers",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 105,
+   "variables": {
+    "toi": 16.4852,
+    "ixg60": 0.8651,
+    "a60": 2.1144,
+    "sog60": 9.0471,
+    "pp_toi": 2.7789,
+    "pp_pts_pg": 0.3048,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.346,
+    "buts": 0.303,
+    "passes": 0.451,
+    "points": 0.758,
+    "points_an": 0.19
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6537,
+     "3": 0.4082,
+     "4": 0.2206
+    },
+    "buts": {
+     "1": 0.2617
+    },
+    "passes": {
+     "1": 0.363
+    },
+    "points": {
+     "1": 0.5313,
+     "2": 0.1761,
+     "3": 0.0415
+    },
+    "points_an": {
+     "1": 0.1731
+    }
+   }
+  },
+  {
+   "playerId": 8475791,
+   "name": "Taylor Hall",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 14.4136,
+    "ixg60": 1.0355,
+    "a60": 1.6733,
+    "sog60": 7.7133,
+    "pp_toi": 1.6252,
+    "pp_pts_pg": 0.1176,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.744,
+    "buts": 0.221,
+    "passes": 0.288,
+    "points": 0.51,
+    "points_an": 0.078
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5057,
+     "3": 0.2584,
+     "4": 0.112
+    },
+    "buts": {
+     "1": 0.1983
+    },
+    "passes": {
+     "1": 0.2504
+    },
+    "points": {
+     "1": 0.3996,
+     "2": 0.0933,
+     "3": 0.0152
+    },
+    "points_an": {
+     "1": 0.0752
+    }
+   }
+  },
+  {
+   "playerId": 8476873,
+   "name": "Mark Jankowski",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 95,
+   "variables": {
+    "toi": 12.0205,
+    "ixg60": 1.0043,
+    "a60": 0.683,
+    "sog60": 5.8321,
+    "pp_toi": 0.5181,
+    "pp_pts_pg": 0.0632,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.159,
+    "buts": 0.138,
+    "passes": 0.167,
+    "points": 0.304,
+    "points_an": 0.03
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3199,
+     "3": 0.1192,
+     "4": 0.037
+    },
+    "buts": {
+     "1": 0.129
+    },
+    "passes": {
+     "1": 0.154
+    },
+    "points": {
+     "1": 0.2624,
+     "2": 0.0379,
+     "3": 0.0037
+    },
+    "points_an": {
+     "1": 0.0293
+    }
+   }
+  },
+  {
+   "playerId": 8482093,
+   "name": "Seth Jarvis",
+   "position": "R",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 91,
+   "variables": {
+    "toi": 18.5284,
+    "ixg60": 1.3399,
+    "a60": 1.7437,
+    "sog60": 9.7504,
+    "pp_toi": 2.6984,
+    "pp_pts_pg": 0.2308,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.747,
+    "buts": 0.398,
+    "passes": 0.503,
+    "points": 0.903,
+    "points_an": 0.21
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7288,
+     "3": 0.5001,
+     "4": 0.3008
+    },
+    "buts": {
+     "1": 0.3283
+    },
+    "passes": {
+     "1": 0.3951
+    },
+    "points": {
+     "1": 0.5947,
+     "2": 0.2287,
+     "3": 0.0634
+    },
+    "points_an": {
+     "1": 0.1896
+    }
+   }
+  },
+  {
+   "playerId": 8480829,
+   "name": "Jesperi Kotkaniemi",
+   "position": "C",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 67,
+   "variables": {
+    "toi": 11.4077,
+    "ixg60": 0.5996,
+    "a60": 1.099,
+    "sog60": 5.0241,
+    "pp_toi": 0.394,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.086,
+    "buts": 0.121,
+    "passes": 0.165,
+    "points": 0.285,
+    "points_an": 0.027
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2945,
+     "3": 0.1041,
+     "4": 0.0305
+    },
+    "buts": {
+     "1": 0.1138
+    },
+    "passes": {
+     "1": 0.1517
+    },
+    "points": {
+     "1": 0.2479,
+     "2": 0.0336,
+     "3": 0.0031
+    },
+    "points_an": {
+     "1": 0.0262
+    }
+   }
+  },
+  {
+   "playerId": 8476921,
+   "name": "Jordan Martinook",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 14.7255,
+    "ixg60": 0.8335,
+    "a60": 0.9432,
+    "sog60": 5.9987,
+    "pp_toi": 0.0481,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.387,
+    "buts": 0.166,
+    "passes": 0.208,
+    "points": 0.372,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3966,
+     "3": 0.1706,
+     "4": 0.0615
+    },
+    "buts": {
+     "1": 0.1528
+    },
+    "passes": {
+     "1": 0.1878
+    },
+    "points": {
+     "1": 0.3108,
+     "2": 0.0543,
+     "3": 0.0065
+    },
+    "points_an": {
+     "1": 0.0287
+    }
+   }
+  },
+  {
+   "playerId": 8480762,
+   "name": "Eric Robinson",
+   "position": "L",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 97,
+   "variables": {
+    "toi": 11.6053,
+    "ixg60": 0.8342,
+    "a60": 0.7462,
+    "sog60": 6.769,
+    "pp_toi": 0.0627,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.211,
+    "buts": 0.131,
+    "passes": 0.156,
+    "points": 0.286,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3378,
+     "3": 0.1305,
+     "4": 0.042
+    },
+    "buts": {
+     "1": 0.1229
+    },
+    "passes": {
+     "1": 0.1448
+    },
+    "points": {
+     "1": 0.2486,
+     "2": 0.0338,
+     "3": 0.0031
+    },
+    "points_an": {
+     "1": 0.0229
+    }
+   }
+  },
+  {
+   "playerId": 8473533,
+   "name": "Jordan Staal",
+   "position": "C",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 92,
+   "variables": {
+    "toi": 15.9947,
+    "ixg60": 0.9305,
+    "a60": 0.8155,
+    "sog60": 5.3007,
+    "pp_toi": 0.7978,
+    "pp_pts_pg": 0.0543,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.451,
+    "buts": 0.192,
+    "passes": 0.249,
+    "points": 0.441,
+    "points_an": 0.046
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4173,
+     "3": 0.1859,
+     "4": 0.0696
+    },
+    "buts": {
+     "1": 0.175
+    },
+    "passes": {
+     "1": 0.2206
+    },
+    "points": {
+     "1": 0.3564,
+     "2": 0.0728,
+     "3": 0.0103
+    },
+    "points_an": {
+     "1": 0.0454
+    }
+   }
+  },
+  {
+   "playerId": 8482702,
+   "name": "Logan Stankoven",
+   "position": "C",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 111,
+   "variables": {
+    "toi": 15.7812,
+    "ixg60": 1.2776,
+    "a60": 1.2331,
+    "sog60": 8.837,
+    "pp_toi": 1.4934,
+    "pp_pts_pg": 0.1081,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.002,
+    "buts": 0.261,
+    "passes": 0.304,
+    "points": 0.563,
+    "points_an": 0.08
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5745,
+     "3": 0.3233,
+     "4": 0.1557
+    },
+    "buts": {
+     "1": 0.23
+    },
+    "passes": {
+     "1": 0.2622
+    },
+    "points": {
+     "1": 0.4308,
+     "2": 0.11,
+     "3": 0.0197
+    },
+    "points_an": {
+     "1": 0.0771
+    }
+   }
+  },
+  {
+   "playerId": 8480830,
+   "name": "Andrei Svechnikov",
+   "position": "R",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 17.0617,
+    "ixg60": 1.3353,
+    "a60": 1.6281,
+    "sog60": 9.3452,
+    "pp_toi": 2.9688,
+    "pp_pts_pg": 0.3333,
+    "opp_sa60": 29.5161,
+    "is_d": 0.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 2.409,
+    "buts": 0.345,
+    "passes": 0.45,
+    "points": 0.798,
+    "points_an": 0.214
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6665,
+     "3": 0.423,
+     "4": 0.2328
+    },
+    "buts": {
+     "1": 0.2917
+    },
+    "passes": {
+     "1": 0.3622
+    },
+    "points": {
+     "1": 0.55,
+     "2": 0.1907,
+     "3": 0.0472
+    },
+    "points_an": {
+     "1": 0.1924
+    }
+   }
+  },
+  {
+   "playerId": 8478970,
+   "name": "Jalen Chatfield",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 103,
+   "variables": {
+    "toi": 20.2625,
+    "ixg60": 0.2162,
+    "a60": 0.575,
+    "sog60": 4.0823,
+    "pp_toi": 0.0586,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.26,
+    "buts": 0.075,
+    "passes": 0.24,
+    "points": 0.319,
+    "points_an": 0.025
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3545,
+     "3": 0.1414,
+     "4": 0.0471
+    },
+    "buts": {
+     "1": 0.0725
+    },
+    "passes": {
+     "1": 0.2137
+    },
+    "points": {
+     "1": 0.2734,
+     "2": 0.0413,
+     "3": 0.0043
+    },
+    "points_an": {
+     "1": 0.0246
+    }
+   }
+  },
+  {
+   "playerId": 8476906,
+   "name": "Shayne Gostisbehere",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 86,
+   "variables": {
+    "toi": 18.7171,
+    "ixg60": 0.5073,
+    "a60": 2.1992,
+    "sog60": 6.374,
+    "pp_toi": 3.2277,
+    "pp_pts_pg": 0.314,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.714,
+    "buts": 0.115,
+    "passes": 0.43,
+    "points": 0.54,
+    "points_an": 0.167
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.497,
+     "3": 0.2507,
+     "4": 0.1072
+    },
+    "buts": {
+     "1": 0.1082
+    },
+    "passes": {
+     "1": 0.3495
+    },
+    "points": {
+     "1": 0.4175,
+     "2": 0.1027,
+     "3": 0.0176
+    },
+    "points_an": {
+     "1": 0.1537
+    }
+   }
+  },
+  {
+   "playerId": 8480817,
+   "name": "K'Andre Miller",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 22.0525,
+    "ixg60": 0.2355,
+    "a60": 1.0136,
+    "sog60": 4.6147,
+    "pp_toi": 0.8843,
+    "pp_pts_pg": 0.0294,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.57,
+    "buts": 0.101,
+    "passes": 0.339,
+    "points": 0.442,
+    "points_an": 0.048
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4545,
+     "3": 0.2149,
+     "4": 0.0857
+    },
+    "buts": {
+     "1": 0.0956
+    },
+    "passes": {
+     "1": 0.2878
+    },
+    "points": {
+     "1": 0.357,
+     "2": 0.073,
+     "3": 0.0103
+    },
+    "points_an": {
+     "1": 0.0468
+    }
+   }
+  },
+  {
+   "playerId": 8482100,
+   "name": "Alexander Nikishin",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 93,
+   "variables": {
+    "toi": 17.9391,
+    "ixg60": 0.3667,
+    "a60": 0.8991,
+    "sog60": 4.999,
+    "pp_toi": 1.3724,
+    "pp_pts_pg": 0.0968,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.273,
+    "buts": 0.077,
+    "passes": 0.25,
+    "points": 0.331,
+    "points_an": 0.046
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3587,
+     "3": 0.1442,
+     "4": 0.0484
+    },
+    "buts": {
+     "1": 0.074
+    },
+    "passes": {
+     "1": 0.2213
+    },
+    "points": {
+     "1": 0.2818,
+     "2": 0.0441,
+     "3": 0.0047
+    },
+    "points_an": {
+     "1": 0.0449
+    }
+   }
+  },
+  {
+   "playerId": 8476958,
+   "name": "Jaccob Slavin",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 70,
+   "variables": {
+    "toi": 21.2924,
+    "ixg60": 0.2152,
+    "a60": 0.5233,
+    "sog60": 4.5087,
+    "pp_toi": 0.0662,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.386,
+    "buts": 0.083,
+    "passes": 0.264,
+    "points": 0.352,
+    "points_an": 0.027
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3961,
+     "3": 0.1702,
+     "4": 0.0613
+    },
+    "buts": {
+     "1": 0.08
+    },
+    "passes": {
+     "1": 0.232
+    },
+    "points": {
+     "1": 0.2965,
+     "2": 0.0491,
+     "3": 0.0056
+    },
+    "points_an": {
+     "1": 0.0269
+    }
+   }
+  },
+  {
+   "playerId": 8479976,
+   "name": "Juuso Vlimki",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 10,
+   "variables": {
+    "toi": 15.0733,
+    "ixg60": 0.2249,
+    "a60": 0.3981,
+    "sog60": 4.7766,
+    "pp_toi": 0.6367,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.0,
+    "buts": 0.053,
+    "passes": 0.163,
+    "points": 0.22,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2641,
+     "3": 0.0871,
+     "4": 0.0238
+    },
+    "buts": {
+     "1": 0.0518
+    },
+    "passes": {
+     "1": 0.1503
+    },
+    "points": {
+     "1": 0.1978,
+     "2": 0.021,
+     "3": 0.0015
+    },
+    "points_an": {
+     "1": 0.0226
+    }
+   }
+  },
+  {
+   "playerId": 8480336,
+   "name": "Sean Walker",
+   "position": "D",
+   "team": "CAR",
+   "opp": "BOS",
+   "lieu": "Domicile",
+   "gameId": "2026020527",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 21.5121,
+    "ixg60": 0.3386,
+    "a60": 0.772,
+    "sog60": 6.0763,
+    "pp_toi": 0.7116,
+    "pp_pts_pg": 0.0268,
+    "opp_sa60": 29.5161,
+    "is_d": 1.0,
+    "opp_xga60": 3.3927,
+    "opp_pk_pct": 0.7778
+   },
+   "attendus": {
+    "tirs": 1.669,
+    "buts": 0.101,
+    "passes": 0.314,
+    "points": 0.423,
+    "points_an": 0.043
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4839,
+     "3": 0.2394,
+     "4": 0.1002
+    },
+    "buts": {
+     "1": 0.0964
+    },
+    "passes": {
+     "1": 0.2692
+    },
+    "points": {
+     "1": 0.3446,
+     "2": 0.0677,
+     "3": 0.0092
+    },
+    "points_an": {
+     "1": 0.042
+    }
+   }
+  },
+  {
+   "playerId": 8479987,
+   "name": "Morgan Geekie",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 17.2466,
+    "ixg60": 0.9724,
+    "a60": 1.522,
+    "sog60": 7.4238,
+    "pp_toi": 2.9065,
+    "pp_pts_pg": 0.2768,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.863,
+    "buts": 0.26,
+    "passes": 0.375,
+    "points": 0.637,
+    "points_an": 0.168
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5384,
+     "3": 0.2883,
+     "4": 0.1315
+    },
+    "buts": {
+     "1": 0.2288
+    },
+    "passes": {
+     "1": 0.3126
+    },
+    "points": {
+     "1": 0.4711,
+     "2": 0.1342,
+     "3": 0.0269
+    },
+    "points_an": {
+     "1": 0.1544
+    }
+   }
+  },
+  {
+   "playerId": 8485395,
+   "name": "James Hagens",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 25,
+   "variables": {
+    "toi": 13.33,
+    "ixg60": 0.9307,
+    "a60": 1.8005,
+    "sog60": 8.8222,
+    "pp_toi": 1.418,
+    "pp_pts_pg": 0.08,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.59,
+    "buts": 0.181,
+    "passes": 0.23,
+    "points": 0.411,
+    "points_an": 0.06
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4604,
+     "3": 0.2198,
+     "4": 0.0885
+    },
+    "buts": {
+     "1": 0.1657
+    },
+    "passes": {
+     "1": 0.2054
+    },
+    "points": {
+     "1": 0.3369,
+     "2": 0.0645,
+     "3": 0.0085
+    },
+    "points_an": {
+     "1": 0.058
+    }
+   }
+  },
+  {
+   "playerId": 8483930,
+   "name": "Ivan Ivan",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 11,
+   "variables": {
+    "toi": 8.2333,
+    "ixg60": 0.1113,
+    "a60": 0.6625,
+    "sog60": 3.3125,
+    "pp_toi": 0.0273,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.667,
+    "buts": 0.064,
+    "passes": 0.095,
+    "points": 0.157,
+    "points_an": 0.013
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1473,
+     "3": 0.0342,
+     "4": 0.0065
+    },
+    "buts": {
+     "1": 0.0615
+    },
+    "passes": {
+     "1": 0.0902
+    },
+    "points": {
+     "1": 0.1456,
+     "2": 0.0112,
+     "3": 0.0006
+    },
+    "points_an": {
+     "1": 0.0132
+    }
+   }
+  },
+  {
+   "playerId": 8479661,
+   "name": "Tanner Jeannot",
+   "position": "L",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 107,
+   "variables": {
+    "toi": 12.214,
+    "ixg60": 0.7111,
+    "a60": 1.01,
+    "sog60": 5.0042,
+    "pp_toi": 0.0762,
+    "pp_pts_pg": 0.0093,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.979,
+    "buts": 0.11,
+    "passes": 0.144,
+    "points": 0.253,
+    "points_an": 0.021
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2566,
+     "3": 0.0831,
+     "4": 0.0223
+    },
+    "buts": {
+     "1": 0.1042
+    },
+    "passes": {
+     "1": 0.1339
+    },
+    "points": {
+     "1": 0.2236,
+     "2": 0.0271,
+     "3": 0.0022
+    },
+    "points_an": {
+     "1": 0.0208
+    }
+   }
+  },
+  {
+   "playerId": 8480355,
+   "name": "Mark Kastelic",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 113,
+   "variables": {
+    "toi": 12.1532,
+    "ixg60": 0.8239,
+    "a60": 0.6553,
+    "sog60": 5.8981,
+    "pp_toi": 0.0729,
+    "pp_pts_pg": 0.0177,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.024,
+    "buts": 0.114,
+    "passes": 0.138,
+    "points": 0.25,
+    "points_an": 0.021
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2726,
+     "3": 0.0917,
+     "4": 0.0256
+    },
+    "buts": {
+     "1": 0.1073
+    },
+    "passes": {
+     "1": 0.1289
+    },
+    "points": {
+     "1": 0.2211,
+     "2": 0.0265,
+     "3": 0.0022
+    },
+    "points_an": {
+     "1": 0.0205
+    }
+   }
+  },
+  {
+   "playerId": 8482177,
+   "name": "Marat Khusnutdinov",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 14.4085,
+    "ixg60": 0.7509,
+    "a60": 0.8483,
+    "sog60": 4.4727,
+    "pp_toi": 0.4582,
+    "pp_pts_pg": 0.0093,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.085,
+    "buts": 0.133,
+    "passes": 0.177,
+    "points": 0.31,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2939,
+     "3": 0.1038,
+     "4": 0.0304
+    },
+    "buts": {
+     "1": 0.1249
+    },
+    "passes": {
+     "1": 0.1626
+    },
+    "points": {
+     "1": 0.2665,
+     "2": 0.0392,
+     "3": 0.0039
+    },
+    "points_an": {
+     "1": 0.0289
+    }
+   }
+  },
+  {
+   "playerId": 8476374,
+   "name": "Sean Kuraly",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 99,
+   "variables": {
+    "toi": 13.1444,
+    "ixg60": 0.5453,
+    "a60": 0.876,
+    "sog60": 6.0401,
+    "pp_toi": 0.0401,
+    "pp_pts_pg": 0.0101,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.121,
+    "buts": 0.119,
+    "passes": 0.157,
+    "points": 0.275,
+    "points_an": 0.022
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3066,
+     "3": 0.1112,
+     "4": 0.0335
+    },
+    "buts": {
+     "1": 0.1126
+    },
+    "passes": {
+     "1": 0.1451
+    },
+    "points": {
+     "1": 0.2403,
+     "2": 0.0315,
+     "3": 0.0028
+    },
+    "points_an": {
+     "1": 0.0221
+    }
+   }
+  },
+  {
+   "playerId": 8477496,
+   "name": "Elias Lindholm",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 95,
+   "variables": {
+    "toi": 17.6265,
+    "ixg60": 0.9318,
+    "a60": 1.5049,
+    "sog60": 5.948,
+    "pp_toi": 2.6246,
+    "pp_pts_pg": 0.2421,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.672,
+    "buts": 0.242,
+    "passes": 0.361,
+    "points": 0.605,
+    "points_an": 0.14
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4849,
+     "3": 0.2403,
+     "4": 0.1008
+    },
+    "buts": {
+     "1": 0.2152
+    },
+    "passes": {
+     "1": 0.3028
+    },
+    "points": {
+     "1": 0.4539,
+     "2": 0.1235,
+     "3": 0.0236
+    },
+    "points_an": {
+     "1": 0.1308
+    }
+   }
+  },
+  {
+   "playerId": 8483489,
+   "name": "Fraser Minten",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 113,
+   "variables": {
+    "toi": 15.8155,
+    "ixg60": 0.7619,
+    "a60": 0.9065,
+    "sog60": 5.8753,
+    "pp_toi": 1.0752,
+    "pp_pts_pg": 0.0442,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.37,
+    "buts": 0.171,
+    "passes": 0.227,
+    "points": 0.397,
+    "points_an": 0.048
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3909,
+     "3": 0.1665,
+     "4": 0.0594
+    },
+    "buts": {
+     "1": 0.157
+    },
+    "passes": {
+     "1": 0.2032
+    },
+    "points": {
+     "1": 0.3277,
+     "2": 0.0608,
+     "3": 0.0078
+    },
+    "points_an": {
+     "1": 0.0469
+    }
+   }
+  },
+  {
+   "playerId": 8479999,
+   "name": "Casey Mittelstadt",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 15.0765,
+    "ixg60": 0.7338,
+    "a60": 1.2876,
+    "sog60": 4.721,
+    "pp_toi": 1.6252,
+    "pp_pts_pg": 0.098,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.247,
+    "buts": 0.163,
+    "passes": 0.237,
+    "points": 0.401,
+    "points_an": 0.062
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3498,
+     "3": 0.1383,
+     "4": 0.0456
+    },
+    "buts": {
+     "1": 0.1504
+    },
+    "passes": {
+     "1": 0.2113
+    },
+    "points": {
+     "1": 0.3301,
+     "2": 0.0617,
+     "3": 0.008
+    },
+    "points_an": {
+     "1": 0.0598
+    }
+   }
+  },
+  {
+   "playerId": 8477956,
+   "name": "David Pastrnak",
+   "position": "R",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 104,
+   "variables": {
+    "toi": 20.37,
+    "ixg60": 1.1251,
+    "a60": 2.634,
+    "sog60": 9.9128,
+    "pp_toi": 3.4976,
+    "pp_pts_pg": 0.375,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 2.968,
+    "buts": 0.44,
+    "passes": 0.66,
+    "points": 1.107,
+    "points_an": 0.372
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7632,
+     "3": 0.5465,
+     "4": 0.3454
+    },
+    "buts": {
+     "1": 0.3561
+    },
+    "passes": {
+     "1": 0.4831
+    },
+    "points": {
+     "1": 0.6695,
+     "2": 0.3036,
+     "3": 0.101
+    },
+    "points_an": {
+     "1": 0.3105
+    }
+   }
+  },
+  {
+   "playerId": 8482175,
+   "name": "JJ Peterka",
+   "position": "R",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 113,
+   "variables": {
+    "toi": 16.4543,
+    "ixg60": 0.8576,
+    "a60": 1.2262,
+    "sog60": 7.3252,
+    "pp_toi": 1.8708,
+    "pp_pts_pg": 0.0708,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.699,
+    "buts": 0.217,
+    "passes": 0.288,
+    "points": 0.505,
+    "points_an": 0.085
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4927,
+     "3": 0.247,
+     "4": 0.1049
+    },
+    "buts": {
+     "1": 0.1954
+    },
+    "passes": {
+     "1": 0.2505
+    },
+    "points": {
+     "1": 0.3967,
+     "2": 0.0918,
+     "3": 0.0148
+    },
+    "points_an": {
+     "1": 0.0813
+    }
+   }
+  },
+  {
+   "playerId": 8483505,
+   "name": "Matthew Poitras",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 28,
+   "variables": {
+    "toi": 10.697,
+    "ixg60": 0.9063,
+    "a60": 0.8013,
+    "sog60": 8.0129,
+    "pp_toi": 0.5881,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.161,
+    "buts": 0.121,
+    "passes": 0.138,
+    "points": 0.257,
+    "points_an": 0.027
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3206,
+     "3": 0.1197,
+     "4": 0.0372
+    },
+    "buts": {
+     "1": 0.114
+    },
+    "passes": {
+     "1": 0.1292
+    },
+    "points": {
+     "1": 0.2268,
+     "2": 0.0279,
+     "3": 0.0023
+    },
+    "points_an": {
+     "1": 0.0263
+    }
+   }
+  },
+  {
+   "playerId": 8482634,
+   "name": "Alex Steeves",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 44,
+   "variables": {
+    "toi": 11.9371,
+    "ixg60": 0.8355,
+    "a60": 0.7996,
+    "sog60": 6.2829,
+    "pp_toi": 0.8261,
+    "pp_pts_pg": 0.0682,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.09,
+    "buts": 0.123,
+    "passes": 0.155,
+    "points": 0.277,
+    "points_an": 0.032
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2957,
+     "3": 0.1048,
+     "4": 0.0308
+    },
+    "buts": {
+     "1": 0.1159
+    },
+    "passes": {
+     "1": 0.1434
+    },
+    "points": {
+     "1": 0.2419,
+     "2": 0.032,
+     "3": 0.0029
+    },
+    "points_an": {
+     "1": 0.031
+    }
+   }
+  },
+  {
+   "playerId": 8478401,
+   "name": "Pavel Zacha",
+   "position": "C",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 17.5167,
+    "ixg60": 0.9809,
+    "a60": 1.6175,
+    "sog60": 5.804,
+    "pp_toi": 2.8372,
+    "pp_pts_pg": 0.2593,
+    "opp_sa60": 23.8267,
+    "is_d": 0.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.666,
+    "buts": 0.247,
+    "passes": 0.372,
+    "points": 0.622,
+    "points_an": 0.158
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.483,
+     "3": 0.2387,
+     "4": 0.0998
+    },
+    "buts": {
+     "1": 0.2191
+    },
+    "passes": {
+     "1": 0.3107
+    },
+    "points": {
+     "1": 0.4631,
+     "2": 0.1292,
+     "3": 0.0253
+    },
+    "points_an": {
+     "1": 0.146
+    }
+   }
+  },
+  {
+   "playerId": 8481219,
+   "name": "Jonathan Aspirot",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 69,
+   "variables": {
+    "toi": 16.6399,
+    "ixg60": 0.1676,
+    "a60": 0.5226,
+    "sog60": 2.9264,
+    "pp_toi": 0.0232,
+    "pp_pts_pg": 0.0145,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.81,
+    "buts": 0.045,
+    "passes": 0.146,
+    "points": 0.193,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1968,
+     "3": 0.0542,
+     "4": 0.0123
+    },
+    "buts": {
+     "1": 0.0441
+    },
+    "passes": {
+     "1": 0.1359
+    },
+    "points": {
+     "1": 0.1755,
+     "2": 0.0164,
+     "3": 0.001
+    },
+    "points_an": {
+     "1": 0.0156
+    }
+   }
+  },
+  {
+   "playerId": 8478840,
+   "name": "Will Borgen",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 105,
+   "variables": {
+    "toi": 18.3048,
+    "ixg60": 0.1237,
+    "a60": 0.437,
+    "sog60": 3.0593,
+    "pp_toi": 0.0433,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.906,
+    "buts": 0.052,
+    "passes": 0.168,
+    "points": 0.221,
+    "points_an": 0.018
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2308,
+     "3": 0.07,
+     "4": 0.0175
+    },
+    "buts": {
+     "1": 0.0503
+    },
+    "passes": {
+     "1": 0.1548
+    },
+    "points": {
+     "1": 0.1986,
+     "2": 0.0212,
+     "3": 0.0015
+    },
+    "points_an": {
+     "1": 0.0177
+    }
+   }
+  },
+  {
+   "playerId": 8483017,
+   "name": "Frederic Brunet",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 16,
+   "variables": {
+    "toi": 16.5406,
+    "ixg60": 0.1755,
+    "a60": 1.587,
+    "sog60": 3.174,
+    "pp_toi": 1.2063,
+    "pp_pts_pg": 0.125,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.916,
+    "buts": 0.054,
+    "passes": 0.2,
+    "points": 0.252,
+    "points_an": 0.034
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2343,
+     "3": 0.0718,
+     "4": 0.0181
+    },
+    "buts": {
+     "1": 0.0527
+    },
+    "passes": {
+     "1": 0.1813
+    },
+    "points": {
+     "1": 0.2226,
+     "2": 0.0268,
+     "3": 0.0022
+    },
+    "points_an": {
+     "1": 0.0336
+    }
+   }
+  },
+  {
+   "playerId": 8477365,
+   "name": "Connor Clifton",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 67,
+   "variables": {
+    "toi": 17.1378,
+    "ixg60": 0.1177,
+    "a60": 0.3658,
+    "sog60": 2.7695,
+    "pp_toi": 0.0264,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.821,
+    "buts": 0.046,
+    "passes": 0.149,
+    "points": 0.196,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2005,
+     "3": 0.0559,
+     "4": 0.0128
+    },
+    "buts": {
+     "1": 0.0448
+    },
+    "passes": {
+     "1": 0.1384
+    },
+    "points": {
+     "1": 0.1783,
+     "2": 0.0169,
+     "3": 0.0011
+    },
+    "points_an": {
+     "1": 0.0157
+    }
+   }
+  },
+  {
+   "playerId": 8480887,
+   "name": "Jordan Harris",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 8,
+   "variables": {
+    "toi": 15.8979,
+    "ixg60": 0.233,
+    "a60": 0.9435,
+    "sog60": 5.6611,
+    "pp_toi": 0.0542,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.994,
+    "buts": 0.051,
+    "passes": 0.154,
+    "points": 0.209,
+    "points_an": 0.017
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.262,
+     "3": 0.086,
+     "4": 0.0233
+    },
+    "buts": {
+     "1": 0.0495
+    },
+    "passes": {
+     "1": 0.1426
+    },
+    "points": {
+     "1": 0.1885,
+     "2": 0.019,
+     "3": 0.0013
+    },
+    "points_an": {
+     "1": 0.0173
+    }
+   }
+  },
+  {
+   "playerId": 8476854,
+   "name": "Hampus Lindholm",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 98,
+   "variables": {
+    "toi": 21.2308,
+    "ixg60": 0.1799,
+    "a60": 0.7498,
+    "sog60": 4.0084,
+    "pp_toi": 1.1556,
+    "pp_pts_pg": 0.051,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.258,
+    "buts": 0.079,
+    "passes": 0.27,
+    "points": 0.35,
+    "points_an": 0.044
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3536,
+     "3": 0.1408,
+     "4": 0.0468
+    },
+    "buts": {
+     "1": 0.0761
+    },
+    "passes": {
+     "1": 0.2368
+    },
+    "points": {
+     "1": 0.2951,
+     "2": 0.0486,
+     "3": 0.0055
+    },
+    "points_an": {
+     "1": 0.0427
+    }
+   }
+  },
+  {
+   "playerId": 8482511,
+   "name": "Mason Lohrei",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 103,
+   "variables": {
+    "toi": 17.1337,
+    "ixg60": 0.2818,
+    "a60": 0.986,
+    "sog60": 3.6379,
+    "pp_toi": 1.3155,
+    "pp_pts_pg": 0.0777,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 0.967,
+    "buts": 0.058,
+    "passes": 0.197,
+    "points": 0.256,
+    "points_an": 0.036
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2523,
+     "3": 0.0809,
+     "4": 0.0214
+    },
+    "buts": {
+     "1": 0.0564
+    },
+    "passes": {
+     "1": 0.1789
+    },
+    "points": {
+     "1": 0.2261,
+     "2": 0.0277,
+     "3": 0.0023
+    },
+    "points_an": {
+     "1": 0.035
+    }
+   }
+  },
+  {
+   "playerId": 8479325,
+   "name": "Charlie McAvoy",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 94,
+   "variables": {
+    "toi": 24.4245,
+    "ixg60": 0.3331,
+    "a60": 1.7248,
+    "sog60": 3.92,
+    "pp_toi": 2.9676,
+    "pp_pts_pg": 0.2553,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.708,
+    "buts": 0.131,
+    "passes": 0.529,
+    "points": 0.643,
+    "points_an": 0.17
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4952,
+     "3": 0.2491,
+     "4": 0.1062
+    },
+    "buts": {
+     "1": 0.1231
+    },
+    "passes": {
+     "1": 0.4106
+    },
+    "points": {
+     "1": 0.4745,
+     "2": 0.1364,
+     "3": 0.0276
+    },
+    "points_an": {
+     "1": 0.1559
+    }
+   }
+  },
+  {
+   "playerId": 8477507,
+   "name": "Nikita Zadorov",
+   "position": "D",
+   "team": "BOS",
+   "opp": "CAR",
+   "lieu": "Visiteur",
+   "gameId": "2026020527",
+   "matchs_joues": 110,
+   "variables": {
+    "toi": 20.4002,
+    "ixg60": 0.1995,
+    "a60": 0.7754,
+    "sog60": 3.5561,
+    "pp_toi": 0.0683,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 23.8267,
+    "is_d": 1.0,
+    "opp_xga60": 2.8032,
+    "opp_pk_pct": 0.8137
+   },
+   "attendus": {
+    "tirs": 1.09,
+    "buts": 0.066,
+    "passes": 0.215,
+    "points": 0.282,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2959,
+     "3": 0.1049,
+     "4": 0.0309
+    },
+    "buts": {
+     "1": 0.0634
+    },
+    "passes": {
+     "1": 0.1931
+    },
+    "points": {
+     "1": 0.2458,
+     "2": 0.033,
+     "3": 0.003
+    },
+    "points_an": {
+     "1": 0.0223
+    }
+   }
+  },
+  {
+   "playerId": 8477416,
+   "name": "Oliver Bjorkstrand",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 13.2157,
+    "ixg60": 0.9184,
+    "a60": 1.0682,
+    "sog60": 7.1217,
+    "pp_toi": 2.6088,
+    "pp_pts_pg": 0.1667,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.558,
+    "buts": 0.195,
+    "passes": 0.263,
+    "points": 0.459,
+    "points_an": 0.108
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4506,
+     "3": 0.2118,
+     "4": 0.084
+    },
+    "buts": {
+     "1": 0.1769
+    },
+    "passes": {
+     "1": 0.2315
+    },
+    "points": {
+     "1": 0.3682,
+     "2": 0.0781,
+     "3": 0.0115
+    },
+    "points_an": {
+     "1": 0.1023
+    }
+   }
+  },
+  {
+   "playerId": 8477320,
+   "name": "Anton Blidh",
+   "position": "L",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 6,
+   "variables": {
+    "toi": 8.0611,
+    "ixg60": 0.5644,
+    "a60": 1.2405,
+    "sog60": 6.2026,
+    "pp_toi": 0.0,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.95,
+    "buts": 0.091,
+    "passes": 0.118,
+    "points": 0.208,
+    "points_an": 0.017
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2464,
+     "3": 0.0778,
+     "4": 0.0203
+    },
+    "buts": {
+     "1": 0.0867
+    },
+    "passes": {
+     "1": 0.1115
+    },
+    "points": {
+     "1": 0.1882,
+     "2": 0.0189,
+     "3": 0.0013
+    },
+    "points_an": {
+     "1": 0.0173
+    }
+   }
+  },
+  {
+   "playerId": 8482877,
+   "name": "Jaroslav Chmelar",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 52,
+   "variables": {
+    "toi": 9.4763,
+    "ixg60": 0.6357,
+    "a60": 0.487,
+    "sog60": 5.3575,
+    "pp_toi": 0.0994,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.931,
+    "buts": 0.095,
+    "passes": 0.12,
+    "points": 0.214,
+    "points_an": 0.018
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2395,
+     "3": 0.0743,
+     "4": 0.019
+    },
+    "buts": {
+     "1": 0.0906
+    },
+    "passes": {
+     "1": 0.1127
+    },
+    "points": {
+     "1": 0.1923,
+     "2": 0.0198,
+     "3": 0.0014
+    },
+    "points_an": {
+     "1": 0.018
+    }
+   }
+  },
+  {
+   "playerId": 8482157,
+   "name": "Will Cuylle",
+   "position": "L",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 114,
+   "variables": {
+    "toi": 16.9067,
+    "ixg60": 1.0988,
+    "a60": 0.7783,
+    "sog60": 7.0666,
+    "pp_toi": 1.3781,
+    "pp_pts_pg": 0.0965,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.785,
+    "buts": 0.238,
+    "passes": 0.292,
+    "points": 0.529,
+    "points_an": 0.072
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5172,
+     "3": 0.2687,
+     "4": 0.1186
+    },
+    "buts": {
+     "1": 0.2118
+    },
+    "passes": {
+     "1": 0.2534
+    },
+    "points": {
+     "1": 0.4107,
+     "2": 0.099,
+     "3": 0.0167
+    },
+    "points_an": {
+     "1": 0.069
+    }
+   }
+  },
+  {
+   "playerId": 8481604,
+   "name": "Pavel Dorofeyev",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 104,
+   "variables": {
+    "toi": 17.4026,
+    "ixg60": 1.3324,
+    "a60": 1.094,
+    "sog60": 9.8129,
+    "pp_toi": 3.1389,
+    "pp_pts_pg": 0.3365,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 2.473,
+    "buts": 0.345,
+    "passes": 0.432,
+    "points": 0.779,
+    "points_an": 0.225
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6794,
+     "3": 0.4382,
+     "4": 0.2457
+    },
+    "buts": {
+     "1": 0.292
+    },
+    "passes": {
+     "1": 0.3507
+    },
+    "points": {
+     "1": 0.5412,
+     "2": 0.1837,
+     "3": 0.0445
+    },
+    "points_an": {
+     "1": 0.2015
+    }
+   }
+  },
+  {
+   "playerId": 8478446,
+   "name": "Glenn Gawdin",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 10,
+   "variables": {
+    "toi": 8.3983,
+    "ixg60": 0.7773,
+    "a60": 0.7144,
+    "sog60": 11.4308,
+    "pp_toi": 0.125,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.447,
+    "buts": 0.121,
+    "passes": 0.127,
+    "points": 0.245,
+    "points_an": 0.022
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4159,
+     "3": 0.1848,
+     "4": 0.069
+    },
+    "buts": {
+     "1": 0.1142
+    },
+    "passes": {
+     "1": 0.1194
+    },
+    "points": {
+     "1": 0.217,
+     "2": 0.0255,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0213
+    }
+   }
+  },
+  {
+   "playerId": 8481789,
+   "name": "Tye Kartye",
+   "position": "L",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 96,
+   "variables": {
+    "toi": 13.778,
+    "ixg60": 0.6657,
+    "a60": 0.998,
+    "sog60": 5.3528,
+    "pp_toi": 0.3776,
+    "pp_pts_pg": 0.0208,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.256,
+    "buts": 0.145,
+    "passes": 0.195,
+    "points": 0.339,
+    "points_an": 0.031
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3529,
+     "3": 0.1404,
+     "4": 0.0466
+    },
+    "buts": {
+     "1": 0.1351
+    },
+    "passes": {
+     "1": 0.1772
+    },
+    "points": {
+     "1": 0.2878,
+     "2": 0.0461,
+     "3": 0.0051
+    },
+    "points_an": {
+     "1": 0.0308
+    }
+   }
+  },
+  {
+   "playerId": 8483690,
+   "name": "Noah Laba",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 106,
+   "variables": {
+    "toi": 13.7687,
+    "ixg60": 0.7334,
+    "a60": 0.9455,
+    "sog60": 4.2344,
+    "pp_toi": 0.3928,
+    "pp_pts_pg": 0.0472,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.135,
+    "buts": 0.138,
+    "passes": 0.189,
+    "points": 0.327,
+    "points_an": 0.03
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3116,
+     "3": 0.1142,
+     "4": 0.0348
+    },
+    "buts": {
+     "1": 0.1291
+    },
+    "passes": {
+     "1": 0.1723
+    },
+    "points": {
+     "1": 0.2789,
+     "2": 0.0431,
+     "3": 0.0046
+    },
+    "points_an": {
+     "1": 0.0298
+    }
+   }
+  },
+  {
+   "playerId": 8482109,
+   "name": "Alexis Lafrenire",
+   "position": "L",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 114,
+   "variables": {
+    "toi": 17.8496,
+    "ixg60": 0.9986,
+    "a60": 1.5038,
+    "sog60": 6.9293,
+    "pp_toi": 2.4803,
+    "pp_pts_pg": 0.2018,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 2.043,
+    "buts": 0.29,
+    "passes": 0.412,
+    "points": 0.705,
+    "points_an": 0.152
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5848,
+     "3": 0.3336,
+     "4": 0.1631
+    },
+    "buts": {
+     "1": 0.2521
+    },
+    "passes": {
+     "1": 0.3377
+    },
+    "points": {
+     "1": 0.5058,
+     "2": 0.1575,
+     "3": 0.0347
+    },
+    "points_an": {
+     "1": 0.1409
+    }
+   }
+  },
+  {
+   "playerId": 8480802,
+   "name": "Ryan McLeod",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 109,
+   "variables": {
+    "toi": 16.9012,
+    "ixg60": 0.5169,
+    "a60": 1.4982,
+    "sog60": 3.8757,
+    "pp_toi": 1.4023,
+    "pp_pts_pg": 0.0734,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.461,
+    "buts": 0.195,
+    "passes": 0.31,
+    "points": 0.504,
+    "points_an": 0.069
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4205,
+     "3": 0.1883,
+     "4": 0.0709
+    },
+    "buts": {
+     "1": 0.1769
+    },
+    "passes": {
+     "1": 0.2667
+    },
+    "points": {
+     "1": 0.3962,
+     "2": 0.0916,
+     "3": 0.0147
+    },
+    "points_an": {
+     "1": 0.0668
+    }
+   }
+  },
+  {
+   "playerId": 8476468,
+   "name": "J.T. Miller",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 100,
+   "variables": {
+    "toi": 19.9437,
+    "ixg60": 1.009,
+    "a60": 1.7148,
+    "sog60": 6.2275,
+    "pp_toi": 2.9238,
+    "pp_pts_pg": 0.26,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 2.249,
+    "buts": 0.352,
+    "passes": 0.536,
+    "points": 0.892,
+    "points_an": 0.228
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6328,
+     "3": 0.3847,
+     "4": 0.2017
+    },
+    "buts": {
+     "1": 0.2966
+    },
+    "passes": {
+     "1": 0.415
+    },
+    "points": {
+     "1": 0.5901,
+     "2": 0.2245,
+     "3": 0.0615
+    },
+    "points_an": {
+     "1": 0.2037
+    }
+   }
+  },
+  {
+   "playerId": 8484210,
+   "name": "Gabe Perreault",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 73,
+   "variables": {
+    "toi": 16.2018,
+    "ixg60": 1.0191,
+    "a60": 0.9639,
+    "sog60": 6.0369,
+    "pp_toi": 1.4199,
+    "pp_pts_pg": 0.1233,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.588,
+    "buts": 0.213,
+    "passes": 0.279,
+    "points": 0.492,
+    "points_an": 0.069
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4598,
+     "3": 0.2193,
+     "4": 0.0883
+    },
+    "buts": {
+     "1": 0.192
+    },
+    "passes": {
+     "1": 0.2433
+    },
+    "points": {
+     "1": 0.3886,
+     "2": 0.0878,
+     "3": 0.0138
+    },
+    "points_an": {
+     "1": 0.0662
+    }
+   }
+  },
+  {
+   "playerId": 8479390,
+   "name": "Taylor Raddysh",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 83,
+   "variables": {
+    "toi": 11.4239,
+    "ixg60": 0.5298,
+    "a60": 0.8226,
+    "sog60": 3.6702,
+    "pp_toi": 0.3833,
+    "pp_pts_pg": 0.012,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.946,
+    "buts": 0.106,
+    "passes": 0.15,
+    "points": 0.256,
+    "points_an": 0.024
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2448,
+     "3": 0.077,
+     "4": 0.02
+    },
+    "buts": {
+     "1": 0.1009
+    },
+    "passes": {
+     "1": 0.1394
+    },
+    "points": {
+     "1": 0.2259,
+     "2": 0.0277,
+     "3": 0.0023
+    },
+    "points_an": {
+     "1": 0.0237
+    }
+   }
+  },
+  {
+   "playerId": 8482460,
+   "name": "Matt Rempe",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 40,
+   "variables": {
+    "toi": 8.3229,
+    "ixg60": 0.6362,
+    "a60": 0.0,
+    "sog60": 3.965,
+    "pp_toi": 0.1975,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.759,
+    "buts": 0.079,
+    "passes": 0.099,
+    "points": 0.177,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1788,
+     "3": 0.0465,
+     "4": 0.0099
+    },
+    "buts": {
+     "1": 0.0758
+    },
+    "passes": {
+     "1": 0.0944
+    },
+    "points": {
+     "1": 0.1624,
+     "2": 0.014,
+     "3": 0.0008
+    },
+    "points_an": {
+     "1": 0.0156
+    }
+   }
+  },
+  {
+   "playerId": 8484136,
+   "name": "Max Sasson",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 100,
+   "variables": {
+    "toi": 11.8743,
+    "ixg60": 0.5716,
+    "a60": 0.5053,
+    "sog60": 5.2045,
+    "pp_toi": 0.2832,
+    "pp_pts_pg": 0.01,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.075,
+    "buts": 0.116,
+    "passes": 0.152,
+    "points": 0.267,
+    "points_an": 0.024
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2906,
+     "3": 0.1018,
+     "4": 0.0296
+    },
+    "buts": {
+     "1": 0.1094
+    },
+    "passes": {
+     "1": 0.1408
+    },
+    "points": {
+     "1": 0.234,
+     "2": 0.0298,
+     "3": 0.0026
+    },
+    "points_an": {
+     "1": 0.0236
+    }
+   }
+  },
+  {
+   "playerId": 8483669,
+   "name": "Adam Sykora",
+   "position": "L",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 11,
+   "variables": {
+    "toi": 11.1742,
+    "ixg60": 0.8918,
+    "a60": 0.4881,
+    "sog60": 7.322,
+    "pp_toi": 0.1091,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.203,
+    "buts": 0.126,
+    "passes": 0.143,
+    "points": 0.267,
+    "points_an": 0.022
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3351,
+     "3": 0.1288,
+     "4": 0.0412
+    },
+    "buts": {
+     "1": 0.1184
+    },
+    "passes": {
+     "1": 0.1336
+    },
+    "points": {
+     "1": 0.2343,
+     "2": 0.0299,
+     "3": 0.0026
+    },
+    "points_an": {
+     "1": 0.0222
+    }
+   }
+  },
+  {
+   "playerId": 8475765,
+   "name": "Vladimir Tarasenko",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 78,
+   "variables": {
+    "toi": 15.0019,
+    "ixg60": 1.0156,
+    "a60": 1.3332,
+    "sog60": 7.7426,
+    "pp_toi": 2.1712,
+    "pp_pts_pg": 0.1667,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.799,
+    "buts": 0.23,
+    "passes": 0.304,
+    "points": 0.536,
+    "points_an": 0.104
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5209,
+     "3": 0.2721,
+     "4": 0.1208
+    },
+    "buts": {
+     "1": 0.2058
+    },
+    "passes": {
+     "1": 0.2624
+    },
+    "points": {
+     "1": 0.4148,
+     "2": 0.1012,
+     "3": 0.0172
+    },
+    "points_an": {
+     "1": 0.0988
+    }
+   }
+  },
+  {
+   "playerId": 8480009,
+   "name": "Eeli Tolvanen",
+   "position": "R",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 14.9829,
+    "ixg60": 0.7787,
+    "a60": 1.0011,
+    "sog60": 6.526,
+    "pp_toi": 1.4735,
+    "pp_pts_pg": 0.1111,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.557,
+    "buts": 0.191,
+    "passes": 0.258,
+    "points": 0.449,
+    "points_an": 0.065
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4504,
+     "3": 0.2117,
+     "4": 0.0839
+    },
+    "buts": {
+     "1": 0.1736
+    },
+    "passes": {
+     "1": 0.2277
+    },
+    "points": {
+     "1": 0.3617,
+     "2": 0.0751,
+     "3": 0.0108
+    },
+    "points_an": {
+     "1": 0.0628
+    }
+   }
+  },
+  {
+   "playerId": 8480813,
+   "name": "Joseph Veleno",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 65,
+   "variables": {
+    "toi": 12.0623,
+    "ixg60": 0.4614,
+    "a60": 0.2296,
+    "sog60": 4.1324,
+    "pp_toi": 0.0464,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.972,
+    "buts": 0.105,
+    "passes": 0.141,
+    "points": 0.245,
+    "points_an": 0.02
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2541,
+     "3": 0.0818,
+     "4": 0.0218
+    },
+    "buts": {
+     "1": 0.0996
+    },
+    "passes": {
+     "1": 0.1315
+    },
+    "points": {
+     "1": 0.2171,
+     "2": 0.0255,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0196
+    }
+   }
+  },
+  {
+   "playerId": 8476459,
+   "name": "Mika Zibanejad",
+   "position": "C",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 20.7448,
+    "ixg60": 0.9576,
+    "a60": 1.5753,
+    "sog60": 7.0241,
+    "pp_toi": 3.078,
+    "pp_pts_pg": 0.375,
+    "opp_sa60": 28.8453,
+    "is_d": 0.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 2.471,
+    "buts": 0.38,
+    "passes": 0.591,
+    "points": 0.974,
+    "points_an": 0.269
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6789,
+     "3": 0.4377,
+     "4": 0.2452
+    },
+    "buts": {
+     "1": 0.3159
+    },
+    "passes": {
+     "1": 0.446
+    },
+    "points": {
+     "1": 0.6225,
+     "2": 0.2547,
+     "3": 0.0756
+    },
+    "points_an": {
+     "1": 0.2356
+    }
+   }
+  },
+  {
+   "playerId": 8480434,
+   "name": "Sean Durzi",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 84,
+   "variables": {
+    "toi": 19.5081,
+    "ixg60": 0.228,
+    "a60": 0.9886,
+    "sog60": 3.8445,
+    "pp_toi": 1.2147,
+    "pp_pts_pg": 0.0595,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.265,
+    "buts": 0.078,
+    "passes": 0.271,
+    "points": 0.35,
+    "points_an": 0.045
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.356,
+     "3": 0.1424,
+     "4": 0.0476
+    },
+    "buts": {
+     "1": 0.0754
+    },
+    "passes": {
+     "1": 0.2375
+    },
+    "points": {
+     "1": 0.2951,
+     "2": 0.0486,
+     "3": 0.0055
+    },
+    "points_an": {
+     "1": 0.0442
+    }
+   }
+  },
+  {
+   "playerId": 8479323,
+   "name": "Adam Fox",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 86,
+   "variables": {
+    "toi": 23.2975,
+    "ixg60": 0.3901,
+    "a60": 2.216,
+    "sog60": 4.1026,
+    "pp_toi": 3.3062,
+    "pp_pts_pg": 0.4186,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.832,
+    "buts": 0.141,
+    "passes": 0.611,
+    "points": 0.725,
+    "points_an": 0.228
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.53,
+     "3": 0.2804,
+     "4": 0.1263
+    },
+    "buts": {
+     "1": 0.1318
+    },
+    "passes": {
+     "1": 0.4573
+    },
+    "points": {
+     "1": 0.5157,
+     "2": 0.1645,
+     "3": 0.0372
+    },
+    "points_an": {
+     "1": 0.2036
+    }
+   }
+  },
+  {
+   "playerId": 8478882,
+   "name": "Vladislav Gavrikov",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 114,
+   "variables": {
+    "toi": 23.0602,
+    "ixg60": 0.2341,
+    "a60": 0.6619,
+    "sog60": 3.8115,
+    "pp_toi": 0.7528,
+    "pp_pts_pg": 0.0526,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.495,
+    "buts": 0.098,
+    "passes": 0.332,
+    "points": 0.431,
+    "points_an": 0.044
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.431,
+     "3": 0.1964,
+     "4": 0.0753
+    },
+    "buts": {
+     "1": 0.0933
+    },
+    "passes": {
+     "1": 0.2824
+    },
+    "points": {
+     "1": 0.35,
+     "2": 0.07,
+     "3": 0.0097
+    },
+    "points_an": {
+     "1": 0.0435
+    }
+   }
+  },
+  {
+   "playerId": 8482666,
+   "name": "Scott Morrow",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 46,
+   "variables": {
+    "toi": 15.2196,
+    "ixg60": 0.1531,
+    "a60": 0.6856,
+    "sog60": 4.6279,
+    "pp_toi": 1.0478,
+    "pp_pts_pg": 0.0652,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.014,
+    "buts": 0.054,
+    "passes": 0.177,
+    "points": 0.234,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.269,
+     "3": 0.0898,
+     "4": 0.0248
+    },
+    "buts": {
+     "1": 0.0526
+    },
+    "passes": {
+     "1": 0.1625
+    },
+    "points": {
+     "1": 0.2083,
+     "2": 0.0234,
+     "3": 0.0018
+    },
+    "points_an": {
+     "1": 0.029
+    }
+   }
+  },
+  {
+   "playerId": 8477969,
+   "name": "Marcus Pettersson",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 114,
+   "variables": {
+    "toi": 21.3947,
+    "ixg60": 0.1508,
+    "a60": 0.5166,
+    "sog60": 2.0664,
+    "pp_toi": 0.0836,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 1.13,
+    "buts": 0.072,
+    "passes": 0.247,
+    "points": 0.319,
+    "points_an": 0.025
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3098,
+     "3": 0.1131,
+     "4": 0.0343
+    },
+    "buts": {
+     "1": 0.0696
+    },
+    "passes": {
+     "1": 0.2189
+    },
+    "points": {
+     "1": 0.2731,
+     "2": 0.0413,
+     "3": 0.0043
+    },
+    "points_an": {
+     "1": 0.0248
+    }
+   }
+  },
+  {
+   "playerId": 8481525,
+   "name": "Matthew Robertson",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 80,
+   "variables": {
+    "toi": 17.0323,
+    "ixg60": 0.1546,
+    "a60": 0.5284,
+    "sog60": 3.6548,
+    "pp_toi": 0.0563,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.988,
+    "buts": 0.054,
+    "passes": 0.174,
+    "points": 0.23,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2597,
+     "3": 0.0848,
+     "4": 0.0229
+    },
+    "buts": {
+     "1": 0.0527
+    },
+    "passes": {
+     "1": 0.1593
+    },
+    "points": {
+     "1": 0.2057,
+     "2": 0.0228,
+     "3": 0.0017
+    },
+    "points_an": {
+     "1": 0.0186
+    }
+   }
+  },
+  {
+   "playerId": 8485957,
+   "name": "Alberts Smits",
+   "position": "D",
+   "team": "NYR",
+   "opp": "CBJ",
+   "lieu": "Domicile",
+   "gameId": "2026020528",
+   "matchs_joues": 17,
+   "variables": {
+    "toi": 14.4794,
+    "ixg60": 0.2143,
+    "a60": 0.0,
+    "sog60": 1.95,
+    "pp_toi": 0.0382,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.8453,
+    "is_d": 1.0,
+    "opp_xga60": 3.2177,
+    "opp_pk_pct": 0.7599
+   },
+   "attendus": {
+    "tirs": 0.714,
+    "buts": 0.039,
+    "passes": 0.123,
+    "points": 0.165,
+    "points_an": 0.014
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1631,
+     "3": 0.0402,
+     "4": 0.0081
+    },
+    "buts": {
+     "1": 0.0385
+    },
+    "passes": {
+     "1": 0.1161
+    },
+    "points": {
+     "1": 0.1523,
+     "2": 0.0122,
+     "3": 0.0007
+    },
+    "points_an": {
+     "1": 0.0135
+    }
+   }
+  },
+  {
+   "playerId": 8475745,
+   "name": "Charlie Coyle",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 18.6734,
+    "ixg60": 0.9763,
+    "a60": 1.4344,
+    "sog60": 5.9959,
+    "pp_toi": 2.1732,
+    "pp_pts_pg": 0.1607,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.959,
+    "buts": 0.289,
+    "passes": 0.412,
+    "points": 0.703,
+    "points_an": 0.126
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5636,
+     "3": 0.3124,
+     "4": 0.148
+    },
+    "buts": {
+     "1": 0.2509
+    },
+    "passes": {
+     "1": 0.3379
+    },
+    "points": {
+     "1": 0.505,
+     "2": 0.1569,
+     "3": 0.0345
+    },
+    "points_an": {
+     "1": 0.1187
+    }
+   }
+  },
+  {
+   "playerId": 8483432,
+   "name": "Luca Del Bel Belluz",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 35,
+   "variables": {
+    "toi": 10.9719,
+    "ixg60": 0.4486,
+    "a60": 0.9375,
+    "sog60": 3.7498,
+    "pp_toi": 0.5338,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.943,
+    "buts": 0.104,
+    "passes": 0.15,
+    "points": 0.254,
+    "points_an": 0.025
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2439,
+     "3": 0.0766,
+     "4": 0.0199
+    },
+    "buts": {
+     "1": 0.0992
+    },
+    "passes": {
+     "1": 0.1396
+    },
+    "points": {
+     "1": 0.2247,
+     "2": 0.0274,
+     "3": 0.0023
+    },
+    "points_an": {
+     "1": 0.0242
+    }
+   }
+  },
+  {
+   "playerId": 8484166,
+   "name": "Adam Fantilli",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 19.1356,
+    "ixg60": 1.0694,
+    "a60": 1.1478,
+    "sog60": 8.3707,
+    "pp_toi": 2.5759,
+    "pp_pts_pg": 0.125,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 2.478,
+    "buts": 0.352,
+    "passes": 0.455,
+    "points": 0.807,
+    "points_an": 0.169
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6804,
+     "3": 0.4394,
+     "4": 0.2467
+    },
+    "buts": {
+     "1": 0.2967
+    },
+    "passes": {
+     "1": 0.3657
+    },
+    "points": {
+     "1": 0.554,
+     "2": 0.1939,
+     "3": 0.0485
+    },
+    "points_an": {
+     "1": 0.1557
+    }
+   }
+  },
+  {
+   "playerId": 8478856,
+   "name": "Conor Garland",
+   "position": "R",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 89,
+   "variables": {
+    "toi": 16.4026,
+    "ixg60": 0.6999,
+    "a60": 0.9453,
+    "sog60": 6.535,
+    "pp_toi": 1.8408,
+    "pp_pts_pg": 0.1236,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.727,
+    "buts": 0.219,
+    "passes": 0.307,
+    "points": 0.526,
+    "points_an": 0.084
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5008,
+     "3": 0.2541,
+     "4": 0.1093
+    },
+    "buts": {
+     "1": 0.1968
+    },
+    "passes": {
+     "1": 0.2644
+    },
+    "points": {
+     "1": 0.409,
+     "2": 0.0981,
+     "3": 0.0164
+    },
+    "points_an": {
+     "1": 0.0805
+    }
+   }
+  },
+  {
+   "playerId": 8482660,
+   "name": "Kent Johnson",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 106,
+   "variables": {
+    "toi": 14.7682,
+    "ixg60": 0.7458,
+    "a60": 1.2265,
+    "sog60": 6.8607,
+    "pp_toi": 1.9486,
+    "pp_pts_pg": 0.0566,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.663,
+    "buts": 0.205,
+    "passes": 0.281,
+    "points": 0.486,
+    "points_an": 0.082
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4821,
+     "3": 0.2379,
+     "4": 0.0993
+    },
+    "buts": {
+     "1": 0.1855
+    },
+    "passes": {
+     "1": 0.2451
+    },
+    "points": {
+     "1": 0.3852,
+     "2": 0.0861,
+     "3": 0.0134
+    },
+    "points_an": {
+     "1": 0.0784
+    }
+   }
+  },
+  {
+   "playerId": 8482720,
+   "name": "Matthew Knies",
+   "position": "L",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 109,
+   "variables": {
+    "toi": 18.7572,
+    "ixg60": 0.9487,
+    "a60": 1.5554,
+    "sog60": 5.8106,
+    "pp_toi": 2.6682,
+    "pp_pts_pg": 0.1743,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 2.008,
+    "buts": 0.304,
+    "passes": 0.451,
+    "points": 0.758,
+    "points_an": 0.167
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5761,
+     "3": 0.3248,
+     "4": 0.1568
+    },
+    "buts": {
+     "1": 0.2622
+    },
+    "passes": {
+     "1": 0.3632
+    },
+    "points": {
+     "1": 0.5313,
+     "2": 0.1762,
+     "3": 0.0416
+    },
+    "points_an": {
+     "1": 0.1537
+    }
+   }
+  },
+  {
+   "playerId": 8479066,
+   "name": "Ryan Lomberg",
+   "position": "L",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 78,
+   "variables": {
+    "toi": 8.7088,
+    "ixg60": 0.6072,
+    "a60": 0.4416,
+    "sog60": 6.6246,
+    "pp_toi": 0.0092,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.977,
+    "buts": 0.093,
+    "passes": 0.113,
+    "points": 0.205,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2558,
+     "3": 0.0827,
+     "4": 0.0221
+    },
+    "buts": {
+     "1": 0.0891
+    },
+    "passes": {
+     "1": 0.1067
+    },
+    "points": {
+     "1": 0.1851,
+     "2": 0.0183,
+     "3": 0.0012
+    },
+    "points_an": {
+     "1": 0.0162
+    }
+   }
+  },
+  {
+   "playerId": 8480806,
+   "name": "Isac Lundestrm",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 78,
+   "variables": {
+    "toi": 11.7953,
+    "ixg60": 0.3611,
+    "a60": 0.5217,
+    "sog60": 3.7825,
+    "pp_toi": 0.0395,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.945,
+    "buts": 0.101,
+    "passes": 0.143,
+    "points": 0.244,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2445,
+     "3": 0.0769,
+     "4": 0.02
+    },
+    "buts": {
+     "1": 0.0965
+    },
+    "passes": {
+     "1": 0.1333
+    },
+    "points": {
+     "1": 0.2162,
+     "2": 0.0253,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0188
+    }
+   }
+  },
+  {
+   "playerId": 8477497,
+   "name": "Sean Monahan",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 103,
+   "variables": {
+    "toi": 16.8147,
+    "ixg60": 0.7658,
+    "a60": 1.074,
+    "sog60": 5.6123,
+    "pp_toi": 1.7275,
+    "pp_pts_pg": 0.1068,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.645,
+    "buts": 0.22,
+    "passes": 0.312,
+    "points": 0.532,
+    "points_an": 0.08
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4769,
+     "3": 0.2335,
+     "4": 0.0966
+    },
+    "buts": {
+     "1": 0.1974
+    },
+    "passes": {
+     "1": 0.2681
+    },
+    "points": {
+     "1": 0.4126,
+     "2": 0.1001,
+     "3": 0.0169
+    },
+    "points_an": {
+     "1": 0.0772
+    }
+   }
+  },
+  {
+   "playerId": 8477501,
+   "name": "Valeri Nichushkin",
+   "position": "R",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 17.7405,
+    "ixg60": 0.9395,
+    "a60": 1.4258,
+    "sog60": 6.7973,
+    "pp_toi": 1.5935,
+    "pp_pts_pg": 0.0588,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.947,
+    "buts": 0.265,
+    "passes": 0.355,
+    "points": 0.62,
+    "points_an": 0.088
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5606,
+     "3": 0.3096,
+     "4": 0.146
+    },
+    "buts": {
+     "1": 0.2328
+    },
+    "passes": {
+     "1": 0.2988
+    },
+    "points": {
+     "1": 0.4621,
+     "2": 0.1286,
+     "3": 0.0251
+    },
+    "points_an": {
+     "1": 0.0838
+    }
+   }
+  },
+  {
+   "playerId": 8479671,
+   "name": "Mathieu Olivier",
+   "position": "R",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 83,
+   "variables": {
+    "toi": 14.4972,
+    "ixg60": 1.0187,
+    "a60": 0.6981,
+    "sog60": 6.4824,
+    "pp_toi": 0.0323,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.376,
+    "buts": 0.165,
+    "passes": 0.192,
+    "points": 0.354,
+    "points_an": 0.027
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3929,
+     "3": 0.1679,
+     "4": 0.0601
+    },
+    "buts": {
+     "1": 0.1522
+    },
+    "passes": {
+     "1": 0.1745
+    },
+    "points": {
+     "1": 0.2983,
+     "2": 0.0497,
+     "3": 0.0057
+    },
+    "points_an": {
+     "1": 0.0265
+    }
+   }
+  },
+  {
+   "playerId": 8482451,
+   "name": "Mikael Pyyhtia",
+   "position": "L",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 14,
+   "variables": {
+    "toi": 9.6917,
+    "ixg60": 0.7075,
+    "a60": 0.8844,
+    "sog60": 6.6331,
+    "pp_toi": 0.0,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.059,
+    "buts": 0.106,
+    "passes": 0.13,
+    "points": 0.236,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2849,
+     "3": 0.0986,
+     "4": 0.0283
+    },
+    "buts": {
+     "1": 0.101
+    },
+    "passes": {
+     "1": 0.1222
+    },
+    "points": {
+     "1": 0.2099,
+     "2": 0.0238,
+     "3": 0.0018
+    },
+    "points_an": {
+     "1": 0.0184
+    }
+   }
+  },
+  {
+   "playerId": 8482705,
+   "name": "Cole Sillinger",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 111,
+   "variables": {
+    "toi": 15.314,
+    "ixg60": 0.7329,
+    "a60": 1.0942,
+    "sog60": 6.2123,
+    "pp_toi": 0.2791,
+    "pp_pts_pg": 0.009,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.475,
+    "buts": 0.174,
+    "passes": 0.227,
+    "points": 0.4,
+    "points_an": 0.034
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4249,
+     "3": 0.1916,
+     "4": 0.0727
+    },
+    "buts": {
+     "1": 0.16
+    },
+    "passes": {
+     "1": 0.203
+    },
+    "points": {
+     "1": 0.3296,
+     "2": 0.0615,
+     "3": 0.0079
+    },
+    "points_an": {
+     "1": 0.033
+    }
+   }
+  },
+  {
+   "playerId": 8481716,
+   "name": "Dmitri Voronkov",
+   "position": "L",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 82,
+   "variables": {
+    "toi": 13.0549,
+    "ixg60": 1.1309,
+    "a60": 1.0649,
+    "sog60": 6.95,
+    "pp_toi": 1.6435,
+    "pp_pts_pg": 0.1098,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.439,
+    "buts": 0.182,
+    "passes": 0.224,
+    "points": 0.406,
+    "points_an": 0.061
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4135,
+     "3": 0.183,
+     "4": 0.068
+    },
+    "buts": {
+     "1": 0.1663
+    },
+    "passes": {
+     "1": 0.2009
+    },
+    "points": {
+     "1": 0.3337,
+     "2": 0.0632,
+     "3": 0.0083
+    },
+    "points_an": {
+     "1": 0.0595
+    }
+   }
+  },
+  {
+   "playerId": 8485469,
+   "name": "Jack Williams",
+   "position": "C",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 16,
+   "variables": {
+    "toi": 11.826,
+    "ixg60": 0.5559,
+    "a60": 0.9513,
+    "sog60": 4.7565,
+    "pp_toi": 0.0,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 0.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.042,
+    "buts": 0.114,
+    "passes": 0.154,
+    "points": 0.266,
+    "points_an": 0.021
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2787,
+     "3": 0.0951,
+     "4": 0.0269
+    },
+    "buts": {
+     "1": 0.1073
+    },
+    "passes": {
+     "1": 0.1424
+    },
+    "points": {
+     "1": 0.2339,
+     "2": 0.0298,
+     "3": 0.0026
+    },
+    "points_an": {
+     "1": 0.0203
+    }
+   }
+  },
+  {
+   "playerId": 8481161,
+   "name": "Jake Christiansen",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 65,
+   "variables": {
+    "toi": 11.6251,
+    "ixg60": 0.1798,
+    "a60": 0.6352,
+    "sog60": 4.6054,
+    "pp_toi": 0.0003,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.77,
+    "buts": 0.037,
+    "passes": 0.111,
+    "points": 0.151,
+    "points_an": 0.012
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1827,
+     "3": 0.0481,
+     "4": 0.0104
+    },
+    "buts": {
+     "1": 0.0359
+    },
+    "passes": {
+     "1": 0.1048
+    },
+    "points": {
+     "1": 0.1398,
+     "2": 0.0103,
+     "3": 0.0005
+    },
+    "points_an": {
+     "1": 0.0121
+    }
+   }
+  },
+  {
+   "playerId": 8479371,
+   "name": "Dante Fabbro",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 93,
+   "variables": {
+    "toi": 16.3866,
+    "ixg60": 0.1123,
+    "a60": 0.2362,
+    "sog60": 3.3859,
+    "pp_toi": 0.0267,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.912,
+    "buts": 0.049,
+    "passes": 0.156,
+    "points": 0.208,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2329,
+     "3": 0.0711,
+     "4": 0.0179
+    },
+    "buts": {
+     "1": 0.048
+    },
+    "passes": {
+     "1": 0.1446
+    },
+    "points": {
+     "1": 0.1877,
+     "2": 0.0188,
+     "3": 0.0013
+    },
+    "points_an": {
+     "1": 0.016
+    }
+   }
+  },
+  {
+   "playerId": 8475790,
+   "name": "Erik Gudbranson",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 60,
+   "variables": {
+    "toi": 16.4489,
+    "ixg60": 0.0919,
+    "a60": 0.1824,
+    "sog60": 2.8573,
+    "pp_toi": 0.0056,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 0.874,
+    "buts": 0.048,
+    "passes": 0.154,
+    "points": 0.204,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2193,
+     "3": 0.0645,
+     "4": 0.0156
+    },
+    "buts": {
+     "1": 0.0466
+    },
+    "passes": {
+     "1": 0.1425
+    },
+    "points": {
+     "1": 0.1842,
+     "2": 0.0181,
+     "3": 0.0012
+    },
+    "points_an": {
+     "1": 0.0155
+    }
+   }
+  },
+  {
+   "playerId": 8483485,
+   "name": "Denton Mateychuk",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 101,
+   "variables": {
+    "toi": 19.4233,
+    "ixg60": 0.2415,
+    "a60": 0.6423,
+    "sog60": 3.8537,
+    "pp_toi": 0.57,
+    "pp_pts_pg": 0.0297,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.192,
+    "buts": 0.072,
+    "passes": 0.234,
+    "points": 0.309,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3313,
+     "3": 0.1264,
+     "4": 0.0401
+    },
+    "buts": {
+     "1": 0.0693
+    },
+    "passes": {
+     "1": 0.2089
+    },
+    "points": {
+     "1": 0.2658,
+     "2": 0.039,
+     "3": 0.0039
+    },
+    "points_an": {
+     "1": 0.0289
+    }
+   }
+  },
+  {
+   "playerId": 8478500,
+   "name": "Ivan Provorov",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 101,
+   "variables": {
+    "toi": 24.317,
+    "ixg60": 0.2174,
+    "a60": 0.6107,
+    "sog60": 4.6661,
+    "pp_toi": 1.0866,
+    "pp_pts_pg": 0.0693,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.752,
+    "buts": 0.116,
+    "passes": 0.393,
+    "points": 0.511,
+    "points_an": 0.058
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5078,
+     "3": 0.2602,
+     "4": 0.1132
+    },
+    "buts": {
+     "1": 0.1099
+    },
+    "passes": {
+     "1": 0.3251
+    },
+    "points": {
+     "1": 0.4,
+     "2": 0.0935,
+     "3": 0.0152
+    },
+    "points_an": {
+     "1": 0.056
+    }
+   }
+  },
+  {
+   "playerId": 8476923,
+   "name": "Damon Severson",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 99,
+   "variables": {
+    "toi": 21.3983,
+    "ixg60": 0.2766,
+    "a60": 0.963,
+    "sog60": 3.3987,
+    "pp_toi": 0.9375,
+    "pp_pts_pg": 0.0404,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 1.343,
+    "buts": 0.088,
+    "passes": 0.304,
+    "points": 0.393,
+    "points_an": 0.043
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3822,
+     "3": 0.1603,
+     "4": 0.0563
+    },
+    "buts": {
+     "1": 0.0847
+    },
+    "passes": {
+     "1": 0.262
+    },
+    "points": {
+     "1": 0.3248,
+     "2": 0.0596,
+     "3": 0.0075
+    },
+    "points_an": {
+     "1": 0.0417
+    }
+   }
+  },
+  {
+   "playerId": 8478460,
+   "name": "Zach Werenski",
+   "position": "D",
+   "team": "CBJ",
+   "opp": "NYR",
+   "lieu": "Visiteur",
+   "gameId": "2026020528",
+   "matchs_joues": 105,
+   "variables": {
+    "toi": 26.946,
+    "ixg60": 0.4781,
+    "a60": 1.6753,
+    "sog60": 7.5283,
+    "pp_toi": 2.9619,
+    "pp_pts_pg": 0.2286,
+    "opp_sa60": 28.9079,
+    "is_d": 1.0,
+    "opp_xga60": 3.2867,
+    "opp_pk_pct": 0.8086
+   },
+   "attendus": {
+    "tirs": 2.969,
+    "buts": 0.221,
+    "passes": 0.79,
+    "points": 1.009,
+    "points_an": 0.248
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7633,
+     "3": 0.5466,
+     "4": 0.3456
+    },
+    "buts": {
+     "1": 0.1987
+    },
+    "passes": {
+     "1": 0.5461
+    },
+    "points": {
+     "1": 0.6354,
+     "2": 0.2675,
+     "3": 0.0819
+    },
+    "points_an": {
+     "1": 0.2195
+    }
+   }
+  },
+  {
+   "playerId": 8476927,
+   "name": "Teddy Blueger",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 68,
+   "variables": {
+    "toi": 14.886,
+    "ixg60": 0.6222,
+    "a60": 0.652,
+    "sog60": 5.3347,
+    "pp_toi": 0.0667,
+    "pp_pts_pg": 0.0147,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.265,
+    "buts": 0.15,
+    "passes": 0.198,
+    "points": 0.347,
+    "points_an": 0.028
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3562,
+     "3": 0.1425,
+     "4": 0.0476
+    },
+    "buts": {
+     "1": 0.1393
+    },
+    "passes": {
+     "1": 0.1798
+    },
+    "points": {
+     "1": 0.2929,
+     "2": 0.0478,
+     "3": 0.0054
+    },
+    "points_an": {
+     "1": 0.028
+    }
+   }
+  },
+  {
+   "playerId": 8484158,
+   "name": "Easton Cowan",
+   "position": "R",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 99,
+   "variables": {
+    "toi": 15.2918,
+    "ixg60": 0.676,
+    "a60": 1.1494,
+    "sog60": 6.1431,
+    "pp_toi": 1.3258,
+    "pp_pts_pg": 0.0707,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.519,
+    "buts": 0.19,
+    "passes": 0.267,
+    "points": 0.457,
+    "points_an": 0.063
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4385,
+     "3": 0.2022,
+     "4": 0.0785
+    },
+    "buts": {
+     "1": 0.1734
+    },
+    "passes": {
+     "1": 0.234
+    },
+    "points": {
+     "1": 0.3666,
+     "2": 0.0773,
+     "3": 0.0113
+    },
+    "points_an": {
+     "1": 0.0613
+    }
+   }
+  },
+  {
+   "playerId": 8479520,
+   "name": "Brandon Duhaime",
+   "position": "L",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 115,
+   "variables": {
+    "toi": 11.2474,
+    "ixg60": 0.5275,
+    "a60": 0.4175,
+    "sog60": 4.2677,
+    "pp_toi": 0.0451,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 0.923,
+    "buts": 0.102,
+    "passes": 0.136,
+    "points": 0.237,
+    "points_an": 0.02
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2367,
+     "3": 0.0729,
+     "4": 0.0186
+    },
+    "buts": {
+     "1": 0.097
+    },
+    "passes": {
+     "1": 0.1272
+    },
+    "points": {
+     "1": 0.211,
+     "2": 0.024,
+     "3": 0.0019
+    },
+    "points_an": {
+     "1": 0.0196
+    }
+   }
+  },
+  {
+   "playerId": 8485467,
+   "name": "Luke Haymes",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 4,
+   "variables": {
+    "toi": 13.5542,
+    "ixg60": 0.3143,
+    "a60": 1.1067,
+    "sog60": 3.32,
+    "pp_toi": 0.3667,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.046,
+    "buts": 0.123,
+    "passes": 0.19,
+    "points": 0.312,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2802,
+     "3": 0.0959,
+     "4": 0.0272
+    },
+    "buts": {
+     "1": 0.116
+    },
+    "passes": {
+     "1": 0.173
+    },
+    "points": {
+     "1": 0.2682,
+     "2": 0.0397,
+     "3": 0.004
+    },
+    "points_an": {
+     "1": 0.0289
+    }
+   }
+  },
+  {
+   "playerId": 8478057,
+   "name": "Dakota Joshua",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 71,
+   "variables": {
+    "toi": 11.9934,
+    "ixg60": 0.6894,
+    "a60": 0.6342,
+    "sog60": 4.58,
+    "pp_toi": 0.2014,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.007,
+    "buts": 0.117,
+    "passes": 0.153,
+    "points": 0.269,
+    "points_an": 0.024
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2667,
+     "3": 0.0885,
+     "4": 0.0243
+    },
+    "buts": {
+     "1": 0.1106
+    },
+    "passes": {
+     "1": 0.1419
+    },
+    "points": {
+     "1": 0.2361,
+     "2": 0.0304,
+     "3": 0.0027
+    },
+    "points_an": {
+     "1": 0.0236
+    }
+   }
+  },
+  {
+   "playerId": 8479772,
+   "name": "Zack MacEwen",
+   "position": "R",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 26,
+   "variables": {
+    "toi": 8.6385,
+    "ixg60": 0.7448,
+    "a60": 0.8014,
+    "sog60": 7.48,
+    "pp_toi": 0.0077,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.038,
+    "buts": 0.102,
+    "passes": 0.12,
+    "points": 0.221,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2776,
+     "3": 0.0945,
+     "4": 0.0267
+    },
+    "buts": {
+     "1": 0.097
+    },
+    "passes": {
+     "1": 0.1134
+    },
+    "points": {
+     "1": 0.1982,
+     "2": 0.0211,
+     "3": 0.0015
+    },
+    "points_an": {
+     "1": 0.0187
+    }
+   }
+  },
+  {
+   "playerId": 8480893,
+   "name": "Kirill Marchenko",
+   "position": "R",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 97,
+   "variables": {
+    "toi": 18.6387,
+    "ixg60": 1.052,
+    "a60": 1.6925,
+    "sog60": 8.9272,
+    "pp_toi": 2.9387,
+    "pp_pts_pg": 0.2887,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 2.517,
+    "buts": 0.362,
+    "passes": 0.51,
+    "points": 0.875,
+    "points_an": 0.236
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6878,
+     "3": 0.4484,
+     "4": 0.2544
+    },
+    "buts": {
+     "1": 0.3038
+    },
+    "passes": {
+     "1": 0.3992
+    },
+    "points": {
+     "1": 0.5831,
+     "2": 0.2184,
+     "3": 0.0588
+    },
+    "points_an": {
+     "1": 0.2104
+    }
+   }
+  },
+  {
+   "playerId": 8479318,
+   "name": "Auston Matthews",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 93,
+   "variables": {
+    "toi": 20.7873,
+    "ixg60": 1.3699,
+    "a60": 1.4897,
+    "sog60": 10.242,
+    "pp_toi": 2.7944,
+    "pp_pts_pg": 0.2796,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 3.107,
+    "buts": 0.475,
+    "passes": 0.595,
+    "points": 1.072,
+    "points_an": 0.266
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7828,
+     "3": 0.5742,
+     "4": 0.3734
+    },
+    "buts": {
+     "1": 0.3782
+    },
+    "passes": {
+     "1": 0.4486
+    },
+    "points": {
+     "1": 0.6576,
+     "2": 0.2906,
+     "3": 0.094
+    },
+    "points_an": {
+     "1": 0.2336
+    }
+   }
+  },
+  {
+   "playerId": 8486067,
+   "name": "Gavin McKenna",
+   "position": "L",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 31,
+   "variables": {
+    "toi": 14.1989,
+    "ixg60": 0.7459,
+    "a60": 1.6357,
+    "sog60": 6.6793,
+    "pp_toi": 2.2511,
+    "pp_pts_pg": 0.2581,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.553,
+    "buts": 0.198,
+    "passes": 0.3,
+    "points": 0.5,
+    "points_an": 0.106
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4492,
+     "3": 0.2107,
+     "4": 0.0833
+    },
+    "buts": {
+     "1": 0.18
+    },
+    "passes": {
+     "1": 0.2591
+    },
+    "points": {
+     "1": 0.3933,
+     "2": 0.0901,
+     "3": 0.0144
+    },
+    "points_an": {
+     "1": 0.1004
+    }
+   }
+  },
+  {
+   "playerId": 8477939,
+   "name": "William Nylander",
+   "position": "R",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 98,
+   "variables": {
+    "toi": 19.3617,
+    "ixg60": 0.9669,
+    "a60": 1.9921,
+    "sog60": 7.3994,
+    "pp_toi": 2.6505,
+    "pp_pts_pg": 0.2755,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 2.329,
+    "buts": 0.35,
+    "passes": 0.529,
+    "points": 0.882,
+    "points_an": 0.21
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6501,
+     "3": 0.4041,
+     "4": 0.2172
+    },
+    "buts": {
+     "1": 0.2952
+    },
+    "passes": {
+     "1": 0.4109
+    },
+    "points": {
+     "1": 0.5862,
+     "2": 0.2211,
+     "3": 0.06
+    },
+    "points_an": {
+     "1": 0.1895
+    }
+   }
+  },
+  {
+   "playerId": 8477426,
+   "name": "Nick Paul",
+   "position": "L",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 84,
+   "variables": {
+    "toi": 14.6127,
+    "ixg60": 0.7953,
+    "a60": 0.7821,
+    "sog60": 5.4258,
+    "pp_toi": 0.9845,
+    "pp_pts_pg": 0.0238,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.327,
+    "buts": 0.169,
+    "passes": 0.222,
+    "points": 0.39,
+    "points_an": 0.047
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.377,
+     "3": 0.1567,
+     "4": 0.0545
+    },
+    "buts": {
+     "1": 0.1553
+    },
+    "passes": {
+     "1": 0.1994
+    },
+    "points": {
+     "1": 0.3232,
+     "2": 0.059,
+     "3": 0.0074
+    },
+    "points_an": {
+     "1": 0.0455
+    }
+   }
+  },
+  {
+   "playerId": 8478458,
+   "name": "Jack Roslovic",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 99,
+   "variables": {
+    "toi": 16.2273,
+    "ixg60": 0.9705,
+    "a60": 1.0831,
+    "sog60": 7.9925,
+    "pp_toi": 1.2066,
+    "pp_pts_pg": 0.0808,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.831,
+    "buts": 0.233,
+    "passes": 0.29,
+    "points": 0.521,
+    "points_an": 0.068
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5297,
+     "3": 0.2802,
+     "4": 0.1261
+    },
+    "buts": {
+     "1": 0.2077
+    },
+    "passes": {
+     "1": 0.2518
+    },
+    "points": {
+     "1": 0.4062,
+     "2": 0.0967,
+     "3": 0.016
+    },
+    "points_an": {
+     "1": 0.066
+    }
+   }
+  },
+  {
+   "playerId": 8476925,
+   "name": "Colton Sissons",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 92,
+   "variables": {
+    "toi": 13.1254,
+    "ixg60": 0.6156,
+    "a60": 0.4969,
+    "sog60": 4.9191,
+    "pp_toi": 0.3496,
+    "pp_pts_pg": 0.0217,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.108,
+    "buts": 0.129,
+    "passes": 0.171,
+    "points": 0.299,
+    "points_an": 0.028
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3021,
+     "3": 0.1086,
+     "4": 0.0324
+    },
+    "buts": {
+     "1": 0.1212
+    },
+    "passes": {
+     "1": 0.1573
+    },
+    "points": {
+     "1": 0.2585,
+     "2": 0.0367,
+     "3": 0.0036
+    },
+    "points_an": {
+     "1": 0.0276
+    }
+   }
+  },
+  {
+   "playerId": 8475166,
+   "name": "John Tavares",
+   "position": "C",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 105,
+   "variables": {
+    "toi": 17.8771,
+    "ixg60": 1.3369,
+    "a60": 1.5343,
+    "sog60": 7.7993,
+    "pp_toi": 2.6346,
+    "pp_pts_pg": 0.2286,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 2.143,
+    "buts": 0.33,
+    "passes": 0.43,
+    "points": 0.763,
+    "points_an": 0.18
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6086,
+     "3": 0.3584,
+     "4": 0.1815
+    },
+    "buts": {
+     "1": 0.2808
+    },
+    "passes": {
+     "1": 0.3497
+    },
+    "points": {
+     "1": 0.5336,
+     "2": 0.1779,
+     "3": 0.0422
+    },
+    "points_an": {
+     "1": 0.1646
+    }
+   }
+  },
+  {
+   "playerId": 8477425,
+   "name": "Miles Wood",
+   "position": "L",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 54,
+   "variables": {
+    "toi": 11.8565,
+    "ixg60": 0.8299,
+    "a60": 0.5623,
+    "sog60": 6.6537,
+    "pp_toi": 0.0219,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 0.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.162,
+    "buts": 0.128,
+    "passes": 0.152,
+    "points": 0.278,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3208,
+     "3": 0.1198,
+     "4": 0.0372
+    },
+    "buts": {
+     "1": 0.1203
+    },
+    "passes": {
+     "1": 0.1408
+    },
+    "points": {
+     "1": 0.2425,
+     "2": 0.0321,
+     "3": 0.0029
+    },
+    "points_an": {
+     "1": 0.0227
+    }
+   }
+  },
+  {
+   "playerId": 8483565,
+   "name": "Nick Blankenburg",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 69,
+   "variables": {
+    "toi": 16.38,
+    "ixg60": 0.3702,
+    "a60": 0.8494,
+    "sog60": 4.1408,
+    "pp_toi": 1.2715,
+    "pp_pts_pg": 0.1014,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.033,
+    "buts": 0.063,
+    "passes": 0.206,
+    "points": 0.271,
+    "points_an": 0.038
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2756,
+     "3": 0.0934,
+     "4": 0.0262
+    },
+    "buts": {
+     "1": 0.0607
+    },
+    "passes": {
+     "1": 0.186
+    },
+    "points": {
+     "1": 0.2376,
+     "2": 0.0308,
+     "3": 0.0027
+    },
+    "points_an": {
+     "1": 0.0374
+    }
+   }
+  },
+  {
+   "playerId": 8475171,
+   "name": "Oliver Ekman-Larsson",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 20.1239,
+    "ixg60": 0.196,
+    "a60": 0.9386,
+    "sog60": 3.6993,
+    "pp_toi": 1.3974,
+    "pp_pts_pg": 0.0833,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.275,
+    "buts": 0.083,
+    "passes": 0.294,
+    "points": 0.375,
+    "points_an": 0.053
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3594,
+     "3": 0.1446,
+     "4": 0.0486
+    },
+    "buts": {
+     "1": 0.0795
+    },
+    "passes": {
+     "1": 0.2546
+    },
+    "points": {
+     "1": 0.3128,
+     "2": 0.055,
+     "3": 0.0067
+    },
+    "points_an": {
+     "1": 0.0521
+    }
+   }
+  },
+  {
+   "playerId": 8476931,
+   "name": "Jake McCabe",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 113,
+   "variables": {
+    "toi": 21.8441,
+    "ixg60": 0.1349,
+    "a60": 0.632,
+    "sog60": 2.7467,
+    "pp_toi": 0.2153,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.219,
+    "buts": 0.079,
+    "passes": 0.273,
+    "points": 0.351,
+    "points_an": 0.03
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3403,
+     "3": 0.1321,
+     "4": 0.0428
+    },
+    "buts": {
+     "1": 0.0763
+    },
+    "passes": {
+     "1": 0.2385
+    },
+    "points": {
+     "1": 0.2962,
+     "2": 0.049,
+     "3": 0.0056
+    },
+    "points_an": {
+     "1": 0.0295
+    }
+   }
+  },
+  {
+   "playerId": 8484287,
+   "name": "Cole McWard",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 5,
+   "variables": {
+    "toi": 14.12,
+    "ixg60": 0.0408,
+    "a60": 0.0,
+    "sog60": 1.6997,
+    "pp_toi": 0.0,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 0.671,
+    "buts": 0.037,
+    "passes": 0.12,
+    "points": 0.158,
+    "points_an": 0.013
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1484,
+     "3": 0.0346,
+     "4": 0.0066
+    },
+    "buts": {
+     "1": 0.0359
+    },
+    "passes": {
+     "1": 0.1133
+    },
+    "points": {
+     "1": 0.146,
+     "2": 0.0112,
+     "3": 0.0006
+    },
+    "points_an": {
+     "1": 0.0131
+    }
+   }
+  },
+  {
+   "playerId": 8477541,
+   "name": "Dakota Mermis",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 25,
+   "variables": {
+    "toi": 13.4433,
+    "ixg60": 0.1078,
+    "a60": 0.3571,
+    "sog60": 2.6779,
+    "pp_toi": 0.0033,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 0.71,
+    "buts": 0.038,
+    "passes": 0.121,
+    "points": 0.161,
+    "points_an": 0.014
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1619,
+     "3": 0.0397,
+     "4": 0.008
+    },
+    "buts": {
+     "1": 0.0369
+    },
+    "passes": {
+     "1": 0.1143
+    },
+    "points": {
+     "1": 0.1485,
+     "2": 0.0116,
+     "3": 0.0006
+    },
+    "points_an": {
+     "1": 0.0135
+    }
+   }
+  },
+  {
+   "playerId": 8478178,
+   "name": "Darren Raddysh",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 106,
+   "variables": {
+    "toi": 23.0741,
+    "ixg60": 0.438,
+    "a60": 1.6927,
+    "sog60": 7.2858,
+    "pp_toi": 3.386,
+    "pp_pts_pg": 0.3302,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 2.275,
+    "buts": 0.162,
+    "passes": 0.603,
+    "points": 0.758,
+    "points_an": 0.249
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6385,
+     "3": 0.391,
+     "4": 0.2067
+    },
+    "buts": {
+     "1": 0.1497
+    },
+    "passes": {
+     "1": 0.4526
+    },
+    "points": {
+     "1": 0.5315,
+     "2": 0.1762,
+     "3": 0.0416
+    },
+    "points_an": {
+     "1": 0.2207
+    }
+   }
+  },
+  {
+   "playerId": 8476853,
+   "name": "Morgan Rielly",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 107,
+   "variables": {
+    "toi": 20.6564,
+    "ixg60": 0.2846,
+    "a60": 1.0044,
+    "sog60": 4.7506,
+    "pp_toi": 1.8805,
+    "pp_pts_pg": 0.0561,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.487,
+    "buts": 0.098,
+    "passes": 0.338,
+    "points": 0.437,
+    "points_an": 0.075
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4287,
+     "3": 0.1946,
+     "4": 0.0743
+    },
+    "buts": {
+     "1": 0.0937
+    },
+    "passes": {
+     "1": 0.2867
+    },
+    "points": {
+     "1": 0.3541,
+     "2": 0.0718,
+     "3": 0.0101
+    },
+    "points_an": {
+     "1": 0.0725
+    }
+   }
+  },
+  {
+   "playerId": 8483546,
+   "name": "Marshall Rifai",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 3,
+   "variables": {
+    "toi": 12.6556,
+    "ixg60": 0.1264,
+    "a60": 0.0,
+    "sog60": 4.741,
+    "pp_toi": 0.05,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 0.788,
+    "buts": 0.038,
+    "passes": 0.113,
+    "points": 0.155,
+    "points_an": 0.013
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1889,
+     "3": 0.0507,
+     "4": 0.0112
+    },
+    "buts": {
+     "1": 0.0375
+    },
+    "passes": {
+     "1": 0.1068
+    },
+    "points": {
+     "1": 0.1434,
+     "2": 0.0108,
+     "3": 0.0006
+    },
+    "points_an": {
+     "1": 0.0134
+    }
+   }
+  },
+  {
+   "playerId": 8479442,
+   "name": "Troy Stecher",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 97,
+   "variables": {
+    "toi": 19.1361,
+    "ixg60": 0.1533,
+    "a60": 0.5818,
+    "sog60": 3.1678,
+    "pp_toi": 0.04,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 1.056,
+    "buts": 0.063,
+    "passes": 0.21,
+    "points": 0.275,
+    "points_an": 0.022
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2839,
+     "3": 0.098,
+     "4": 0.0281
+    },
+    "buts": {
+     "1": 0.0615
+    },
+    "passes": {
+     "1": 0.1892
+    },
+    "points": {
+     "1": 0.2403,
+     "2": 0.0315,
+     "3": 0.0028
+    },
+    "points_an": {
+     "1": 0.0221
+    }
+   }
+  },
+  {
+   "playerId": 8475690,
+   "name": "Chris Tanev",
+   "position": "D",
+   "team": "TOR",
+   "opp": "ANA",
+   "lieu": "Domicile",
+   "gameId": "2026020529",
+   "matchs_joues": 27,
+   "variables": {
+    "toi": 17.6889,
+    "ixg60": 0.0466,
+    "a60": 0.3769,
+    "sog60": 1.7588,
+    "pp_toi": 0.0253,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 27.8251,
+    "is_d": 1.0,
+    "opp_xga60": 3.3506,
+    "opp_pk_pct": 0.7608
+   },
+   "attendus": {
+    "tirs": 0.855,
+    "buts": 0.051,
+    "passes": 0.175,
+    "points": 0.225,
+    "points_an": 0.018
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2125,
+     "3": 0.0613,
+     "4": 0.0146
+    },
+    "buts": {
+     "1": 0.0495
+    },
+    "passes": {
+     "1": 0.1601
+    },
+    "points": {
+     "1": 0.2015,
+     "2": 0.0218,
+     "3": 0.0016
+    },
+    "points_an": {
+     "1": 0.0182
+    }
+   }
+  },
+  {
+   "playerId": 8484153,
+   "name": "Leo Carlsson",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 99,
+   "variables": {
+    "toi": 19.2554,
+    "ixg60": 0.9177,
+    "a60": 1.9514,
+    "sog60": 7.554,
+    "pp_toi": 3.3007,
+    "pp_pts_pg": 0.3131,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 2.617,
+    "buts": 0.382,
+    "passes": 0.596,
+    "points": 0.983,
+    "points_an": 0.278
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7063,
+     "3": 0.4713,
+     "4": 0.2745
+    },
+    "buts": {
+     "1": 0.3178
+    },
+    "passes": {
+     "1": 0.449
+    },
+    "points": {
+     "1": 0.6259,
+     "2": 0.258,
+     "3": 0.0772
+    },
+    "points_an": {
+     "1": 0.2428
+    }
+   }
+  },
+  {
+   "playerId": 8481538,
+   "name": "Judd Caulfield",
+   "position": "R",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 32,
+   "variables": {
+    "toi": 14.5922,
+    "ixg60": 1.0301,
+    "a60": 1.1564,
+    "sog60": 5.1397,
+    "pp_toi": 1.2156,
+    "pp_pts_pg": 0.0938,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.422,
+    "buts": 0.188,
+    "passes": 0.248,
+    "points": 0.437,
+    "points_an": 0.052
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.408,
+     "3": 0.179,
+     "4": 0.0659
+    },
+    "buts": {
+     "1": 0.1714
+    },
+    "passes": {
+     "1": 0.2198
+    },
+    "points": {
+     "1": 0.3539,
+     "2": 0.0717,
+     "3": 0.01
+    },
+    "points_an": {
+     "1": 0.0511
+    }
+   }
+  },
+  {
+   "playerId": 8482118,
+   "name": "Sam Colangelo",
+   "position": "R",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 30,
+   "variables": {
+    "toi": 10.4544,
+    "ixg60": 0.6615,
+    "a60": 0.9565,
+    "sog60": 6.5044,
+    "pp_toi": 0.2894,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.19,
+    "buts": 0.121,
+    "passes": 0.153,
+    "points": 0.274,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3307,
+     "3": 0.126,
+     "4": 0.04
+    },
+    "buts": {
+     "1": 0.1141
+    },
+    "passes": {
+     "1": 0.1422
+    },
+    "points": {
+     "1": 0.2393,
+     "2": 0.0312,
+     "3": 0.0028
+    },
+    "points_an": {
+     "1": 0.023
+    }
+   }
+  },
+  {
+   "playerId": 8483445,
+   "name": "Cutter Gauthier",
+   "position": "L",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 109,
+   "variables": {
+    "toi": 17.7119,
+    "ixg60": 1.3686,
+    "a60": 1.2431,
+    "sog60": 13.0219,
+    "pp_toi": 2.8823,
+    "pp_pts_pg": 0.3119,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 3.454,
+    "buts": 0.431,
+    "passes": 0.489,
+    "points": 0.918,
+    "points_an": 0.222
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.8247,
+     "3": 0.6373,
+     "4": 0.4411
+    },
+    "buts": {
+     "1": 0.3505
+    },
+    "passes": {
+     "1": 0.3869
+    },
+    "points": {
+     "1": 0.6006,
+     "2": 0.234,
+     "3": 0.0658
+    },
+    "points_an": {
+     "1": 0.1993
+    }
+   }
+  },
+  {
+   "playerId": 8475798,
+   "name": "Mikael Granlund",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 91,
+   "variables": {
+    "toi": 19.746,
+    "ixg60": 0.9123,
+    "a60": 1.6696,
+    "sog60": 6.0104,
+    "pp_toi": 3.1038,
+    "pp_pts_pg": 0.2308,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 2.35,
+    "buts": 0.361,
+    "passes": 0.561,
+    "points": 0.926,
+    "points_an": 0.236
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6545,
+     "3": 0.4091,
+     "4": 0.2213
+    },
+    "buts": {
+     "1": 0.3032
+    },
+    "passes": {
+     "1": 0.4294
+    },
+    "points": {
+     "1": 0.6038,
+     "2": 0.237,
+     "3": 0.0672
+    },
+    "points_an": {
+     "1": 0.2098
+    }
+   }
+  },
+  {
+   "playerId": 8478421,
+   "name": "A.J. Greer",
+   "position": "L",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 95,
+   "variables": {
+    "toi": 12.4079,
+    "ixg60": 0.9582,
+    "a60": 0.8653,
+    "sog60": 6.6681,
+    "pp_toi": 0.1256,
+    "pp_pts_pg": 0.0105,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.324,
+    "buts": 0.148,
+    "passes": 0.174,
+    "points": 0.321,
+    "points_an": 0.025
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3759,
+     "3": 0.1559,
+     "4": 0.0541
+    },
+    "buts": {
+     "1": 0.1374
+    },
+    "passes": {
+     "1": 0.1601
+    },
+    "points": {
+     "1": 0.2742,
+     "2": 0.0416,
+     "3": 0.0043
+    },
+    "points_an": {
+     "1": 0.0246
+    }
+   }
+  },
+  {
+   "playerId": 8473986,
+   "name": "Alex Killorn",
+   "position": "L",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 116,
+   "variables": {
+    "toi": 16.6874,
+    "ixg60": 0.6901,
+    "a60": 0.8369,
+    "sog60": 6.0132,
+    "pp_toi": 1.2836,
+    "pp_pts_pg": 0.0517,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.74,
+    "buts": 0.217,
+    "passes": 0.297,
+    "points": 0.513,
+    "points_an": 0.062
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5045,
+     "3": 0.2573,
+     "4": 0.1113
+    },
+    "buts": {
+     "1": 0.1952
+    },
+    "passes": {
+     "1": 0.2566
+    },
+    "points": {
+     "1": 0.4012,
+     "2": 0.0941,
+     "3": 0.0154
+    },
+    "points_an": {
+     "1": 0.06
+    }
+   }
+  },
+  {
+   "playerId": 8482408,
+   "name": "Jeff Malott",
+   "position": "L",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 91,
+   "variables": {
+    "toi": 9.5493,
+    "ixg60": 1.0291,
+    "a60": 0.6905,
+    "sog60": 7.3879,
+    "pp_toi": 0.0104,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.163,
+    "buts": 0.12,
+    "passes": 0.132,
+    "points": 0.249,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.321,
+     "3": 0.1199,
+     "4": 0.0373
+    },
+    "buts": {
+     "1": 0.1128
+    },
+    "passes": {
+     "1": 0.1234
+    },
+    "points": {
+     "1": 0.2204,
+     "2": 0.0263,
+     "3": 0.0021
+    },
+    "points_an": {
+     "1": 0.0188
+    }
+   }
+  },
+  {
+   "playerId": 8481754,
+   "name": "Nikita Nesterenko",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 61,
+   "variables": {
+    "toi": 11.5172,
+    "ixg60": 0.7416,
+    "a60": 0.9394,
+    "sog60": 5.4658,
+    "pp_toi": 0.1877,
+    "pp_pts_pg": 0.0164,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.152,
+    "buts": 0.126,
+    "passes": 0.162,
+    "points": 0.287,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3173,
+     "3": 0.1176,
+     "4": 0.0363
+    },
+    "buts": {
+     "1": 0.1183
+    },
+    "passes": {
+     "1": 0.1493
+    },
+    "points": {
+     "1": 0.2495,
+     "2": 0.0341,
+     "3": 0.0032
+    },
+    "points_an": {
+     "1": 0.0229
+    }
+   }
+  },
+  {
+   "playerId": 8480068,
+   "name": "Ryan Poehling",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 87,
+   "variables": {
+    "toi": 15.0082,
+    "ixg60": 0.6406,
+    "a60": 1.2407,
+    "sog60": 5.1006,
+    "pp_toi": 0.3048,
+    "pp_pts_pg": 0.0115,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.418,
+    "buts": 0.168,
+    "passes": 0.232,
+    "points": 0.4,
+    "points_an": 0.033
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4068,
+     "3": 0.178,
+     "4": 0.0654
+    },
+    "buts": {
+     "1": 0.1546
+    },
+    "passes": {
+     "1": 0.2074
+    },
+    "points": {
+     "1": 0.3295,
+     "2": 0.0615,
+     "3": 0.0079
+    },
+    "points_an": {
+     "1": 0.0323
+    }
+   }
+  },
+  {
+   "playerId": 8484762,
+   "name": "Beckett Sennecke",
+   "position": "R",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 18.1607,
+    "ixg60": 1.2211,
+    "a60": 1.6519,
+    "sog60": 7.9941,
+    "pp_toi": 2.5798,
+    "pp_pts_pg": 0.2321,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 2.409,
+    "buts": 0.348,
+    "passes": 0.467,
+    "points": 0.819,
+    "points_an": 0.171
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6667,
+     "3": 0.4232,
+     "4": 0.233
+    },
+    "buts": {
+     "1": 0.2941
+    },
+    "passes": {
+     "1": 0.3729
+    },
+    "points": {
+     "1": 0.5589,
+     "2": 0.1979,
+     "3": 0.0501
+    },
+    "points_an": {
+     "1": 0.1572
+    }
+   }
+  },
+  {
+   "playerId": 8478873,
+   "name": "Troy Terry",
+   "position": "R",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 75,
+   "variables": {
+    "toi": 17.5573,
+    "ixg60": 1.0231,
+    "a60": 1.8682,
+    "sog60": 8.2017,
+    "pp_toi": 2.5862,
+    "pp_pts_pg": 0.1333,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 2.452,
+    "buts": 0.335,
+    "passes": 0.46,
+    "points": 0.797,
+    "points_an": 0.166
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6751,
+     "3": 0.4331,
+     "4": 0.2413
+    },
+    "buts": {
+     "1": 0.2845
+    },
+    "passes": {
+     "1": 0.3685
+    },
+    "points": {
+     "1": 0.5495,
+     "2": 0.1903,
+     "3": 0.047
+    },
+    "points_an": {
+     "1": 0.153
+    }
+   }
+  },
+  {
+   "playerId": 8478366,
+   "name": "Frank Vatrano",
+   "position": "R",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 67,
+   "variables": {
+    "toi": 11.6682,
+    "ixg60": 0.8916,
+    "a60": 0.6907,
+    "sog60": 7.4447,
+    "pp_toi": 0.6388,
+    "pp_pts_pg": 0.0149,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.38,
+    "buts": 0.148,
+    "passes": 0.174,
+    "points": 0.321,
+    "points_an": 0.031
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3944,
+     "3": 0.169,
+     "4": 0.0607
+    },
+    "buts": {
+     "1": 0.1379
+    },
+    "passes": {
+     "1": 0.16
+    },
+    "points": {
+     "1": 0.2744,
+     "2": 0.0417,
+     "3": 0.0043
+    },
+    "points_an": {
+     "1": 0.0306
+    }
+   }
+  },
+  {
+   "playerId": 8484238,
+   "name": "Anton Wahlberg",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 2,
+   "variables": {
+    "toi": 13.9583,
+    "ixg60": 0.6598,
+    "a60": 0.0,
+    "sog60": 4.2985,
+    "pp_toi": 0.0,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.145,
+    "buts": 0.132,
+    "passes": 0.167,
+    "points": 0.298,
+    "points_an": 0.021
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3151,
+     "3": 0.1163,
+     "4": 0.0357
+    },
+    "buts": {
+     "1": 0.1237
+    },
+    "passes": {
+     "1": 0.1541
+    },
+    "points": {
+     "1": 0.2573,
+     "2": 0.0364,
+     "3": 0.0035
+    },
+    "points_an": {
+     "1": 0.0212
+    }
+   }
+  },
+  {
+   "playerId": 8485512,
+   "name": "Tim Washe",
+   "position": "C",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 70,
+   "variables": {
+    "toi": 13.2433,
+    "ixg60": 0.5833,
+    "a60": 0.5178,
+    "sog60": 3.8834,
+    "pp_toi": 0.0367,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 0.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.096,
+    "buts": 0.125,
+    "passes": 0.169,
+    "points": 0.293,
+    "points_an": 0.022
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2977,
+     "3": 0.106,
+     "4": 0.0313
+    },
+    "buts": {
+     "1": 0.1178
+    },
+    "passes": {
+     "1": 0.1555
+    },
+    "points": {
+     "1": 0.2542,
+     "2": 0.0355,
+     "3": 0.0034
+    },
+    "points_an": {
+     "1": 0.0215
+    }
+   }
+  },
+  {
+   "playerId": 8481563,
+   "name": "Drew Helleson",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 86,
+   "variables": {
+    "toi": 17.3473,
+    "ixg60": 0.125,
+    "a60": 0.7641,
+    "sog60": 2.6544,
+    "pp_toi": 0.0781,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 0.997,
+    "buts": 0.056,
+    "passes": 0.19,
+    "points": 0.248,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2629,
+     "3": 0.0865,
+     "4": 0.0235
+    },
+    "buts": {
+     "1": 0.0548
+    },
+    "passes": {
+     "1": 0.1732
+    },
+    "points": {
+     "1": 0.2193,
+     "2": 0.026,
+     "3": 0.0021
+    },
+    "points_an": {
+     "1": 0.0187
+    }
+   }
+  },
+  {
+   "playerId": 8482731,
+   "name": "Tyson Hinds",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 23,
+   "variables": {
+    "toi": 15.3587,
+    "ixg60": 0.1748,
+    "a60": 0.3397,
+    "sog60": 5.2654,
+    "pp_toi": 0.008,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.063,
+    "buts": 0.053,
+    "passes": 0.157,
+    "points": 0.214,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2862,
+     "3": 0.0993,
+     "4": 0.0286
+    },
+    "buts": {
+     "1": 0.0513
+    },
+    "passes": {
+     "1": 0.1452
+    },
+    "points": {
+     "1": 0.193,
+     "2": 0.0199,
+     "3": 0.0014
+    },
+    "points_an": {
+     "1": 0.0161
+    }
+   }
+  },
+  {
+   "playerId": 8481605,
+   "name": "Jackson LaCombe",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 116,
+   "variables": {
+    "toi": 24.6483,
+    "ixg60": 0.363,
+    "a60": 1.6788,
+    "sog60": 3.9032,
+    "pp_toi": 3.1718,
+    "pp_pts_pg": 0.2586,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 2.058,
+    "buts": 0.16,
+    "passes": 0.649,
+    "points": 0.789,
+    "points_an": 0.208
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5885,
+     "3": 0.3374,
+     "4": 0.1659
+    },
+    "buts": {
+     "1": 0.1483
+    },
+    "passes": {
+     "1": 0.4773
+    },
+    "points": {
+     "1": 0.5457,
+     "2": 0.1873,
+     "3": 0.0459
+    },
+    "points_an": {
+     "1": 0.1876
+    }
+   }
+  },
+  {
+   "playerId": 8483482,
+   "name": "Tristan Luneau",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 35,
+   "variables": {
+    "toi": 20.1414,
+    "ixg60": 0.3146,
+    "a60": 1.4469,
+    "sog60": 4.3407,
+    "pp_toi": 0.6871,
+    "pp_pts_pg": 0.1143,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.42,
+    "buts": 0.087,
+    "passes": 0.301,
+    "points": 0.389,
+    "points_an": 0.038
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4072,
+     "3": 0.1783,
+     "4": 0.0655
+    },
+    "buts": {
+     "1": 0.0835
+    },
+    "passes": {
+     "1": 0.2603
+    },
+    "points": {
+     "1": 0.3226,
+     "2": 0.0587,
+     "3": 0.0074
+    },
+    "points_an": {
+     "1": 0.0374
+    }
+   }
+  },
+  {
+   "playerId": 8483490,
+   "name": "Pavel Mintyukov",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 103,
+   "variables": {
+    "toi": 18.4269,
+    "ixg60": 0.2875,
+    "a60": 0.6955,
+    "sog60": 3.6039,
+    "pp_toi": 0.5778,
+    "pp_pts_pg": 0.0194,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.171,
+    "buts": 0.069,
+    "passes": 0.225,
+    "points": 0.298,
+    "points_an": 0.028
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3241,
+     "3": 0.1218,
+     "4": 0.0381
+    },
+    "buts": {
+     "1": 0.0671
+    },
+    "passes": {
+     "1": 0.2015
+    },
+    "points": {
+     "1": 0.2576,
+     "2": 0.0365,
+     "3": 0.0035
+    },
+    "points_an": {
+     "1": 0.0272
+    }
+   }
+  },
+  {
+   "playerId": 8482178,
+   "name": "Ian Moore",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 81,
+   "variables": {
+    "toi": 14.4957,
+    "ixg60": 0.3075,
+    "a60": 0.6132,
+    "sog60": 4.7524,
+    "pp_toi": 0.0393,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 0.981,
+    "buts": 0.05,
+    "passes": 0.149,
+    "points": 0.205,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2572,
+     "3": 0.0834,
+     "4": 0.0224
+    },
+    "buts": {
+     "1": 0.0489
+    },
+    "passes": {
+     "1": 0.1388
+    },
+    "points": {
+     "1": 0.185,
+     "2": 0.0183,
+     "3": 0.0012
+    },
+    "points_an": {
+     "1": 0.0157
+    }
+   }
+  },
+  {
+   "playerId": 8484859,
+   "name": "Stian Solberg",
+   "position": "D",
+   "team": "ANA",
+   "opp": "TOR",
+   "lieu": "Visiteur",
+   "gameId": "2026020529",
+   "matchs_joues": 12,
+   "variables": {
+    "toi": 19.9639,
+    "ixg60": 0.302,
+    "a60": 2.0036,
+    "sog60": 6.2613,
+    "pp_toi": 0.5736,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 31.6637,
+    "is_d": 1.0,
+    "opp_xga60": 3.4245,
+    "opp_pk_pct": 0.8079
+   },
+   "attendus": {
+    "tirs": 1.721,
+    "buts": 0.099,
+    "passes": 0.327,
+    "points": 0.43,
+    "points_an": 0.04
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.499,
+     "3": 0.2525,
+     "4": 0.1083
+    },
+    "buts": {
+     "1": 0.0943
+    },
+    "passes": {
+     "1": 0.2792
+    },
+    "points": {
+     "1": 0.3498,
+     "2": 0.0699,
+     "3": 0.0097
+    },
+    "points_an": {
+     "1": 0.0391
+    }
+   }
+  },
+  {
+   "playerId": 8481013,
+   "name": "Jonatan Berggren",
+   "position": "R",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 81,
+   "variables": {
+    "toi": 13.8763,
+    "ixg60": 0.6362,
+    "a60": 1.1744,
+    "sog60": 5.3382,
+    "pp_toi": 0.9615,
+    "pp_pts_pg": 0.0741,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.238,
+    "buts": 0.145,
+    "passes": 0.204,
+    "points": 0.349,
+    "points_an": 0.04
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.347,
+     "3": 0.1365,
+     "4": 0.0448
+    },
+    "buts": {
+     "1": 0.135
+    },
+    "passes": {
+     "1": 0.1845
+    },
+    "points": {
+     "1": 0.2945,
+     "2": 0.0484,
+     "3": 0.0055
+    },
+    "points_an": {
+     "1": 0.0393
+    }
+   }
+  },
+  {
+   "playerId": 8477402,
+   "name": "Pavel Buchnevich",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 110,
+   "variables": {
+    "toi": 17.7647,
+    "ixg60": 0.795,
+    "a60": 1.1668,
+    "sog60": 5.6189,
+    "pp_toi": 2.1565,
+    "pp_pts_pg": 0.1636,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.686,
+    "buts": 0.232,
+    "passes": 0.34,
+    "points": 0.573,
+    "points_an": 0.104
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.489,
+     "3": 0.2437,
+     "4": 0.1029
+    },
+    "buts": {
+     "1": 0.2073
+    },
+    "passes": {
+     "1": 0.2879
+    },
+    "points": {
+     "1": 0.4359,
+     "2": 0.1129,
+     "3": 0.0205
+    },
+    "points_an": {
+     "1": 0.0991
+    }
+   }
+  },
+  {
+   "playerId": 8479346,
+   "name": "Dillon Dube",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 3,
+   "variables": {
+    "toi": 11.5278,
+    "ixg60": 0.4476,
+    "a60": 0.0,
+    "sog60": 1.7349,
+    "pp_toi": 0.0278,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 0.723,
+    "buts": 0.082,
+    "passes": 0.115,
+    "points": 0.196,
+    "points_an": 0.015
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1664,
+     "3": 0.0415,
+     "4": 0.0085
+    },
+    "buts": {
+     "1": 0.0789
+    },
+    "passes": {
+     "1": 0.1086
+    },
+    "points": {
+     "1": 0.1782,
+     "2": 0.0169,
+     "3": 0.0011
+    },
+    "points_an": {
+     "1": 0.0152
+    }
+   }
+  },
+  {
+   "playerId": 8482077,
+   "name": "Dylan Holloway",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 92,
+   "variables": {
+    "toi": 17.9426,
+    "ixg60": 1.1083,
+    "a60": 1.563,
+    "sog60": 8.7235,
+    "pp_toi": 2.1221,
+    "pp_pts_pg": 0.1304,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 2.236,
+    "buts": 0.299,
+    "passes": 0.382,
+    "points": 0.681,
+    "points_an": 0.122
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6299,
+     "3": 0.3814,
+     "4": 0.1992
+    },
+    "buts": {
+     "1": 0.2585
+    },
+    "passes": {
+     "1": 0.3176
+    },
+    "points": {
+     "1": 0.4941,
+     "2": 0.1494,
+     "3": 0.0319
+    },
+    "points_an": {
+     "1": 0.1153
+    }
+   }
+  },
+  {
+   "playerId": 8477527,
+   "name": "Ross Johnston",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 82,
+   "variables": {
+    "toi": 9.5549,
+    "ixg60": 0.4311,
+    "a60": 0.919,
+    "sog60": 3.4461,
+    "pp_toi": 0.0295,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 0.777,
+    "buts": 0.081,
+    "passes": 0.114,
+    "points": 0.194,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.185,
+     "3": 0.0491,
+     "4": 0.0107
+    },
+    "buts": {
+     "1": 0.0775
+    },
+    "passes": {
+     "1": 0.1079
+    },
+    "points": {
+     "1": 0.1767,
+     "2": 0.0166,
+     "3": 0.0011
+    },
+    "points_an": {
+     "1": 0.0156
+    }
+   }
+  },
+  {
+   "playerId": 8483463,
+   "name": "Aleksanteri Kaskimaki",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 27,
+   "variables": {
+    "toi": 13.1494,
+    "ixg60": 0.6973,
+    "a60": 0.845,
+    "sog60": 5.2389,
+    "pp_toi": 0.0926,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.109,
+    "buts": 0.124,
+    "passes": 0.161,
+    "points": 0.284,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3024,
+     "3": 0.1087,
+     "4": 0.0325
+    },
+    "buts": {
+     "1": 0.117
+    },
+    "passes": {
+     "1": 0.1485
+    },
+    "points": {
+     "1": 0.2473,
+     "2": 0.0335,
+     "3": 0.0031
+    },
+    "points_an": {
+     "1": 0.0224
+    }
+   }
+  },
+  {
+   "playerId": 8481580,
+   "name": "Connor McMichael",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 106,
+   "variables": {
+    "toi": 16.409,
+    "ixg60": 0.8871,
+    "a60": 1.3798,
+    "sog60": 6.3127,
+    "pp_toi": 1.5822,
+    "pp_pts_pg": 0.066,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.633,
+    "buts": 0.213,
+    "passes": 0.289,
+    "points": 0.502,
+    "points_an": 0.072
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4734,
+     "3": 0.2305,
+     "4": 0.0949
+    },
+    "buts": {
+     "1": 0.1919
+    },
+    "passes": {
+     "1": 0.2508
+    },
+    "points": {
+     "1": 0.3947,
+     "2": 0.0908,
+     "3": 0.0145
+    },
+    "points_an": {
+     "1": 0.0698
+    }
+   }
+  },
+  {
+   "playerId": 8482745,
+   "name": "Mason McTavish",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 15.4829,
+    "ixg60": 1.269,
+    "a60": 1.1123,
+    "sog60": 7.894,
+    "pp_toi": 2.0977,
+    "pp_pts_pg": 0.1204,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.75,
+    "buts": 0.234,
+    "passes": 0.281,
+    "points": 0.514,
+    "points_an": 0.093
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5074,
+     "3": 0.2599,
+     "4": 0.113
+    },
+    "buts": {
+     "1": 0.2085
+    },
+    "passes": {
+     "1": 0.2448
+    },
+    "points": {
+     "1": 0.4018,
+     "2": 0.0945,
+     "3": 0.0155
+    },
+    "points_an": {
+     "1": 0.0884
+    }
+   }
+  },
+  {
+   "playerId": 8482089,
+   "name": "Jake Neighbours",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 15.5466,
+    "ixg60": 0.7972,
+    "a60": 1.4,
+    "sog60": 5.2972,
+    "pp_toi": 2.168,
+    "pp_pts_pg": 0.1569,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.458,
+    "buts": 0.194,
+    "passes": 0.287,
+    "points": 0.482,
+    "points_an": 0.09
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4194,
+     "3": 0.1874,
+     "4": 0.0704
+    },
+    "buts": {
+     "1": 0.1766
+    },
+    "passes": {
+     "1": 0.2495
+    },
+    "points": {
+     "1": 0.3827,
+     "2": 0.0849,
+     "3": 0.0131
+    },
+    "points_an": {
+     "1": 0.0863
+    }
+   }
+  },
+  {
+   "playerId": 8483516,
+   "name": "Jimmy Snuggerud",
+   "position": "R",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 100,
+   "variables": {
+    "toi": 17.0672,
+    "ixg60": 1.0484,
+    "a60": 1.4062,
+    "sog60": 8.3669,
+    "pp_toi": 2.3658,
+    "pp_pts_pg": 0.17,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 2.06,
+    "buts": 0.272,
+    "passes": 0.357,
+    "points": 0.63,
+    "points_an": 0.127
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5889,
+     "3": 0.3379,
+     "4": 0.1662
+    },
+    "buts": {
+     "1": 0.2382
+    },
+    "passes": {
+     "1": 0.3
+    },
+    "points": {
+     "1": 0.4671,
+     "2": 0.1317,
+     "3": 0.0261
+    },
+    "points_an": {
+     "1": 0.1189
+    }
+   }
+  },
+  {
+   "playerId": 8484230,
+   "name": "Otto Stenberg",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 43,
+   "variables": {
+    "toi": 13.1853,
+    "ixg60": 0.6861,
+    "a60": 1.0583,
+    "sog60": 4.4447,
+    "pp_toi": 0.188,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.06,
+    "buts": 0.123,
+    "passes": 0.166,
+    "points": 0.288,
+    "points_an": 0.024
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2854,
+     "3": 0.0988,
+     "4": 0.0284
+    },
+    "buts": {
+     "1": 0.1158
+    },
+    "passes": {
+     "1": 0.1527
+    },
+    "points": {
+     "1": 0.2503,
+     "2": 0.0343,
+     "3": 0.0032
+    },
+    "points_an": {
+     "1": 0.0236
+    }
+   }
+  },
+  {
+   "playerId": 8480459,
+   "name": "Pius Suter",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 97,
+   "variables": {
+    "toi": 15.2694,
+    "ixg60": 0.807,
+    "a60": 0.8912,
+    "sog60": 5.5903,
+    "pp_toi": 0.7979,
+    "pp_pts_pg": 0.0515,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.34,
+    "buts": 0.165,
+    "passes": 0.216,
+    "points": 0.38,
+    "points_an": 0.04
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3812,
+     "3": 0.1596,
+     "4": 0.056
+    },
+    "buts": {
+     "1": 0.1517
+    },
+    "passes": {
+     "1": 0.1943
+    },
+    "points": {
+     "1": 0.316,
+     "2": 0.0562,
+     "3": 0.0069
+    },
+    "points_an": {
+     "1": 0.0391
+    }
+   }
+  },
+  {
+   "playerId": 8480023,
+   "name": "Robert Thomas",
+   "position": "C",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 96,
+   "variables": {
+    "toi": 19.2875,
+    "ixg60": 0.6969,
+    "a60": 2.2035,
+    "sog60": 4.6662,
+    "pp_toi": 2.5472,
+    "pp_pts_pg": 0.2188,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.839,
+    "buts": 0.275,
+    "passes": 0.469,
+    "points": 0.744,
+    "points_an": 0.16
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5319,
+     "3": 0.2821,
+     "4": 0.1274
+    },
+    "buts": {
+     "1": 0.2401
+    },
+    "passes": {
+     "1": 0.3741
+    },
+    "points": {
+     "1": 0.5246,
+     "2": 0.1711,
+     "3": 0.0397
+    },
+    "points_an": {
+     "1": 0.1475
+    }
+   }
+  },
+  {
+   "playerId": 8480281,
+   "name": "Alexey Toropchenko",
+   "position": "R",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 88,
+   "variables": {
+    "toi": 12.1292,
+    "ixg60": 0.4855,
+    "a60": 0.5621,
+    "sog60": 5.003,
+    "pp_toi": 0.0267,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.009,
+    "buts": 0.106,
+    "passes": 0.14,
+    "points": 0.245,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2671,
+     "3": 0.0887,
+     "4": 0.0244
+    },
+    "buts": {
+     "1": 0.1003
+    },
+    "passes": {
+     "1": 0.131
+    },
+    "points": {
+     "1": 0.2172,
+     "2": 0.0255,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0191
+    }
+   }
+  },
+  {
+   "playerId": 8477573,
+   "name": "Nathan Walker",
+   "position": "L",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 48,
+   "variables": {
+    "toi": 11.909,
+    "ixg60": 0.5721,
+    "a60": 0.7347,
+    "sog60": 4.0935,
+    "pp_toi": 0.0424,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 0.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 0.932,
+    "buts": 0.103,
+    "passes": 0.138,
+    "points": 0.24,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2398,
+     "3": 0.0745,
+     "4": 0.0191
+    },
+    "buts": {
+     "1": 0.0974
+    },
+    "passes": {
+     "1": 0.1291
+    },
+    "points": {
+     "1": 0.2134,
+     "2": 0.0246,
+     "3": 0.0019
+    },
+    "points_an": {
+     "1": 0.0188
+    }
+   }
+  },
+  {
+   "playerId": 8482111,
+   "name": "Justin Barron",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 82,
+   "variables": {
+    "toi": 15.2341,
+    "ixg60": 0.2939,
+    "a60": 0.9606,
+    "sog60": 3.7464,
+    "pp_toi": 0.3193,
+    "pp_pts_pg": 0.0122,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 0.874,
+    "buts": 0.048,
+    "passes": 0.151,
+    "points": 0.202,
+    "points_an": 0.018
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2195,
+     "3": 0.0646,
+     "4": 0.0157
+    },
+    "buts": {
+     "1": 0.0465
+    },
+    "passes": {
+     "1": 0.1405
+    },
+    "points": {
+     "1": 0.183,
+     "2": 0.0179,
+     "3": 0.0012
+    },
+    "points_an": {
+     "1": 0.0181
+    }
+   }
+  },
+  {
+   "playerId": 8481598,
+   "name": "Philip Broberg",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 114,
+   "variables": {
+    "toi": 23.881,
+    "ixg60": 0.2805,
+    "a60": 0.9477,
+    "sog60": 3.5263,
+    "pp_toi": 1.5189,
+    "pp_pts_pg": 0.114,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.526,
+    "buts": 0.107,
+    "passes": 0.382,
+    "points": 0.486,
+    "points_an": 0.067
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.441,
+     "3": 0.2041,
+     "4": 0.0796
+    },
+    "buts": {
+     "1": 0.1012
+    },
+    "passes": {
+     "1": 0.3176
+    },
+    "points": {
+     "1": 0.3848,
+     "2": 0.0859,
+     "3": 0.0133
+    },
+    "points_an": {
+     "1": 0.0647
+    }
+   }
+  },
+  {
+   "playerId": 8478443,
+   "name": "Brandon Carlo",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 85,
+   "variables": {
+    "toi": 18.7886,
+    "ixg60": 0.2102,
+    "a60": 0.4508,
+    "sog60": 3.4564,
+    "pp_toi": 0.0216,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.015,
+    "buts": 0.058,
+    "passes": 0.184,
+    "points": 0.246,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2694,
+     "3": 0.09,
+     "4": 0.0249
+    },
+    "buts": {
+     "1": 0.0565
+    },
+    "passes": {
+     "1": 0.1683
+    },
+    "points": {
+     "1": 0.2177,
+     "2": 0.0256,
+     "3": 0.0021
+    },
+    "points_an": {
+     "1": 0.0187
+    }
+   }
+  },
+  {
+   "playerId": 8475764,
+   "name": "Cam Fowler",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 115,
+   "variables": {
+    "toi": 20.898,
+    "ixg60": 0.1428,
+    "a60": 0.8738,
+    "sog60": 3.0708,
+    "pp_toi": 1.4101,
+    "pp_pts_pg": 0.087,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.226,
+    "buts": 0.079,
+    "passes": 0.285,
+    "points": 0.36,
+    "points_an": 0.049
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3429,
+     "3": 0.1337,
+     "4": 0.0435
+    },
+    "buts": {
+     "1": 0.0756
+    },
+    "passes": {
+     "1": 0.2478
+    },
+    "points": {
+     "1": 0.3025,
+     "2": 0.0512,
+     "3": 0.006
+    },
+    "points_an": {
+     "1": 0.0475
+    }
+   }
+  },
+  {
+   "playerId": 8482733,
+   "name": "Logan Mailloux",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 83,
+   "variables": {
+    "toi": 17.0588,
+    "ixg60": 0.2273,
+    "a60": 0.7204,
+    "sog60": 4.4495,
+    "pp_toi": 0.7143,
+    "pp_pts_pg": 0.0241,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.045,
+    "buts": 0.058,
+    "passes": 0.185,
+    "points": 0.246,
+    "points_an": 0.026
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2798,
+     "3": 0.0957,
+     "4": 0.0271
+    },
+    "buts": {
+     "1": 0.0562
+    },
+    "passes": {
+     "1": 0.1686
+    },
+    "points": {
+     "1": 0.2179,
+     "2": 0.0257,
+     "3": 0.0021
+    },
+    "points_an": {
+     "1": 0.0254
+    }
+   }
+  },
+  {
+   "playerId": 8476892,
+   "name": "Colton Parayko",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 108,
+   "variables": {
+    "toi": 21.7728,
+    "ixg60": 0.2005,
+    "a60": 0.5358,
+    "sog60": 3.8529,
+    "pp_toi": 0.1512,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 1.272,
+    "buts": 0.077,
+    "passes": 0.249,
+    "points": 0.329,
+    "points_an": 0.026
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3584,
+     "3": 0.144,
+     "4": 0.0483
+    },
+    "buts": {
+     "1": 0.0743
+    },
+    "passes": {
+     "1": 0.2206
+    },
+    "points": {
+     "1": 0.2806,
+     "2": 0.0437,
+     "3": 0.0047
+    },
+    "points_an": {
+     "1": 0.0257
+    }
+   }
+  },
+  {
+   "playerId": 8481006,
+   "name": "Tyler Tucker",
+   "position": "D",
+   "team": "STL",
+   "opp": "TBL",
+   "lieu": "Domicile",
+   "gameId": "2026020530",
+   "matchs_joues": 69,
+   "variables": {
+    "toi": 14.3604,
+    "ixg60": 0.2087,
+    "a60": 0.8477,
+    "sog60": 4.1176,
+    "pp_toi": 0.0331,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 26.4159,
+    "is_d": 1.0,
+    "opp_xga60": 2.9478,
+    "opp_pk_pct": 0.8136
+   },
+   "attendus": {
+    "tirs": 0.839,
+    "buts": 0.043,
+    "passes": 0.134,
+    "points": 0.18,
+    "points_an": 0.015
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2069,
+     "3": 0.0587,
+     "4": 0.0137
+    },
+    "buts": {
+     "1": 0.0419
+    },
+    "passes": {
+     "1": 0.1255
+    },
+    "points": {
+     "1": 0.1646,
+     "2": 0.0144,
+     "3": 0.0008
+    },
+    "points_an": {
+     "1": 0.0145
+    }
+   }
+  },
+  {
+   "playerId": 8478519,
+   "name": "Anthony Cirelli",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 95,
+   "variables": {
+    "toi": 17.3154,
+    "ixg60": 1.0386,
+    "a60": 1.386,
+    "sog60": 5.836,
+    "pp_toi": 1.2788,
+    "pp_pts_pg": 0.0737,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.701,
+    "buts": 0.234,
+    "passes": 0.312,
+    "points": 0.547,
+    "points_an": 0.07
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4933,
+     "3": 0.2475,
+     "4": 0.1052
+    },
+    "buts": {
+     "1": 0.209
+    },
+    "passes": {
+     "1": 0.2678
+    },
+    "points": {
+     "1": 0.4212,
+     "2": 0.1047,
+     "3": 0.0182
+    },
+    "points_an": {
+     "1": 0.0676
+    }
+   }
+  },
+  {
+   "playerId": 8483447,
+   "name": "Conor Geekie",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 34,
+   "variables": {
+    "toi": 10.8064,
+    "ixg60": 0.808,
+    "a60": 0.4899,
+    "sog60": 6.0422,
+    "pp_toi": 0.724,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.097,
+    "buts": 0.119,
+    "passes": 0.145,
+    "points": 0.262,
+    "points_an": 0.028
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2981,
+     "3": 0.1062,
+     "4": 0.0314
+    },
+    "buts": {
+     "1": 0.112
+    },
+    "passes": {
+     "1": 0.1347
+    },
+    "points": {
+     "1": 0.2307,
+     "2": 0.0289,
+     "3": 0.0025
+    },
+    "points_an": {
+     "1": 0.0276
+    }
+   }
+  },
+  {
+   "playerId": 8476878,
+   "name": "Zemgus Girgensons",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 100,
+   "variables": {
+    "toi": 14.8082,
+    "ixg60": 0.6722,
+    "a60": 0.6078,
+    "sog60": 5.2268,
+    "pp_toi": 0.0448,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.266,
+    "buts": 0.146,
+    "passes": 0.189,
+    "points": 0.333,
+    "points_an": 0.026
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3565,
+     "3": 0.1427,
+     "4": 0.0477
+    },
+    "buts": {
+     "1": 0.1356
+    },
+    "passes": {
+     "1": 0.1719
+    },
+    "points": {
+     "1": 0.2831,
+     "2": 0.0445,
+     "3": 0.0048
+    },
+    "points_an": {
+     "1": 0.0257
+    }
+   }
+  },
+  {
+   "playerId": 8482201,
+   "name": "Gage Goncalves",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 13.7693,
+    "ixg60": 0.5976,
+    "a60": 1.068,
+    "sog60": 4.6993,
+    "pp_toi": 1.0395,
+    "pp_pts_pg": 0.0294,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.237,
+    "buts": 0.147,
+    "passes": 0.209,
+    "points": 0.356,
+    "points_an": 0.042
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3464,
+     "3": 0.1361,
+     "4": 0.0446
+    },
+    "buts": {
+     "1": 0.1365
+    },
+    "passes": {
+     "1": 0.1887
+    },
+    "points": {
+     "1": 0.2993,
+     "2": 0.0501,
+     "3": 0.0058
+    },
+    "points_an": {
+     "1": 0.0415
+    }
+   }
+  },
+  {
+   "playerId": 8476826,
+   "name": "Yanni Gourde",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 96,
+   "variables": {
+    "toi": 16.1962,
+    "ixg60": 0.6212,
+    "a60": 0.8104,
+    "sog60": 5.0552,
+    "pp_toi": 0.2418,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.391,
+    "buts": 0.166,
+    "passes": 0.225,
+    "points": 0.39,
+    "points_an": 0.033
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.398,
+     "3": 0.1716,
+     "4": 0.062
+    },
+    "buts": {
+     "1": 0.1533
+    },
+    "passes": {
+     "1": 0.2015
+    },
+    "points": {
+     "1": 0.323,
+     "2": 0.0589,
+     "3": 0.0074
+    },
+    "points_an": {
+     "1": 0.0321
+    }
+   }
+  },
+  {
+   "playerId": 8477404,
+   "name": "Jake Guentzel",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 112,
+   "variables": {
+    "toi": 20.5115,
+    "ixg60": 1.2789,
+    "a60": 1.8021,
+    "sog60": 7.9137,
+    "pp_toi": 3.9707,
+    "pp_pts_pg": 0.3393,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 2.781,
+    "buts": 0.456,
+    "passes": 0.665,
+    "points": 1.129,
+    "points_an": 0.44
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7344,
+     "3": 0.5074,
+     "4": 0.3077
+    },
+    "buts": {
+     "1": 0.3663
+    },
+    "passes": {
+     "1": 0.4856
+    },
+    "points": {
+     "1": 0.6767,
+     "2": 0.3117,
+     "3": 0.1056
+    },
+    "points_an": {
+     "1": 0.3562
+    }
+   }
+  },
+  {
+   "playerId": 8479542,
+   "name": "Brandon Hagel",
+   "position": "L",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 93,
+   "variables": {
+    "toi": 19.9237,
+    "ixg60": 1.5186,
+    "a60": 1.6191,
+    "sog60": 9.6497,
+    "pp_toi": 2.3038,
+    "pp_pts_pg": 0.1398,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 2.858,
+    "buts": 0.426,
+    "passes": 0.498,
+    "points": 0.923,
+    "points_an": 0.177
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.7466,
+     "3": 0.5238,
+     "4": 0.3232
+    },
+    "buts": {
+     "1": 0.347
+    },
+    "passes": {
+     "1": 0.392
+    },
+    "points": {
+     "1": 0.6026,
+     "2": 0.2358,
+     "3": 0.0666
+    },
+    "points_an": {
+     "1": 0.1626
+    }
+   }
+  },
+  {
+   "playerId": 8478424,
+   "name": "Jansen Harkins",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 49,
+   "variables": {
+    "toi": 9.7071,
+    "ixg60": 0.716,
+    "a60": 0.6307,
+    "sog60": 5.0457,
+    "pp_toi": 0.2031,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 0.926,
+    "buts": 0.097,
+    "passes": 0.123,
+    "points": 0.219,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2377,
+     "3": 0.0735,
+     "4": 0.0187
+    },
+    "buts": {
+     "1": 0.0927
+    },
+    "passes": {
+     "1": 0.1154
+    },
+    "points": {
+     "1": 0.1968,
+     "2": 0.0208,
+     "3": 0.0015
+    },
+    "points_an": {
+     "1": 0.019
+    }
+   }
+  },
+  {
+   "playerId": 8480995,
+   "name": "Pontus Holmberg",
+   "position": "R",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 94,
+   "variables": {
+    "toi": 13.6443,
+    "ixg60": 0.9287,
+    "a60": 0.8421,
+    "sog60": 6.1283,
+    "pp_toi": 0.302,
+    "pp_pts_pg": 0.0106,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.296,
+    "buts": 0.151,
+    "passes": 0.184,
+    "points": 0.334,
+    "points_an": 0.029
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3664,
+     "3": 0.1494,
+     "4": 0.0509
+    },
+    "buts": {
+     "1": 0.1402
+    },
+    "passes": {
+     "1": 0.168
+    },
+    "points": {
+     "1": 0.2836,
+     "2": 0.0447,
+     "3": 0.0048
+    },
+    "points_an": {
+     "1": 0.0289
+    }
+   }
+  },
+  {
+   "playerId": 8483752,
+   "name": "Dominic James",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 52,
+   "variables": {
+    "toi": 12.4042,
+    "ixg60": 0.6958,
+    "a60": 0.9302,
+    "sog60": 6.3254,
+    "pp_toi": 0.7103,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.269,
+    "buts": 0.139,
+    "passes": 0.179,
+    "points": 0.317,
+    "points_an": 0.033
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3574,
+     "3": 0.1433,
+     "4": 0.048
+    },
+    "buts": {
+     "1": 0.1296
+    },
+    "passes": {
+     "1": 0.1638
+    },
+    "points": {
+     "1": 0.2714,
+     "2": 0.0407,
+     "3": 0.0042
+    },
+    "points_an": {
+     "1": 0.0328
+    }
+   }
+  },
+  {
+   "playerId": 8476453,
+   "name": "Nikita Kucherov",
+   "position": "R",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 20.4,
+    "ixg60": 1.2929,
+    "a60": 3.143,
+    "sog60": 8.8812,
+    "pp_toi": 4.0765,
+    "pp_pts_pg": 0.4216,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 3.186,
+    "buts": 0.52,
+    "passes": 0.828,
+    "points": 1.361,
+    "points_an": 0.572
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.793,
+     "3": 0.5892,
+     "4": 0.3889
+    },
+    "buts": {
+     "1": 0.4052
+    },
+    "passes": {
+     "1": 0.563
+    },
+    "points": {
+     "1": 0.7435,
+     "2": 0.3945,
+     "3": 0.1571
+    },
+    "points_an": {
+     "1": 0.4356
+    }
+   }
+  },
+  {
+   "playerId": 8482518,
+   "name": "Lucas Mercuri",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 6,
+   "variables": {
+    "toi": 9.5444,
+    "ixg60": 1.3631,
+    "a60": 0.0,
+    "sog60": 9.4296,
+    "pp_toi": 0.3917,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.26,
+    "buts": 0.13,
+    "passes": 0.121,
+    "points": 0.245,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3544,
+     "3": 0.1413,
+     "4": 0.047
+    },
+    "buts": {
+     "1": 0.1218
+    },
+    "passes": {
+     "1": 0.1141
+    },
+    "points": {
+     "1": 0.2173,
+     "2": 0.0255,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0228
+    }
+   }
+  },
+  {
+   "playerId": 8481624,
+   "name": "Ilya Mikheyev",
+   "position": "R",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 107,
+   "variables": {
+    "toi": 16.8715,
+    "ixg60": 0.7383,
+    "a60": 0.7312,
+    "sog60": 5.5172,
+    "pp_toi": 0.0897,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.48,
+    "buts": 0.18,
+    "passes": 0.232,
+    "points": 0.41,
+    "points_an": 0.032
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.4264,
+     "3": 0.1928,
+     "4": 0.0733
+    },
+    "buts": {
+     "1": 0.1646
+    },
+    "passes": {
+     "1": 0.2074
+    },
+    "points": {
+     "1": 0.3366,
+     "2": 0.0644,
+     "3": 0.0085
+    },
+    "points_an": {
+     "1": 0.0315
+    }
+   }
+  },
+  {
+   "playerId": 8484770,
+   "name": "Sam O'Reilly",
+   "position": "R",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 10,
+   "variables": {
+    "toi": 13.605,
+    "ixg60": 0.7312,
+    "a60": 0.441,
+    "sog60": 3.5281,
+    "pp_toi": 2.16,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.154,
+    "buts": 0.152,
+    "passes": 0.213,
+    "points": 0.365,
+    "points_an": 0.067
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.318,
+     "3": 0.1181,
+     "4": 0.0365
+    },
+    "buts": {
+     "1": 0.141
+    },
+    "passes": {
+     "1": 0.1918
+    },
+    "points": {
+     "1": 0.3058,
+     "2": 0.0524,
+     "3": 0.0062
+    },
+    "points_an": {
+     "1": 0.0653
+    }
+   }
+  },
+  {
+   "playerId": 8481592,
+   "name": "Jakob Pelletier",
+   "position": "L",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 9,
+   "variables": {
+    "toi": 11.337,
+    "ixg60": 0.5351,
+    "a60": 0.0,
+    "sog60": 4.1163,
+    "pp_toi": 0.7796,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 0.952,
+    "buts": 0.105,
+    "passes": 0.138,
+    "points": 0.242,
+    "points_an": 0.026
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.247,
+     "3": 0.0782,
+     "4": 0.0204
+    },
+    "buts": {
+     "1": 0.0993
+    },
+    "passes": {
+     "1": 0.1292
+    },
+    "points": {
+     "1": 0.2149,
+     "2": 0.0249,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0258
+    }
+   }
+  },
+  {
+   "playerId": 8478010,
+   "name": "Brayden Point",
+   "position": "C",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 91,
+   "variables": {
+    "toi": 18.4734,
+    "ixg60": 1.1288,
+    "a60": 1.6775,
+    "sog60": 6.8884,
+    "pp_toi": 3.7194,
+    "pp_pts_pg": 0.1648,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 2.298,
+    "buts": 0.357,
+    "passes": 0.514,
+    "points": 0.877,
+    "points_an": 0.305
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.6434,
+     "3": 0.3965,
+     "4": 0.2111
+    },
+    "buts": {
+     "1": 0.3006
+    },
+    "passes": {
+     "1": 0.402
+    },
+    "points": {
+     "1": 0.5839,
+     "2": 0.219,
+     "3": 0.0591
+    },
+    "points_an": {
+     "1": 0.2626
+    }
+   }
+  },
+  {
+   "playerId": 8477149,
+   "name": "Scott Sabourin",
+   "position": "R",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 41,
+   "variables": {
+    "toi": 8.5179,
+    "ixg60": 0.7061,
+    "a60": 1.0308,
+    "sog60": 3.4361,
+    "pp_toi": 0.0154,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 0.764,
+    "buts": 0.082,
+    "passes": 0.11,
+    "points": 0.192,
+    "points_an": 0.016
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.1805,
+     "3": 0.0472,
+     "4": 0.0101
+    },
+    "buts": {
+     "1": 0.079
+    },
+    "passes": {
+     "1": 0.1044
+    },
+    "points": {
+     "1": 0.175,
+     "2": 0.0163,
+     "3": 0.001
+    },
+    "points_an": {
+     "1": 0.0156
+    }
+   }
+  },
+  {
+   "playerId": 8479705,
+   "name": "Jeffrey Viel",
+   "position": "L",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 73,
+   "variables": {
+    "toi": 11.3429,
+    "ixg60": 0.7802,
+    "a60": 0.7246,
+    "sog60": 6.449,
+    "pp_toi": 0.1692,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 0.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.148,
+    "buts": 0.121,
+    "passes": 0.147,
+    "points": 0.266,
+    "points_an": 0.023
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3159,
+     "3": 0.1168,
+     "4": 0.0359
+    },
+    "buts": {
+     "1": 0.1138
+    },
+    "passes": {
+     "1": 0.1365
+    },
+    "points": {
+     "1": 0.2337,
+     "2": 0.0297,
+     "3": 0.0026
+    },
+    "points_an": {
+     "1": 0.0224
+    }
+   }
+  },
+  {
+   "playerId": 8474590,
+   "name": "John Carlson",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 102,
+   "variables": {
+    "toi": 22.1253,
+    "ixg60": 0.4605,
+    "a60": 1.6218,
+    "sog60": 6.0883,
+    "pp_toi": 2.7242,
+    "pp_pts_pg": 0.1373,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.966,
+    "buts": 0.134,
+    "passes": 0.47,
+    "points": 0.605,
+    "points_an": 0.142
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.5655,
+     "3": 0.3143,
+     "4": 0.1493
+    },
+    "buts": {
+     "1": 0.1255
+    },
+    "passes": {
+     "1": 0.3748
+    },
+    "points": {
+     "1": 0.454,
+     "2": 0.1236,
+     "3": 0.0236
+    },
+    "points_an": {
+     "1": 0.1327
+    }
+   }
+  },
+  {
+   "playerId": 8478416,
+   "name": "Erik Cernak",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 83,
+   "variables": {
+    "toi": 17.7924,
+    "ixg60": 0.1552,
+    "a60": 0.6907,
+    "sog60": 3.1691,
+    "pp_toi": 0.0524,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 0.997,
+    "buts": 0.056,
+    "passes": 0.184,
+    "points": 0.242,
+    "points_an": 0.019
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2628,
+     "3": 0.0864,
+     "4": 0.0235
+    },
+    "buts": {
+     "1": 0.0544
+    },
+    "passes": {
+     "1": 0.1683
+    },
+    "points": {
+     "1": 0.215,
+     "2": 0.025,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0192
+    }
+   }
+  },
+  {
+   "playerId": 8481719,
+   "name": "Max Crozier",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 55,
+   "variables": {
+    "toi": 16.9933,
+    "ixg60": 0.2168,
+    "a60": 0.8346,
+    "sog60": 5.0715,
+    "pp_toi": 0.0491,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.116,
+    "buts": 0.059,
+    "passes": 0.182,
+    "points": 0.245,
+    "points_an": 0.02
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3048,
+     "3": 0.1102,
+     "4": 0.0331
+    },
+    "buts": {
+     "1": 0.0569
+    },
+    "passes": {
+     "1": 0.1663
+    },
+    "points": {
+     "1": 0.2171,
+     "2": 0.0255,
+     "3": 0.002
+    },
+    "points_an": {
+     "1": 0.0196
+    }
+   }
+  },
+  {
+   "playerId": 8480426,
+   "name": "Charle-Edouard D'Astous",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 100,
+   "variables": {
+    "toi": 18.5692,
+    "ixg60": 0.2518,
+    "a60": 1.0986,
+    "sog60": 4.039,
+    "pp_toi": 1.4523,
+    "pp_pts_pg": 0.08,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.227,
+    "buts": 0.074,
+    "passes": 0.258,
+    "points": 0.333,
+    "points_an": 0.047
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.343,
+     "3": 0.1338,
+     "4": 0.0436
+    },
+    "buts": {
+     "1": 0.0716
+    },
+    "passes": {
+     "1": 0.2273
+    },
+    "points": {
+     "1": 0.283,
+     "2": 0.0445,
+     "3": 0.0048
+    },
+    "points_an": {
+     "1": 0.0464
+    }
+   }
+  },
+  {
+   "playerId": 8475167,
+   "name": "Victor Hedman",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 59,
+   "variables": {
+    "toi": 17.4192,
+    "ixg60": 0.2736,
+    "a60": 1.0509,
+    "sog60": 4.6705,
+    "pp_toi": 1.3186,
+    "pp_pts_pg": 0.1186,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.182,
+    "buts": 0.068,
+    "passes": 0.231,
+    "points": 0.3,
+    "points_an": 0.041
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3278,
+     "3": 0.1242,
+     "4": 0.0392
+    },
+    "buts": {
+     "1": 0.0659
+    },
+    "passes": {
+     "1": 0.206
+    },
+    "points": {
+     "1": 0.2595,
+     "2": 0.037,
+     "3": 0.0036
+    },
+    "points_an": {
+     "1": 0.0406
+    }
+   }
+  },
+  {
+   "playerId": 8482929,
+   "name": "Emil Lilleberg",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 63,
+   "variables": {
+    "toi": 16.5272,
+    "ixg60": 0.1698,
+    "a60": 0.461,
+    "sog60": 2.7084,
+    "pp_toi": 0.0312,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 0.877,
+    "buts": 0.049,
+    "passes": 0.157,
+    "points": 0.208,
+    "points_an": 0.017
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2203,
+     "3": 0.0649,
+     "4": 0.0158
+    },
+    "buts": {
+     "1": 0.0474
+    },
+    "passes": {
+     "1": 0.1457
+    },
+    "points": {
+     "1": 0.1878,
+     "2": 0.0189,
+     "3": 0.0013
+    },
+    "points_an": {
+     "1": 0.0165
+    }
+   }
+  },
+  {
+   "playerId": 8474151,
+   "name": "Ryan McDonagh",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 79,
+   "variables": {
+    "toi": 18.6595,
+    "ixg60": 0.1865,
+    "a60": 0.7734,
+    "sog60": 2.5236,
+    "pp_toi": 0.0859,
+    "pp_pts_pg": 0.0,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.002,
+    "buts": 0.059,
+    "passes": 0.199,
+    "points": 0.259,
+    "points_an": 0.021
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.2647,
+     "3": 0.0875,
+     "4": 0.0239
+    },
+    "buts": {
+     "1": 0.0575
+    },
+    "passes": {
+     "1": 0.1806
+    },
+    "points": {
+     "1": 0.2285,
+     "2": 0.0284,
+     "3": 0.0024
+    },
+    "points_an": {
+     "1": 0.0206
+    }
+   }
+  },
+  {
+   "playerId": 8482655,
+   "name": "J.J. Moser",
+   "position": "D",
+   "team": "TBL",
+   "opp": "STL",
+   "lieu": "Visiteur",
+   "gameId": "2026020530",
+   "matchs_joues": 110,
+   "variables": {
+    "toi": 20.8356,
+    "ixg60": 0.2646,
+    "a60": 0.6021,
+    "sog60": 3.7174,
+    "pp_toi": 0.1097,
+    "pp_pts_pg": 0.0091,
+    "opp_sa60": 28.5845,
+    "is_d": 1.0,
+    "opp_xga60": 3.1119,
+    "opp_pk_pct": 0.7692
+   },
+   "attendus": {
+    "tirs": 1.245,
+    "buts": 0.075,
+    "passes": 0.242,
+    "points": 0.32,
+    "points_an": 0.025
+   },
+   "probabilites": {
+    "tirs": {
+     "2": 0.3493,
+     "3": 0.1379,
+     "4": 0.0455
+    },
+    "buts": {
+     "1": 0.0725
+    },
+    "passes": {
+     "1": 0.2146
+    },
+    "points": {
+     "1": 0.2742,
+     "2": 0.0416,
+     "3": 0.0043
+    },
+    "points_an": {
+     "1": 0.0252
+    }
+   }
+  }
+ ]
+}
