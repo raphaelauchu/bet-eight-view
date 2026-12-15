@@ -308,6 +308,34 @@ test('deconnexion des autres appareils : confirmation en deux temps puis supabas
   expect(supabase.auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
 });
 
+test('Connexions recentes : get_my_sessions echoue -> message d\'erreur + bouton "Try again" qui relance la RPC', async () => {
+  const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  supabase.rpc.mockImplementation((nom) => nom === 'get_my_sessions'
+    ? Promise.resolve({ data: null, error: { message: 'structure of query does not match function result type', code: '42804' } })
+    : Promise.resolve({ data: null, error: null }));
+  setup({ subPage: 'securite' });
+  await screen.findByText("Couldn't load your recent sign-ins right now.");
+  const bouton = screen.getByText('Try again');
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  // Erreur reelle loggee pour diagnostic (voir supabase/migrations/20261215_fix_my_sessions.sql).
+  expect(consoleSpy).toHaveBeenCalledWith('get_my_sessions a echoue :', 'structure of query does not match function result type', '42804');
+
+  mockSessionsVide();
+  fireEvent.click(bouton);
+  await screen.findByText('No active sessions.');
+  expect(screen.queryByText("Couldn't load your recent sign-ins right now.")).not.toBeInTheDocument();
+  consoleSpy.mockRestore();
+});
+
+test('Page Connexion et securite : plus de gros bouton "Sign out" en bas (reste disponible dans le menu de l\'avatar uniquement)', async () => {
+  mockSessionsVide();
+  setup({ subPage: 'securite' });
+  await screen.findByText('Passkeys');
+  // "Sign out of all other devices" reste present -- seul le gros bouton "Sign out" seul disparait.
+  expect(screen.getByText('Sign out of all other devices')).toBeInTheDocument();
+  expect(screen.queryByText('Sign out')).not.toBeInTheDocument();
+});
+
 // ===================== Page plein ecran : cles d'acces (/parametres/securite/cle-acces) ========
 
 test('Cles d\'acces (plein ecran) : 3 points, bouton noir "Get started" lance registerPasskey()', async () => {

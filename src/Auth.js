@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { AUTH_GOOGLE_ENABLED, AUTH_EMAIL_ENABLED } from './authConfig';
@@ -71,6 +71,33 @@ function IconEyeOff({ color = 'currentColor', size = 18 }) {
       <circle cx="12" cy="12" r="3" />
       <line x1="2" y1="21" x2="22" y2="3" />
     </svg>
+  );
+}
+
+// Icone cle (style lucide "key-round") -- boutons "Se connecter avec une cle d'acces".
+function IconKey({ color = 'currentColor', size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z" />
+      <circle cx="16.5" cy="7.5" r=".5" fill={color} />
+    </svg>
+  );
+}
+
+// ===================== Cle d'acces : detection de support navigateur (15 decembre 2026) =========
+// Meme critere que `browserSupportsWebAuthn()` interne a @supabase/auth-js (non exporte
+// publiquement, node_modules/@supabase/auth-js/dist/module/lib/webauthn.js) -- navigateur non
+// compatible => les boutons "Se connecter avec une cle d'acces" sont entierement masques (jamais
+// juste desactives/greyed out).
+function supportePasskey() {
+  return (
+    typeof window !== 'undefined' &&
+    'PublicKeyCredential' in window &&
+    !!window.PublicKeyCredential &&
+    typeof navigator !== 'undefined' &&
+    'credentials' in navigator &&
+    typeof navigator.credentials?.create === 'function' &&
+    typeof navigator.credentials?.get === 'function'
   );
 }
 
@@ -196,6 +223,7 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
   const [confirmation, setConfirmation] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [passkeySupported] = useState(supportePasskey);
 
   const isSignup = mode === 'signup';
 
@@ -230,6 +258,45 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
     }
     onConnexion();
   }
+
+  // ===================== Cle d'acces : remplissage automatique (WebAuthn Conditional UI, 15
+  // decembre 2026) =====================
+  // L'attribut autocomplete="username webauthn" seul sur le champ identifiant ne fait rien tant
+  // qu'une requete navigator.credentials.get({ mediation: 'conditional' }) n'est pas en attente --
+  // voir l'exemple de la doc Supabase (https://supabase.com/docs/guides/auth/passkeys) et le
+  // typage signInWithPasskey/SignInWithPasskeyCredentials (node_modules/@supabase/auth-js/dist/
+  // module/lib/types.d.ts). Des que le champ identifiant est affiche (connexion par courriel),
+  // lance cet appel en arriere-plan : le navigateur propose alors les cles d'acces disponibles
+  // directement dans le menu de saisie automatique du champ. Annule proprement (AbortController)
+  // si l'utilisateur quitte cet ecran avant d'avoir choisi -- sinon la ceremonie resterait pendante
+  // indefiniment (voir la doc : mediation 'conditional' n'a pas le delai de 5 minutes du challenge
+  // serveur). Reutilise libellerErreurPasskey : reste silencieux sur une simple annulation, mais
+  // affiche les echecs reels (ex. cle d'acces non reconnue par le serveur) comme le bouton explicite.
+  useEffect(() => {
+    if (subView !== 'email' || mode !== 'login' || !passkeySupported) return undefined;
+    const disponibiliteConditionnelle = window.PublicKeyCredential?.isConditionalMediationAvailable;
+    if (typeof disponibiliteConditionnelle !== 'function') return undefined;
+
+    let annule = false;
+    const controller = new AbortController();
+
+    disponibiliteConditionnelle.call(window.PublicKeyCredential)
+      .then(disponible => {
+        if (!disponible || annule) return null;
+        return supabase.auth.signInWithPasskey({ options: { mediation: 'conditional', signal: controller.signal } });
+      })
+      .then(resultat => {
+        if (!resultat || annule) return;
+        const { error } = resultat;
+        if (!error) { onConnexion(); return; }
+        const message = libellerErreurPasskey(error, t);
+        if (message) setErreur(message);
+      })
+      .catch(() => { /* ceremonie annulee ou navigateur non conforme -- silencieux */ });
+
+    return () => { annule = true; controller.abort(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [subView, mode, passkeySupported]);
 
   async function handleSoumission(e) {
     e.preventDefault();
@@ -293,6 +360,17 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
     width: '100%', padding: '13px 16px', backgroundColor: 'var(--c-080808)',
     border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)',
     fontSize: '15px', boxSizing: 'border-box', outline: 'none',
+    fontFamily: '-apple-system, sans-serif',
+  };
+
+  // Meme gabarit que le bouton "Continuer avec courriel" (largeur/hauteur/bordure/rayon/police),
+  // avec flex+gap pour centrer l'icone cle a cote du texte (meme convention que le bouton Google).
+  const boutonCleAccesStyle = {
+    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+    width: '100%', minHeight: '48px', padding: '12px', boxSizing: 'border-box',
+    backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-2a2a2a)',
+    borderRadius: '12px', fontSize: '15px', fontWeight: '600',
+    cursor: chargement ? 'default' : 'pointer', opacity: chargement ? 0.7 : 1,
     fontFamily: '-apple-system, sans-serif',
   };
 
@@ -368,18 +446,22 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
               </button>
             )}
 
-            {/* Bouton secondaire (texte souligne, pas une carte pleine comme Google/courriel) --
-                supabase.auth.signInWithPasskey() gere lui-meme toute la ceremonie WebAuthn, voir
-                handlePasskey plus haut. */}
-            <button type="button" onClick={handlePasskey} disabled={chargement}
-              style={{ width: '100%', minHeight: '32px', padding: '4px', backgroundColor: 'transparent', color: 'var(--c-666)', border: 'none', textDecoration: 'underline', fontSize: '13px', fontWeight: '600', cursor: chargement ? 'default' : 'pointer' }}>
-              {t('auth_continue_passkey')}
-            </button>
+            {/* Bouton secondaire plein, meme gabarit que "Continuer avec courriel" (style
+                Wealthsimple, 15 decembre 2026) -- supabase.auth.signInWithPasskey() gere lui-meme
+                toute la ceremonie WebAuthn, voir handlePasskey plus haut. Masque entierement si le
+                navigateur ne supporte pas WebAuthn (voir supportePasskey plus haut), jamais juste
+                desactive. */}
+            {passkeySupported && (
+              <button type="button" onClick={handlePasskey} disabled={chargement}
+                style={boutonCleAccesStyle}>
+                <IconKey /> {t('auth_passkey_biometric_label')}
+              </button>
+            )}
           </div>
 
           {erreur && (
             <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '10px 14px', marginTop: '16px' }}>
-              <p style={{ color: '#ef4444', fontSize: '13px', margin: 0 }}>{erreur}</p>
+              <p role="alert" style={{ color: '#ef4444', fontSize: '13px', margin: 0 }}>{erreur}</p>
             </div>
           )}
         </>
@@ -395,6 +477,7 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
                 <label style={{ display: 'block', marginBottom: '8px', color: 'var(--c-555)', fontSize: '12px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.8px' }}>{t('auth_username_or_email_label')}</label>
                 <input value={identifier} onChange={e => setIdentifier(e.target.value)}
                   placeholder={t('auth_username_or_email_placeholder')} required style={inp}
+                  autoComplete={mode === 'login' ? 'username webauthn' : 'username'}
                   onFocus={e => e.target.style.borderColor = '#f97316'}
                   onBlur={e => e.target.style.borderColor = 'var(--c-222)'} />
               </div>
@@ -437,7 +520,7 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
 
             {erreur && (
               <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', padding: '10px 14px' }}>
-                <p style={{ color: '#ef4444', fontSize: '13px', margin: 0 }}>{erreur}</p>
+                <p role="alert" style={{ color: '#ef4444', fontSize: '13px', margin: 0 }}>{erreur}</p>
               </div>
             )}
 
@@ -446,6 +529,23 @@ function Auth({ onConnexion, onBackToHome, onOpenLegal, lang = 'en', initialMode
               {chargement ? t('auth_loading') : mode === 'forgot' ? t('auth_reset_btn') : mode === 'login' ? t('auth_signin_submit') : t('auth_signup_submit')}
             </button>
           </form>
+
+          {/* Sous "Se connecter" (pas inscription/mot de passe oublie) -- ne depend d'aucun champ
+              du formulaire : handlePasskey identifie l'utilisateur par la cle elle-meme (flux sans
+              nom d'utilisateur). Masque si le navigateur ne supporte pas WebAuthn. */}
+          {mode === 'login' && passkeySupported && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '18px 0 0' }}>
+                <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--c-1a1a1a)' }} />
+                <span style={{ fontSize: '12px', color: 'var(--c-555)', fontWeight: '600' }}>{t('auth_or_divider')}</span>
+                <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--c-1a1a1a)' }} />
+              </div>
+              <button type="button" onClick={handlePasskey} disabled={chargement}
+                style={{ ...boutonCleAccesStyle, marginTop: '14px' }}>
+                <IconKey /> {t('auth_continue_passkey')}
+              </button>
+            </>
+          )}
 
           {mode === 'forgot' && (
             <p style={{ textAlign: 'center', marginTop: '20px' }}>

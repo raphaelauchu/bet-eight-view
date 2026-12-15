@@ -11,6 +11,9 @@ import { pageWrapStyle, carteStyle, titreCarteStyle, labelStyleFlat, inputStyle,
 // -- l'ancienne UI a onglets (SecurityPageAvecOngletsTotp, tout en bas de ce fichier) reste
 // intacte et se reaffiche A L'IDENTIQUE si ce drapeau repasse a `true`. La porte MFA a la
 // connexion (aal1 -> aal2, src/App.js + src/TwoFactorChallenge.js) n'est PAS geree par ce drapeau.
+// Le gros bouton "Deconnexion" en bas de page a ete retire le 15 decembre 2026 (la deconnexion
+// reste disponible dans le menu de l'avatar, src/App.js:ProfileMenuButton) -- SecurityPageUnifiee
+// ne recoit donc plus `onLogout` ; l'ancienne UI a onglets ci-dessous garde le sien, intacte.
 export function SecurityPage({ utilisateur, lang, t, onBack, onLogout, subRoute, onOpenSub }) {
   if (TWO_FACTOR_TOTP_ENABLED) {
     return (
@@ -21,7 +24,7 @@ export function SecurityPage({ utilisateur, lang, t, onBack, onLogout, subRoute,
       />
     );
   }
-  return <SecurityPageUnifiee utilisateur={utilisateur} lang={lang} t={t} onBack={onBack} onLogout={onLogout} onOpenSub={onOpenSub} />;
+  return <SecurityPageUnifiee utilisateur={utilisateur} lang={lang} t={t} onBack={onBack} onOpenSub={onOpenSub} />;
 }
 
 function TraitFin() {
@@ -31,7 +34,7 @@ function TraitFin() {
 const lienFlecheStyle = { background: 'none', border: 'none', color: '#f97316', cursor: 'pointer', fontSize: '13.5px', fontWeight: '700', padding: 0 };
 const pilulesSuppressionStyle = { padding: '11px 22px', borderRadius: '999px', backgroundColor: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)', cursor: 'pointer', fontSize: '13px', fontWeight: '700' };
 
-function SecurityPageUnifiee({ utilisateur, lang, t, onBack, onLogout, onOpenSub }) {
+function SecurityPageUnifiee({ utilisateur, lang, t, onBack, onOpenSub }) {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const estGoogle = utilisateur?.app_metadata?.provider === 'google';
 
@@ -62,7 +65,7 @@ function SecurityPageUnifiee({ utilisateur, lang, t, onBack, onLogout, onOpenSub
 
       <TraitFin />
 
-      <SectionConnexionsRecentes t={t} lang={lang} onLogout={onLogout} />
+      <SectionConnexionsRecentes t={t} lang={lang} />
 
       {showPasswordModal && !estGoogle && (
         <PasswordModal t={t} utilisateur={utilisateur} onClose={() => setShowPasswordModal(false)} />
@@ -186,23 +189,36 @@ function formatDateSession(iso, lang) {
   return new Date(iso).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { year: 'numeric', month: 'short', day: 'numeric' });
 }
 
-function SectionConnexionsRecentes({ t, lang, onLogout }) {
+function SectionConnexionsRecentes({ t, lang }) {
   const [sessions, setSessions] = useState(null);
   const [erreur, setErreur] = useState(false);
   const [confirmAutres, setConfirmAutres] = useState(false);
   const [savingAutres, setSavingAutres] = useState(false);
   const [succesAutres, setSuccesAutres] = useState(false);
 
+  // `tentative` force un nouveau fetch (useEffect re-declenche) quand on clique "Reessayer" --
+  // plus simple qu'extraire chargerSessions en fonction nommee appelee des deux endroits, tout en
+  // gardant le meme garde-fou "annule" contre une mise a jour d'etat apres demontage.
+  const [tentative, setTentative] = useState(0);
+
   useEffect(() => {
     let annule = false;
+    setErreur(false);
+    setSessions(null);
     (async () => {
       const { data, error } = await supabase.rpc('get_my_sessions');
       if (annule) return;
-      if (error) { setErreur(true); setSessions([]); }
-      else setSessions(data || []);
+      if (error) {
+        // eslint-disable-next-line no-console -- utile pour diagnostiquer un 400/500 en prod, voir supabase/migrations/20261215_fix_my_sessions.sql
+        console.error('get_my_sessions a echoue :', error.message, error.code);
+        setErreur(true);
+        setSessions([]);
+      } else {
+        setSessions(data || []);
+      }
     })();
     return () => { annule = true; };
-  }, []);
+  }, [tentative]);
 
   async function deconnecterAutres() {
     setSavingAutres(true);
@@ -240,7 +256,13 @@ function SectionConnexionsRecentes({ t, lang, onLogout }) {
       )}
 
       {sessions === null ? null : erreur ? (
-        <p style={{ color: '#ef4444', fontSize: '13px' }}>{t('security_sessions_error')}</p>
+        <div>
+          <p style={{ color: '#ef4444', fontSize: '13px', margin: '0 0 10px' }}>{t('security_sessions_error')}</p>
+          <button type="button" onClick={() => setTentative(n => n + 1)}
+            style={{ padding: '9px 16px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>
+            {t('security_sessions_retry')}
+          </button>
+        </div>
       ) : sessions.length === 0 ? (
         <p style={{ color: 'var(--c-555)', fontSize: '13px' }}>{t('security_sessions_empty')}</p>
       ) : (
@@ -266,10 +288,6 @@ function SectionConnexionsRecentes({ t, lang, onLogout }) {
           </table>
         </div>
       )}
-
-      <button onClick={onLogout} style={{ width: '100%', marginTop: '20px', padding: '13px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: '700' }}>
-        {t('menu_signout')}
-      </button>
     </div>
   );
 }
@@ -282,6 +300,12 @@ function SectionConnexionsRecentes({ t, lang, onLogout }) {
 // l'utilisateur et un echec reel -- comme le spec WebAuthn ne distingue pas les deux de maniere
 // fiable, on reste silencieux dans ce cas (pas d'alarme pour un simple "j'ai ferme la fenetre").
 // `null` retourne => ne rien afficher (annulation silencieuse).
+//
+// `invalid_credentials` (src/Auth.js:handlePasskey) est different : c'est un code d'ERREUR
+// SERVEUR (AuthApiError, PAS un WebAuthnError) renvoye par GoTrue APRES que la ceremonie WebAuthn
+// a reellement eu lieu (l'appareil a produit une assertion) mais qu'aucune cle d'acces enregistree
+// ne correspond -- la seule situation ou "aucune cle trouvee" peut etre distinguee de maniere
+// fiable d'une simple annulation.
 export function libellerErreurPasskey(error, t) {
   if (!error) return null;
   const code = error.code;
@@ -289,6 +313,7 @@ export function libellerErreurPasskey(error, t) {
   if (code === 'ERROR_CEREMONY_ABORTED') return null;
   if (error.name === 'AuthUnknownError' && msg.includes('webauthn')) return t('passkey_error_unsupported');
   if (code === 'ERROR_INVALID_DOMAIN' || code === 'ERROR_INVALID_RP_ID') return t('passkey_error_origin');
+  if (code === 'invalid_credentials') return t('passkey_error_not_found');
   if (msg.includes('not allowed') || msg.includes('cancel') || msg.includes('abort') || msg.includes('timed out')) return null;
   return t('passkey_error_generic');
 }

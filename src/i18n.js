@@ -749,6 +749,7 @@ const translations = {
     passkey_error_unsupported: 'Ton navigateur ne prend pas en charge les clés d\'accès.',
     passkey_error_origin: "Les clés d'accès ne sont pas disponibles depuis cette adresse (aperçu ou environnement local).",
     passkey_error_generic: "Impossible d'ajouter une clé d'accès pour l'instant. Réessaie.",
+    passkey_error_not_found: "Aucune clé d'accès trouvée pour cet appareil. Connecte-toi avec ton courriel.",
 
     security_password_link: 'Changer le mot de passe →',
     security_password_modal_title: 'Changer le mot de passe',
@@ -763,8 +764,10 @@ const translations = {
     security_sessions_current_badge: 'Cet appareil',
     security_sessions_empty: 'Aucune session active.',
     security_sessions_error: 'Impossible de charger tes connexions récentes pour l\'instant.',
+    security_sessions_retry: 'Réessayer',
 
     auth_continue_passkey: 'Se connecter avec une clé d\'accès',
+    auth_passkey_biometric_label: 'Se connecter avec Face ID / Touch ID',
 
     settings_profile_section_title: 'Ton profil',
     settings_full_name_fallback: 'Sans nom',
@@ -2606,6 +2609,7 @@ const translations = {
     passkey_error_unsupported: "Your browser doesn't support passkeys.",
     passkey_error_origin: 'Passkeys are not available from this address (preview or local environment).',
     passkey_error_generic: "Couldn't add a passkey right now. Try again.",
+    passkey_error_not_found: 'No passkey found for this device. Sign in with your email instead.',
 
     security_password_link: 'Change password →',
     security_password_modal_title: 'Change password',
@@ -2620,8 +2624,10 @@ const translations = {
     security_sessions_current_badge: 'This device',
     security_sessions_empty: 'No active sessions.',
     security_sessions_error: "Couldn't load your recent sign-ins right now.",
+    security_sessions_retry: 'Try again',
 
     auth_continue_passkey: 'Sign in with a passkey',
+    auth_passkey_biometric_label: 'Sign in with Face ID / Touch ID',
 
     settings_profile_section_title: 'Your profile',
     settings_full_name_fallback: 'No name',

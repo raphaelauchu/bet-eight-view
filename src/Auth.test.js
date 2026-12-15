@@ -12,6 +12,7 @@ jest.mock('./supabase', () => ({
       signInWithPassword: jest.fn(),
       signUp: jest.fn(),
       resetPasswordForEmail: jest.fn(),
+      signInWithPasskey: jest.fn(),
     },
     from: jest.fn(),
   },
@@ -229,4 +230,81 @@ test('animation du panneau de marque : memes elements rendus quelle que soit pre
 test('l\'animation du panneau de marque est decorative (aria-hidden, jamais lue par un lecteur d\'ecran)', () => {
   const { container } = setup();
   expect(container.querySelector('.auth-anim')).toHaveAttribute('aria-hidden', 'true');
+});
+
+// ===================== Connexion par cle d'acces (15 decembre 2026) =====================
+// jsdom ne definit PAS window.PublicKeyCredential par defaut -- supportePasskey() (src/Auth.js)
+// renvoie donc false et les boutons sont absents dans TOUS les tests ci-dessus (navigateur non
+// compatible). mockNavigateurCompatibleWebAuthn() simule ici un navigateur qui supporte WebAuthn,
+// SANS mocker PublicKeyCredential.isConditionalMediationAvailable -- l'effet de remplissage
+// automatique en arriere-plan reste donc inactif (typeof !== 'function'), pour des tests
+// deterministes qui n'exercent que le flux declenche par clic.
+function mockNavigateurCompatibleWebAuthn() {
+  window.PublicKeyCredential = function PublicKeyCredential() {};
+  if (!('credentials' in navigator)) {
+    Object.defineProperty(navigator, 'credentials', { value: {}, configurable: true, writable: true });
+  }
+  navigator.credentials.create = jest.fn();
+  navigator.credentials.get = jest.fn();
+}
+
+afterEach(() => {
+  delete window.PublicKeyCredential;
+});
+
+test('navigateur non compatible WebAuthn : aucun bouton "cle d\'acces" nulle part (ecran de choix ni formulaire)', () => {
+  setup();
+  expect(screen.queryByText('Se connecter avec Face ID / Touch ID')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText('Continuer avec courriel'));
+  expect(screen.queryByText('Se connecter avec une clé d\'accès')).not.toBeInTheDocument();
+});
+
+test('ecran de choix : bouton "Se connecter avec Face ID / Touch ID" appelle signInWithPasskey et onConnexion', async () => {
+  mockNavigateurCompatibleWebAuthn();
+  supabase.auth.signInWithPasskey.mockResolvedValue({ data: {}, error: null });
+  const { onConnexion } = setup();
+  fireEvent.click(screen.getByText('Se connecter avec Face ID / Touch ID'));
+  await waitFor(() => expect(onConnexion).toHaveBeenCalled());
+  expect(supabase.auth.signInWithPasskey).toHaveBeenCalledWith();
+});
+
+test('formulaire courriel : separateur "ou" puis bouton "Se connecter avec une cle d\'acces" (ne depend pas du champ courriel)', async () => {
+  mockNavigateurCompatibleWebAuthn();
+  supabase.auth.signInWithPasskey.mockResolvedValue({ data: {}, error: null });
+  const { onConnexion } = setup();
+  fireEvent.click(screen.getByText('Continuer avec courriel'));
+  expect(screen.getByText('ou')).toBeInTheDocument();
+  // Champ courriel/utilisateur laisse vide -- le bouton reste actif et appelle quand meme signInWithPasskey.
+  fireEvent.click(screen.getByText('Se connecter avec une clé d\'accès'));
+  await waitFor(() => expect(onConnexion).toHaveBeenCalled());
+});
+
+test('cle d\'acces : annulation par l\'utilisateur (NotAllowedError) -- aucun message d\'erreur affiche', async () => {
+  mockNavigateurCompatibleWebAuthn();
+  supabase.auth.signInWithPasskey.mockResolvedValue({
+    data: null,
+    error: { name: 'WebAuthnError', code: 'ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY', message: 'NotAllowedError: the user cancelled the request' },
+  });
+  const { onConnexion } = setup();
+  fireEvent.click(screen.getByText('Se connecter avec Face ID / Touch ID'));
+  await waitFor(() => expect(supabase.auth.signInWithPasskey).toHaveBeenCalled());
+  expect(onConnexion).not.toHaveBeenCalled();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('cle d\'acces : erreur serveur invalid_credentials affiche "aucune cle d\'acces trouvee"', async () => {
+  mockNavigateurCompatibleWebAuthn();
+  supabase.auth.signInWithPasskey.mockResolvedValue({
+    data: null,
+    error: { name: 'AuthApiError', code: 'invalid_credentials', message: 'Invalid login credentials' },
+  });
+  setup();
+  fireEvent.click(screen.getByText('Se connecter avec Face ID / Touch ID'));
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Aucune clé d\'accès trouvée pour cet appareil. Connecte-toi avec ton courriel.'));
+});
+
+test('champ identifiant : autocomplete="username webauthn" en connexion, pour le remplissage automatique des cles d\'acces', () => {
+  setup();
+  fireEvent.click(screen.getByText('Continuer avec courriel'));
+  expect(screen.getByPlaceholderText('ton@courriel.com ou nom d\'utilisateur')).toHaveAttribute('autocomplete', 'username webauthn');
 });
