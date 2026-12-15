@@ -48,6 +48,11 @@ beforeEach(() => {
   mockProfil();
   supabase.rpc.mockResolvedValue({ data: true, error: null });
   supabase.auth.mfa.listFactors.mockResolvedValue({ data: { totp: [], all: [] }, error: null });
+  // Defaut "0 cle" -- src/SecurityPage.js:SecurityPageUnifiee charge desormais la liste des cles
+  // au montage de la page "securite" elle-meme (pas seulement sur /securite/cle-acces), pour
+  // choisir entre le lien "Add a passkey" et "Manage my passkey" (singulier). Sans valeur par
+  // defaut ici, chaque test qui monte subPage="securite" plante (destructuring de `undefined`).
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
 });
 
 function setup(props = {}) {
@@ -209,6 +214,50 @@ test('Cles d\'acces : lien "Add a passkey" ouvre /parametres/securite/cle-acces'
   expect(onOpenSub).toHaveBeenCalledWith('securite/cle-acces');
 });
 
+// ===================== Cles d'acces (singulier) -- 0/1 cle, chargement (15 decembre 2026) ======
+// Un utilisateur a AU PLUS une cle d'acces geree depuis cette UI : 0 -> "Add a passkey" (lien vers
+// l'inscription) ; >=1 -> "Manage my passkey" (singulier, PAS "Manage my passkeys") qui ouvre la
+// meme route en mode gestion. Pendant le chargement de la liste, aucun des deux liens n'apparait
+// (jamais de flash du mauvais libelle).
+
+test('Cles d\'acces : 0 cle -> "Add a passkey" affiche, "Manage my passkey" absent', async () => {
+  mockSessionsVide();
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  setup({ subPage: 'securite' });
+  await screen.findByText('Add a passkey →');
+  expect(screen.queryByText('Manage my passkey →')).not.toBeInTheDocument();
+});
+
+test('Cles d\'acces : 1 cle -> "Manage my passkey" affiche (singulier), "Add a passkey" absent', async () => {
+  mockSessionsVide();
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null });
+  setup({ subPage: 'securite' });
+  await screen.findByText('Manage my passkey →');
+  expect(screen.queryByText('Add a passkey →')).not.toBeInTheDocument();
+});
+
+test('Cles d\'acces : pendant le chargement de la liste, ni "Add a passkey" ni "Manage my passkey"', async () => {
+  mockSessionsVide();
+  let resoudreListe;
+  supabase.auth.passkey.list.mockImplementation(() => new Promise(resolve => { resoudreListe = resolve; }));
+  setup({ subPage: 'securite' });
+  await screen.findByText('Passkeys'); // le reste de la page (titre de section) s'affiche deja
+  expect(screen.queryByText('Add a passkey →')).not.toBeInTheDocument();
+  expect(screen.queryByText('Manage my passkey →')).not.toBeInTheDocument();
+
+  resoudreListe({ data: [], error: null });
+  await screen.findByText('Add a passkey →');
+});
+
+test('Cles d\'acces : clic sur "Manage my passkey" ouvre /parametres/securite/cle-acces (meme route que "Add a passkey")', async () => {
+  mockSessionsVide();
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null });
+  const { onOpenSub } = setup({ subPage: 'securite' });
+  await screen.findByText('Manage my passkey →');
+  fireEvent.click(screen.getByText('Manage my passkey →'));
+  expect(onOpenSub).toHaveBeenCalledWith('securite/cle-acces');
+});
+
 test('Cles d\'acces : compte Google -> message explicatif a la place du lien', async () => {
   mockSessionsVide();
   const UTIL_GOOGLE = { id: 'u1', email: 'alex@example.com', app_metadata: { provider: 'google' } };
@@ -361,6 +410,14 @@ test('Cles d\'acces : apres succes, affiche la liste (nom, creee le, derniere ut
   expect(screen.getByText(/Last used/)).toBeInTheDocument();
 });
 
+test('Cles d\'acces (plein ecran) : titre singulier "My passkey" des qu\'au moins une cle existe, aucun bouton d\'ajout', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('My passkey');
+  expect(screen.queryByText('Sign in with a passkey')).not.toBeInTheDocument();
+  expect(screen.queryByText('Get started')).not.toBeInTheDocument();
+});
+
 test('Cles d\'acces : liste existante -> Renommer met a jour le nom', async () => {
   const updateSpy = jest.fn().mockResolvedValue({ data: { id: 'p1', friendly_name: 'Nouveau nom' }, error: null });
   supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'Ancien nom', created_at: '2026-12-01T00:00:00Z' }], error: null });
@@ -373,7 +430,7 @@ test('Cles d\'acces : liste existante -> Renommer met a jour le nom', async () =
   await waitFor(() => expect(updateSpy).toHaveBeenCalledWith({ passkeyId: 'p1', friendlyName: 'Nouveau nom' }));
 });
 
-test('Cles d\'acces : Supprimer demande confirmation puis appelle passkey.delete', async () => {
+test('Cles d\'acces : Supprimer demande confirmation, appelle passkey.delete, puis revient a l\'etat "Ajouter" (titre generique, bouton Get started)', async () => {
   const deleteSpy = jest.fn().mockResolvedValue({ data: null, error: null });
   supabase.auth.passkey.list
     .mockResolvedValueOnce({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null })
@@ -381,10 +438,15 @@ test('Cles d\'acces : Supprimer demande confirmation puis appelle passkey.delete
   supabase.auth.passkey.delete = deleteSpy;
   setup({ subPage: 'securite/cle-acces' });
   await screen.findByText('MacBook');
+  expect(screen.getByText('My passkey')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Delete'));
   await screen.findByText(/Delete this passkey/);
   fireEvent.click(screen.getByText('Yes, delete'));
   await waitFor(() => expect(deleteSpy).toHaveBeenCalledWith({ passkeyId: 'p1' }));
+  // Plus de cle -> retour a l'etat "Ajouter" (titre generique d'inscription, bouton Get started).
+  await screen.findByText('Get started');
+  expect(screen.queryByText('My passkey')).not.toBeInTheDocument();
+  expect(screen.getByText('Sign in with a passkey')).toBeInTheDocument();
 });
 
 test('Cles d\'acces : erreur d\'enrolement (origine non autorisee) affiche un message clair', async () => {
@@ -394,6 +456,20 @@ test('Cles d\'acces : erreur d\'enrolement (origine non autorisee) affiche un me
   await screen.findByText('Get started');
   fireEvent.click(screen.getByText('Get started'));
   await screen.findByText(/not available from this address/);
+});
+
+test('Cles d\'acces : creation echouee car deja existante (InvalidStateError) -> message clair, pas le code technique', async () => {
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  supabase.auth.registerPasskey.mockResolvedValue({
+    data: null,
+    error: { code: 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED', message: 'The authenticator was previously registered' },
+  });
+  setup({ subPage: 'securite/cle-acces' });
+  await screen.findByText('Get started');
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText('This passkey is already registered for this account.');
+  expect(screen.queryByText('The authenticator was previously registered')).not.toBeInTheDocument();
+  expect(screen.queryByText(/ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED/)).not.toBeInTheDocument();
 });
 
 test('Cles d\'acces : annulation par l\'utilisateur -> aucun message d\'erreur affiche', async () => {

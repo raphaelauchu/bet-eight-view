@@ -38,6 +38,25 @@ function SecurityPageUnifiee({ utilisateur, lang, t, onBack, onOpenSub }) {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const estGoogle = utilisateur?.app_metadata?.provider === 'google';
 
+  // Charge la liste des cles au chargement de la page pour savoir quel lien afficher : "Ajouter"
+  // (0 cle) ou "Gerer ma cle" (au moins une, singulier -- voir l'entete du fichier PasskeyFullScreenPage
+  // ci-dessous). `null` = chargement -- n'affiche NI l'un ni l'autre lien tant que la liste n'est
+  // pas revenue (jamais un flash du mauvais libelle). Remonte a chaque retour sur cette page
+  // (src/SettingsPage.js demonte/remonte SecurityPage a chaque changement de subPage), donc une
+  // suppression de cle sur /parametres/securite/cle-acces se reflete automatiquement ici au retour.
+  const [listePasskeys, setListePasskeys] = useState(null);
+
+  useEffect(() => {
+    if (estGoogle) return undefined;
+    let annule = false;
+    (async () => {
+      const { data, error } = await supabase.auth.passkey.list();
+      if (annule) return;
+      setListePasskeys(error ? [] : (data || []));
+    })();
+    return () => { annule = true; };
+  }, [estGoogle]);
+
   return (
     <div style={pageWrapStyle}>
       <Header onBack={onBack} title={t('settings_card_security_title')} />
@@ -47,8 +66,10 @@ function SecurityPageUnifiee({ utilisateur, lang, t, onBack, onOpenSub }) {
         <p style={{ margin: '8px 0 12px', color: 'var(--c-ccc)', fontSize: '13px', lineHeight: 1.6 }}>{t('passkey_section_desc')}</p>
         {estGoogle ? (
           <p style={{ margin: 0, color: 'var(--c-555)', fontSize: '13px', lineHeight: 1.6 }}>{t('passkey_google_unavailable')}</p>
-        ) : (
+        ) : listePasskeys === null ? null : listePasskeys.length === 0 ? (
           <button type="button" onClick={() => onOpenSub('securite/cle-acces')} style={lienFlecheStyle}>{t('passkey_add_link')}</button>
+        ) : (
+          <button type="button" onClick={() => onOpenSub('securite/cle-acces')} style={lienFlecheStyle}>{t('passkey_manage_link')}</button>
         )}
       </div>
 
@@ -306,6 +327,12 @@ function SectionConnexionsRecentes({ t, lang }) {
 // a reellement eu lieu (l'appareil a produit une assertion) mais qu'aucune cle d'acces enregistree
 // ne correspond -- la seule situation ou "aucune cle trouvee" peut etre distinguee de maniere
 // fiable d'une simple annulation.
+//
+// `ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED` (InvalidStateError navigateur, voir
+// node_modules/@supabase/auth-js/src/lib/webauthn.errors.ts:identifyRegistrationError) -- cet
+// authentificateur a deja une cle d'acces enregistree pour ce compte (ex. : cle deja creee sur cet
+// appareil mais la creation a echoue cote serveur, ou double-clic rapide sur "Commencer"). Message
+// clair, jamais le code technique brut.
 export function libellerErreurPasskey(error, t) {
   if (!error) return null;
   const code = error.code;
@@ -314,6 +341,7 @@ export function libellerErreurPasskey(error, t) {
   if (error.name === 'AuthUnknownError' && msg.includes('webauthn')) return t('passkey_error_unsupported');
   if (code === 'ERROR_INVALID_DOMAIN' || code === 'ERROR_INVALID_RP_ID') return t('passkey_error_origin');
   if (code === 'invalid_credentials') return t('passkey_error_not_found');
+  if (code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED') return t('passkey_error_already_exists');
   if (msg.includes('not allowed') || msg.includes('cancel') || msg.includes('abort') || msg.includes('timed out')) return null;
   return t('passkey_error_generic');
 }
@@ -358,9 +386,13 @@ export function PasskeyFullScreenPage({ utilisateur, lang, t, onBack }) {
     await chargerListe();
   }
 
+  // Titre singulier "Ma cle d'acces" des que l'utilisateur en a au moins une (mode gestion) --
+  // garde le titre generique d'inscription tant que la liste charge ou est vide.
+  const titre = (liste && liste.length > 0) ? t('passkey_manage_title') : t('passkey_fullscreen_title');
+
   return (
     <div style={pageWrapStyle}>
-      <Header onBack={onBack} title={t('passkey_fullscreen_title')} />
+      <Header onBack={onBack} title={titre} />
 
       <div style={{ textAlign: 'center', marginBottom: '28px' }}>
         <IconCadenasOriginal />
@@ -390,13 +422,13 @@ export function PasskeyFullScreenPage({ utilisateur, lang, t, onBack }) {
   );
 }
 
+// Pas d'en-tete interne ici -- le titre "Ma cle d'acces"/"My passkey" porte deja par le Header de
+// PasskeyFullScreenPage (voir plus haut) suffit, et aucun bouton d'ajout n'est rendu dans cet etat
+// (une seule cle geree a la fois, pas de mecanisme "en ajouter une autre" dans cette UI).
 function PasskeyListe({ t, lang, liste, onChange }) {
   return (
-    <div>
-      <p style={titreCarteStyle}>{t('passkey_list_title')}</p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '12px' }}>
-        {liste.map(p => <PasskeyLigne key={p.id} t={t} lang={lang} passkey={p} onChange={onChange} />)}
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      {liste.map(p => <PasskeyLigne key={p.id} t={t} lang={lang} passkey={p} onChange={onChange} />)}
     </div>
   );
 }

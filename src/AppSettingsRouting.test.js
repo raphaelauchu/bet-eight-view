@@ -152,7 +152,7 @@ test('depuis la page plein ecran des cles d\'acces, un premier retour navigateur
   fireEvent.click(screen.getByText('Settings'));
   await screen.findByText('Sign-in & security');
   fireEvent.click(screen.getByText('Sign-in & security'));
-  await screen.findByText('Passkeys');
+  await screen.findByText('Add a passkey →');
   expect(window.location.pathname).toBe('/parametres/securite');
 
   fireEvent.click(screen.getByText('Add a passkey →'));
@@ -162,6 +162,66 @@ test('depuis la page plein ecran des cles d\'acces, un premier retour navigateur
   simulateBack();
   await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite'));
   await screen.findByText('Passkeys');
+});
+
+// ===================== Cles d'acces (singulier) : bout en bout ajout/suppression (15 decembre
+// 2026) =====================
+// Un utilisateur gere AU PLUS une cle d'acces depuis cette UI -- "Connexion et securite" doit
+// refleter l'etat reel au retour de la page plein ecran : "Add a passkey" (0 cle) devient "Manage
+// my passkey" (singulier) des qu'une cle existe, et redevient "Add a passkey" des qu'elle est
+// supprimee. Contrairement a src/SettingsPage.test.js (unites isolees avec une liste fixe), ces
+// deux tests re-montent reellement SecurityPage via la navigation (comme en production) pour
+// prouver que le lien se met a jour sans rechargement de page.
+test('ajouter une premiere cle d\'acces : "Connexion et securite" passe de "Add a passkey" a "Manage my passkey" au retour', async () => {
+  mockSupabaseConnecte();
+  supabase.auth.registerPasskey.mockResolvedValue({ data: { id: 'p1', friendly_name: null, created_at: '2026-12-01T00:00:00Z' }, error: null });
+  render(<App />);
+  await ouvrirMenuProfil();
+  fireEvent.click(screen.getByText('Settings'));
+  await screen.findByText('Sign-in & security');
+  fireEvent.click(screen.getByText('Sign-in & security'));
+  await screen.findByText('Add a passkey →');
+
+  fireEvent.click(screen.getByText('Add a passkey →'));
+  await screen.findByText('Get started');
+
+  // Des que registerPasskey reussit, chargerListe() refait l'appel -- il renvoie desormais une
+  // cle. Ce meme mock persistant sert aussi au nouveau montage de SecurityPage apres le retour.
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: null, created_at: '2026-12-01T00:00:00Z' }], error: null });
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText('My passkey'); // titre singulier, page plein ecran en mode gestion
+
+  simulateBack();
+  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite'));
+  await screen.findByText('Manage my passkey →');
+  expect(screen.queryByText('Add a passkey →')).not.toBeInTheDocument();
+});
+
+test('supprimer l\'unique cle d\'acces : "Connexion et securite" revient de "Manage my passkey" a "Add a passkey" au retour', async () => {
+  mockSupabaseConnecte();
+  supabase.auth.passkey.list.mockResolvedValue({ data: [{ id: 'p1', friendly_name: 'MacBook', created_at: '2026-12-01T00:00:00Z' }], error: null });
+  supabase.auth.passkey.delete.mockResolvedValue({ data: null, error: null });
+  window.history.pushState({}, '', '/parametres/securite');
+  render(<App />);
+  await screen.findByText('Manage my passkey →');
+
+  fireEvent.click(screen.getByText('Manage my passkey →'));
+  await screen.findByText('MacBook');
+  expect(screen.getByText('My passkey')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Delete'));
+  await screen.findByText(/Delete this passkey/);
+
+  // Des que passkey.delete reussit, chargerListe() refait l'appel -- il renvoie desormais une
+  // liste vide. Ce meme mock persistant sert aussi au nouveau montage de SecurityPage au retour.
+  supabase.auth.passkey.list.mockResolvedValue({ data: [], error: null });
+  fireEvent.click(screen.getByText('Yes, delete'));
+  await screen.findByText('Get started'); // page plein ecran revient au flux d'ajout
+
+  simulateBack();
+  await waitFor(() => expect(window.location.pathname).toBe('/parametres/securite'));
+  await screen.findByText('Add a passkey →');
+  expect(screen.queryByText('Manage my passkey →')).not.toBeInTheDocument();
 });
 
 test('la suppression de compte reste accessible depuis Reglages > Informations personnelles (plus sur Connexion et securite)', async () => {
