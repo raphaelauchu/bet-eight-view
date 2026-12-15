@@ -1575,12 +1575,14 @@ function AppInner() {
       return <div style={{ minHeight: '100vh', backgroundColor: 'var(--c-080808)' }} />;
     }
 
-    // ===================== Parcours guide (guidedOnboarding, admins uniquement, 16 decembre 2026)
-    // ===================== Remplace ProfileSetup + l'onboarding ci-dessous EN UN SEUL ecran pour
-    // un admin ayant le drapeau actif (src/featureFlags.js, voir docs/FEATURE_FLAGS.md) -- un
-    // non-admin (ou un admin drapeau desactive) garde EXACTEMENT le parcours existant plus bas,
-    // inchange. N'intervient que si le profil et/ou l'onboarding ne sont pas deja completes (un
-    // compte deja configure n'y repasse jamais, meme pour un admin) -- `onComplete` re-execute
+    // ===================== Parcours guide (guidedOnboarding, 16 decembre 2026, actif pour TOUT
+    // nouvel utilisateur depuis le 16 decembre 2026) =====================
+    // Remplace ProfileSetup + l'onboarding ci-dessous EN UN SEUL ecran tant que le drapeau reste
+    // actif (src/featureFlags.js, voir docs/FEATURE_FLAGS.md -- coupable sans redeploiement via
+    // REACT_APP_FEATURE_GUIDED_ONBOARDING=false, ce qui fait retomber TOUT LE MONDE, admin ou
+    // non, sur le parcours existant juste en dessous, intact). N'intervient que si le profil et/ou
+    // l'onboarding ne sont pas deja completes -- un compte deja configure (inscrit avant ou apres
+    // ce changement) n'y repasse JAMAIS, meme si le drapeau est actif. `onComplete` re-execute
     // chargerProfil() (meme technique que ProfileSetup.onComplete juste en dessous) pour que
     // profileCompleted/onboardingCompleted refletent correctement ce que GuidedOnboarding vient
     // d'ecrire, avant de retomber sur la navigation normale de l'app.

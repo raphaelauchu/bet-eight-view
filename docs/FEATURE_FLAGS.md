@@ -11,25 +11,34 @@ Le système vit dans `src/featureFlags.js`.
 
 ## Ajouter un nouveau drapeau
 
-1. Ajoute une entrée dans l'objet `FEATURE_FLAGS` (toujours à `false` par défaut — un drapeau
-   qu'on ajoute est une fonctionnalité qu'on n'est pas encore prêt à montrer à tout le monde) :
+1. Ajoute une entrée dans l'objet `FEATURE_FLAGS` (généralement à `false` par défaut — un
+   drapeau qu'on ajoute est le plus souvent une fonctionnalité qu'on n'est pas encore prêt à
+   montrer à tout le monde, visible seulement en admin-preview le temps de la valider) :
 
    ```js
    export const FEATURE_FLAGS = {
      pool: false,
      poolTools: false,
      newsFeed: false,
-     guidedOnboarding: false,
+     guidedOnboarding: true,
      // nfl: false,
    };
    ```
 
-   `guidedOnboarding` (src/GuidedOnboarding.js, 16 décembre 2026) est un bon exemple d'un drapeau
-   qui remplace entièrement un parcours existant (ProfileSetup + l'onboarding, voir
-   `src/App.js`) plutôt que de cacher un simple bouton/une page : le composant écrit lui-même
+   `guidedOnboarding` (`src/GuidedOnboarding.js`) est un bon exemple du cycle de vie complet d'un
+   drapeau : il remplace entièrement un parcours existant (ProfileSetup + l'onboarding, voir
+   `src/App.js`) plutôt que de cacher un simple bouton/une page — le composant écrit lui-même
    TOUS les champs que les deux étapes existantes auraient écrits, pour que l'état
-   `profileCompleted`/`onboardingCompleted` lu par `src/App.js` reste cohérent une fois le
-   drapeau désactivé à nouveau ou pour un utilisateur qui n'est pas admin.
+   `profileCompleted`/`onboardingCompleted` lu par `src/App.js` reste cohérent quel que soit
+   l'état du drapeau. Livré d'abord à `false` (admin-preview uniquement, le temps de la
+   validation), puis passé à `true` le 16 décembre 2026 une fois prêt pour tout le monde — **un
+   drapeau n'est pas forcément voué à rester `false` pour toujours**, le flipper dans
+   `FEATURE_FLAGS` fait partie du cycle normal de livraison. L'ancien parcours
+   (`src/ProfileSetup.js` + `src/Onboarding.js`) reste intact dans le code comme repli : couper
+   le drapeau (localement, ou via `REACT_APP_FEATURE_GUIDED_ONBOARDING=false`, voir plus bas) y
+   fait retomber tout le monde instantanément, sans redéploiement de code. Un compte **déjà
+   inscrit** (profil et onboarding déjà complets) ne voit jamais ce parcours, quel que soit
+   l'état du drapeau — seule la création d'un nouveau profil en dépend.
 
 2. Dans le composant qui doit cacher/montrer la fonctionnalité, utilise :
    - `isFeatureEnabled('monDrapeau', { isAdmin })` si le composant connaît déjà `isAdmin`
@@ -54,19 +63,31 @@ Le système vit dans `src/featureFlags.js`.
    `AdminPreviewBadge` (`src/App.js`, clé i18n `admin_preview_badge`) à côté de l'entrée de menu
    ou en haut de la page — seulement quand la fonctionnalité n'est visible QUE grâce au statut
    admin (jamais quand le drapeau/la variable d'environnement l'active réellement pour tout le
-   monde).
+   monde). Calcule cette condition dynamiquement (`!isFeatureEnabled('monDrapeau', { isAdmin:
+   false })`, voir `src/App.js` pour `guidedOnboarding` et sa prop `showAdminPreviewBadge`) plutôt
+   que de coder en dur "admin uniquement" : le badge disparaît alors tout seul le jour où le
+   drapeau passe à `true` pour tout le monde (comme `guidedOnboarding` depuis le 16 décembre
+   2026), sans toucher au composant qui l'affiche — et réapparaît tout seul si le drapeau est
+   ensuite coupé pour tout le monde sauf les admins.
 
-## Activer un drapeau pour un aperçu Vercel
+## Activer/désactiver un drapeau pour un aperçu Vercel (ou en production)
 
 Chaque drapeau peut être forcé par une variable d'environnement, sans toucher à sa valeur par
-défaut dans `FEATURE_FLAGS` (donc sans affecter la production) :
+défaut dans `FEATURE_FLAGS` :
 
 ```
 REACT_APP_FEATURE_POOL=true
+REACT_APP_FEATURE_GUIDED_ONBOARDING=false
 ```
 
-Le nom suit toujours `REACT_APP_FEATURE_<NOM_DU_DRAPEAU_EN_MAJUSCULES>`. Accepte `true` ou `1`
-pour forcer l'activation, `false` ou `0` (ou toute autre valeur) pour forcer la désactivation.
+Le nom suit `REACT_APP_FEATURE_<NOM_DU_DRAPEAU_EN_SNAKE_CASE>` : le nom du drapeau (camelCase
+dans `FEATURE_FLAGS`, ex. `guidedOnboarding`) est automatiquement converti en SNAKE_CASE
+(`GUIDED_ONBOARDING`, pas `GUIDEDONBOARDING`) avant de chercher la variable — un drapeau d'un
+seul mot (`pool` → `POOL`) n'est pas affecté par cette conversion. Accepte `true` ou `1` pour
+forcer l'activation, `false` ou `0` (ou toute autre valeur) pour forcer la désactivation — y
+compris pour **couper** un drapeau qui vaut `true` par défaut dans `FEATURE_FLAGS` (c'est le cas
+d'usage de `REACT_APP_FEATURE_GUIDED_ONBOARDING=false` ci-dessus : utile pour un rollback rapide
+sans toucher au code, le temps d'investiguer un problème en production).
 
 - `REACT_APP_` est le préfixe **obligatoire** de Create React App pour qu'une variable soit
   exposée au bundle client (voir `src/supabase.js` pour le même usage avec les clés Supabase) —

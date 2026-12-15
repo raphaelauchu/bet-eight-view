@@ -57,12 +57,21 @@ function mockSupabaseConnecte() {
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 }
 
+const ORIGINAL_ENV = process.env;
+
 beforeEach(() => {
   jest.clearAllMocks();
+  // Le dernier test de ce fichier atteint delibarement l'ANCIEN parcours (ProfileSetup) --
+  // desormais remplace par defaut par src/GuidedOnboarding.js (FEATURE_FLAGS.guidedOnboarding=
+  // true depuis le 16 decembre 2026, voir src/featureFlags.js) : le coupe explicitement ici pour
+  // continuer a exercer le repli existant, intact et toujours fonctionnel.
+  process.env = { ...ORIGINAL_ENV, REACT_APP_FEATURE_GUIDED_ONBOARDING: 'false' };
   supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
   window.history.pushState({}, '', '/?page=profile');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
+
+afterAll(() => { process.env = ORIGINAL_ENV; });
 
 // "Informations personnelles" -- sous-page de la nouvelle page Reglages (src/SettingsPage.js),
 // qui contient desormais le bouton pilule "Delete profile" tout en bas (avant : "Connexion et

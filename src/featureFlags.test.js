@@ -14,6 +14,30 @@ describe('isFeatureEnabled', () => {
     expect(FEATURE_FLAGS.newsFeed).toBe(false);
   });
 
+  // guidedOnboarding est passe a `true` le 16 decembre 2026 (actif pour tout nouvel utilisateur,
+  // voir src/App.js/src/GuidedOnboarding.js) -- cas different des autres drapeaux ci-dessus,
+  // encore en admin-preview.
+  test('drapeau guidedOnboarding : actif par defaut (deploye a tout le monde, plus seulement les admins)', () => {
+    expect(FEATURE_FLAGS.guidedOnboarding).toBe(true);
+    expect(isFeatureEnabled('guidedOnboarding')).toBe(true);
+    expect(isFeatureEnabled('guidedOnboarding', { isAdmin: false })).toBe(true);
+  });
+
+  test('variable d\'environnement REACT_APP_FEATURE_GUIDED_ONBOARDING=false coupe le drapeau pour tout le monde, meme s\'il vaut true par defaut', () => {
+    process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
+    expect(isFeatureEnabled('guidedOnboarding')).toBe(false);
+    expect(isFeatureEnabled('guidedOnboarding', { isAdmin: false })).toBe(false);
+    // Un admin continue de le voir malgre tout (apercu admin toujours prioritaire).
+    expect(isFeatureEnabled('guidedOnboarding', { isAdmin: true })).toBe(true);
+  });
+
+  test('nom de variable d\'environnement multi-mots : camelCase converti en SNAKE_CASE (GUIDED_ONBOARDING, pas GUIDEDONBOARDING)', () => {
+    process.env.REACT_APP_FEATURE_GUIDEDONBOARDING = 'false'; // mauvais nom (sans underscore) -- ignore
+    expect(isFeatureEnabled('guidedOnboarding')).toBe(true); // retombe sur la valeur par defaut (true)
+    process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false'; // bon nom (SNAKE_CASE)
+    expect(isFeatureEnabled('guidedOnboarding')).toBe(false);
+  });
+
   test('un drapeau desactive reste desactive pour un non-admin', () => {
     expect(isFeatureEnabled('pool')).toBe(false);
     expect(isFeatureEnabled('pool', { isAdmin: false })).toBe(false);

@@ -1,14 +1,17 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
-// ===================== Parcours guide (guidedOnboarding) -- integration via App() (16 decembre
-// 2026) =====================
-// FEATURE_FLAGS.guidedOnboarding est desactive par defaut (src/featureFlags.js) -- un non-admin
-// garde EXACTEMENT le parcours existant (ProfileSetup puis OnboardingFlow, voir
-// src/AppProfileSetup.test.js pour cette couverture complete). Ici : seulement le branchement
-// isFeatureEnabled('guidedOnboarding', { isAdmin }) lui-meme -- un admin voit
-// src/GuidedOnboarding.js A LA PLACE des deux etapes existantes, un non-admin ne le voit jamais,
-// meme avec un profil incomplet.
+// ===================== Parcours guide (guidedOnboarding) -- integration via App() =====================
+// FEATURE_FLAGS.guidedOnboarding est ACTIF par defaut depuis le 16 decembre 2026
+// (src/featureFlags.js) : TOUT nouvel utilisateur (admin ou non) voit desormais
+// src/GuidedOnboarding.js a la place de ProfileSetup+OnboardingFlow, sans badge "Admin preview"
+// (il n'est plus en apercu reserve aux admins). Le drapeau reste coupable instantanement via
+// REACT_APP_FEATURE_GUIDED_ONBOARDING=false (voir docs/FEATURE_FLAGS.md) -- dans ce cas, TOUT LE
+// MONDE sauf les admins retombe sur l'ancien parcours existant, intact (voir
+// src/AppProfileSetup.test.js pour sa couverture complete) ; un admin continue de voir le
+// parcours guide meme coupe (apercu admin toujours prioritaire, avec le badge cette fois).
+// Un compte DEJA inscrit (profil complet) ne voit JAMAIS ce parcours, quel que soit l'etat du
+// drapeau -- seule la creation d'un nouveau profil en depend.
 jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
@@ -39,18 +42,16 @@ jest.mock('./Home', () => ({
 
 const UTILISATEUR = { id: 'u1', email: 'alex@example.com', user_metadata: { given_name: 'Alex', family_name: 'Tremblay' } };
 
-function mockSupabase({ isAdmin }) {
-  let row = null;
+function mockSupabase({ isAdmin, profilesRow = null }) {
+  let row = profilesRow;
   supabase.auth.getSession.mockResolvedValue({ data: { session: { user: UTILISATEUR } } });
   supabase.auth.getUser.mockResolvedValue({ data: { user: UTILISATEUR } });
   supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
   supabase.auth.signOut.mockResolvedValue({ error: null });
   supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
-  // Profil INCOMPLET au depart (aucune ligne) -- condition necessaire pour que la porte d'entree
-  // (profil ou le nouveau parcours guide) s'affiche du tout, voir src/App.js. `row` (comme
-  // src/AppProfileSetup.test.js:mockSupabase) reflete l'upsert de GuidedOnboarding.soumettre() --
-  // sans ca, le SELECT declenche par onComplete() (chargerProfil(), voir src/App.js) reverrait
-  // toujours "incomplet" et resterait bloque sur le parcours guide indefiniment.
+  // `row` (comme src/AppProfileSetup.test.js:mockSupabase) reflete l'upsert de
+  // GuidedOnboarding.soumettre() -- sans ca, le SELECT declenche par onComplete()
+  // (chargerProfil(), voir src/App.js) reverrait toujours "incomplet" et resterait bloque.
   supabase.rpc.mockImplementation((nom) => Promise.resolve({ data: nom === 'is_admin' ? isAdmin : true, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
@@ -81,31 +82,50 @@ beforeEach(() => {
 
 afterAll(() => { process.env = ORIGINAL_ENV; });
 
-test('drapeau desactive, non-admin : garde le parcours existant (ProfileSetup), jamais le parcours guide', async () => {
+test('drapeau actif par defaut, non-admin : voit le parcours guide (nouveau comportement, 16 decembre 2026), sans badge "Admin preview"', async () => {
+  mockSupabase({ isAdmin: false });
+  render(<App />);
+  await screen.findByText("Let's build your Betrics");
+  expect(screen.queryByText('Admin preview')).not.toBeInTheDocument();
+  expect(screen.queryByText('Complete your profile')).not.toBeInTheDocument();
+});
+
+test('drapeau actif par defaut, admin : voit aussi le parcours guide, sans badge non plus (actif pour tout le monde, plus un apercu admin)', async () => {
+  mockSupabase({ isAdmin: true });
+  render(<App />);
+  await screen.findByText("Let's build your Betrics");
+  expect(screen.queryByText('Admin preview')).not.toBeInTheDocument();
+});
+
+test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false), non-admin : retombe sur le parcours existant (ProfileSetup)', async () => {
+  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
   mockSupabase({ isAdmin: false });
   render(<App />);
   await screen.findByText('Complete your profile');
   expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
 });
 
-test('drapeau desactive, admin : voit le parcours guide (apercu admin) a la place de ProfileSetup', async () => {
+test('drapeau coupe, admin : voit quand meme le parcours guide, CETTE FOIS avec le badge "Admin preview" (apercu admin toujours prioritaire)', async () => {
+  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
   mockSupabase({ isAdmin: true });
   render(<App />);
   await screen.findByText("Let's build your Betrics");
   expect(screen.getByText('Admin preview')).toBeInTheDocument();
+});
+
+test('compte DEJA inscrit (profil et onboarding complets) : va directement a l\'app, jamais le parcours guide, meme drapeau actif', async () => {
+  mockSupabase({
+    isAdmin: false,
+    profilesRow: { profile_completed_at: '2026-01-01T00:00:00.000Z', onboarding_completed: true, username: 'alex' },
+  });
+  render(<App />);
+  await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
   expect(screen.queryByText('Complete your profile')).not.toBeInTheDocument();
 });
 
-test('variable d\'environnement REACT_APP_FEATURE_GUIDEDONBOARDING=true : active le parcours guide pour un non-admin, SANS le badge "Admin preview"', async () => {
-  process.env.REACT_APP_FEATURE_GUIDEDONBOARDING = 'true';
+test('parcours guide complet (nouvel utilisateur normal, pas admin) : ecrit sur profiles, marque onboarding_completed, puis atterrit sur l\'app', async () => {
   mockSupabase({ isAdmin: false });
-  render(<App />);
-  await screen.findByText("Let's build your Betrics");
-  expect(screen.queryByText('Admin preview')).not.toBeInTheDocument();
-});
-
-test('parcours guide complet (admin) : ecrit sur profiles, marque onboarding_completed, puis atterrit sur l\'app', async () => {
-  mockSupabase({ isAdmin: true });
   render(<App />);
   await screen.findByText("Let's build your Betrics");
 

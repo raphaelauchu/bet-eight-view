@@ -8,14 +8,19 @@ import { formatOdds } from './oddsFormat';
 import { playOnboardingVoice, VOICE_TEXTS } from './onboardingVoice';
 import { useIsMobile } from './useIsMobile';
 
-// ===================== Parcours guide de configuration du compte (16 decembre 2026) ===============
-// Derriere FEATURE_FLAGS.guidedOnboarding (src/featureFlags.js, desactive par defaut, visible
-// seulement pour les admins -- voir src/App.js, seul endroit qui decide de l'afficher a la place
-// de ProfileSetup+OnboardingFlow). Remplace les DEUX etapes existantes en une seule : ecrit
-// directement sur `profiles` TOUS les champs que ProfileSetup aurait ecrits (nom/pseudo/region/
-// age) ET marque l'onboarding complete, pour que l'etat profileCompleted/onboardingCompleted lu
-// par src/App.js reste coherent -- le "profile gate" n'est pas casse, seulement court-circuite en
-// une seule traversee pour les admins qui testent ce drapeau.
+// ===================== Parcours guide de configuration du compte (16 decembre 2026, actif pour
+// TOUT nouvel utilisateur depuis le 16 decembre 2026) ===============
+// Derriere FEATURE_FLAGS.guidedOnboarding (src/featureFlags.js -- actif par defaut, coupable sans
+// redeploiement via REACT_APP_FEATURE_GUIDED_ONBOARDING=false) -- voir src/App.js, seul endroit
+// qui decide de l'afficher a la place de ProfileSetup+OnboardingFlow. Remplace les DEUX etapes
+// existantes en une seule : ecrit directement sur `profiles` TOUS les champs que ProfileSetup
+// aurait ecrits (nom/pseudo/region/age) ET marque l'onboarding complete, pour que l'etat
+// profileCompleted/onboardingCompleted lu par src/App.js reste coherent -- le "profile gate"
+// n'est pas casse, seulement court-circuite en une seule traversee. Un compte DEJA inscrit
+// (profil et onboarding deja completes, avant ou apres ce changement) n'y repasse jamais, quel
+// que soit l'etat du drapeau -- voir la condition dans src/App.js. Si le drapeau est coupe,
+// `showAdminPreviewBadge` (voir plus bas) redevient vrai pour un admin uniquement : le parcours
+// reste alors visible pour lui seul, exactement comme pendant sa periode de validation admin-only.
 //
 // Ecran d'accueil (orbe anime + "Commencer", debloque l'audio) puis 5 etapes, barre de progression
 // en bas (Retour/Continuer, Entree continue), AUCUN bouton pour quitter le parcours (un lien

@@ -22,22 +22,34 @@ export const FEATURE_FLAGS = {
   newsFeed: false,
   // Parcours guide de configuration du compte (ecran d'accueil anime + 5 etapes, apercu en direct
   // du dashboard, voix IA en anglais) -- src/GuidedOnboarding.js, remplace ProfileSetup +
-  // l'onboarding actuel UNIQUEMENT quand ce drapeau est actif (voir src/App.js). Pas encore
-  // offert : encore en validation (contenu, voix, design) avant un lancement progressif.
-  guidedOnboarding: false,
+  // l'onboarding actuel pour TOUT nouvel utilisateur (actif le 16 decembre 2026, apres une periode
+  // de validation admin-only). Ne touche jamais un compte deja inscrit : le parcours ne s'affiche
+  // qu'a la creation d'un profil (profileCompleted===false ou onboardingCompleted===false, voir
+  // src/App.js), jamais pour un profil deja complet. L'ancien parcours (src/ProfileSetup.js +
+  // src/Onboarding.js) reste intact dans le code, pret a servir de repli si ce drapeau est coupe
+  // (localement ou via REACT_APP_FEATURE_GUIDED_ONBOARDING=false, voir envOverride plus bas).
+  guidedOnboarding: true,
   // Futurs sports (pas encore construits -- un drapeau par sport le moment venu) :
   // nfl: false,
   // mlb: false,
   // nba: false,
 };
 
-// Variable d'environnement qui force un drapeau (ex. REACT_APP_FEATURE_POOL=true) -- permet a un
-// apercu Vercel d'activer une fonctionnalite cachee SANS toucher a la valeur par defaut utilisee
-// en production (voir docs/FEATURE_FLAGS.md). `REACT_APP_` est le prefixe obligatoire de
-// Create React App pour qu'une variable soit exposee au bundle client (voir src/supabase.js pour
-// le meme usage) -- inlinee au moment du build, jamais lue dynamiquement a l'exécution.
+// Variable d'environnement qui force un drapeau (ex. REACT_APP_FEATURE_POOL=true, ou
+// REACT_APP_FEATURE_GUIDED_ONBOARDING=false pour COUPER un drapeau actif par defaut) -- permet a
+// un apercu Vercel (ou un deploiement de production) d'activer/desactiver une fonctionnalite SANS
+// toucher a la valeur par defaut dans FEATURE_FLAGS (voir docs/FEATURE_FLAGS.md). `REACT_APP_` est
+// le prefixe obligatoire de Create React App pour qu'une variable soit exposee au bundle client
+// (voir src/supabase.js pour le meme usage) -- inlinee au moment du build, jamais lue dynamiquement
+// a l'execution. Le nom du drapeau (camelCase, ex. `guidedOnboarding`) est converti en
+// SNAKE_CASE avant de chercher la variable (`GUIDED_ONBOARDING`, pas `GUIDEDONBOARDING` --
+// insere un `_` avant chaque majuscule precedee d'une minuscule/chiffre) ; un drapeau d'un seul
+// mot (`pool`) n'est pas affecte par cette conversion.
+function nomEnvVar(nom) {
+  return nom.replace(/([a-z0-9])([A-Z])/g, '$1_$2').toUpperCase();
+}
 function envOverride(nom) {
-  const valeur = process.env[`REACT_APP_FEATURE_${nom.toUpperCase()}`];
+  const valeur = process.env[`REACT_APP_FEATURE_${nomEnvVar(nom)}`];
   if (valeur == null) return undefined;
   return valeur === 'true' || valeur === '1';
 }
