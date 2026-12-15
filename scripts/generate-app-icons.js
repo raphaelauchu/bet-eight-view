@@ -15,9 +15,13 @@
 //     occupant ~80% du canevas (marge transparente ~10% de chaque cote), rayon de coin ~22% de
 //     CE carre interieur (pas du canevas entier) -- a 1024px ca donne un rayon ~180px, tres
 //     proche du gabarit Big Sur officiel d'Apple (~185px/1024px). purpose "any" dans le manifest.
+//     Le logo est recadre (LOGO_ZOOM) pour occuper ~60-65% du carre noir, pas seulement les
+//     ~57% qu'il occupe nativement dans public/logo512.png.
 //   - maskable-512.png : fond noir PLEIN jusqu'aux bords (aucune transparence, le systeme
 //     applique son propre decoupage), logo dans une zone sure centrale de ~60% du canevas.
-//     purpose "maskable" dans le manifest -- JAMAIS melange avec les icones "any" ci-dessus.
+//     Genere mais PLUS reference dans le manifest (Chrome macOS la choisissait en priorite sur
+//     les icones "any" arrondies, ramenant le carre noir plein avec coins droits au Launchpad) --
+//     fichier garde dans public/icons/ pour un usage futur eventuel.
 //   - apple-touch-icon.png (180px) : carre PLEIN sans transparence ni arrondi (iOS applique deja
 //     son propre masque + brillant), logo centre avec une legere marge. Ecrit aussi a la racine
 //     de public/ (public/apple-touch-icon.png) : repli que Safari/iOS cherchent par defaut meme
@@ -41,6 +45,11 @@ const TRANSPARENT_RGBA = { r: 0, g: 0, b: 0, alpha: 0 };
 const ANY_SIZES = [192, 256, 384, 512, 1024];
 const INNER_RATIO = 0.8; // le carre noir arrondi occupe 80% du canevas (marge transparente ~10% de chaque cote)
 const RADIUS_RATIO = 0.22; // rayon de coin relatif a la taille du carre INTERIEUR (pas du canevas)
+// Dans public/logo512.png, le logo ("B") ne remplit que ~57% du cadre source (mesure via sharp
+// .trim()). Sans correction, une fois replace dans le carre interieur arrondi, il parait trop
+// petit. LOGO_ZOOM recadre le centre du master avant redimensionnement pour que le logo occupe
+// ~62% du carre noir (zone cible 60-65% demandee).
+const LOGO_ZOOM = 1.1;
 const MASKABLE_SIZE = 512;
 const MASKABLE_SAFE_RATIO = 0.6; // le logo occupe ~60% du canevas maskable (zone sure)
 const APPLE_TOUCH_SIZE = 180;
@@ -55,13 +64,25 @@ function roundedSquareMaskSvg(size, radius) {
   );
 }
 
+// Recadre le centre du master (fond noir plein) pour agrandir le logo d'un facteur LOGO_ZOOM
+// avant de le placer dans le carre interieur arrondi des icones "any".
+async function zoomMaster() {
+  const { width, height } = await sharp(MASTER).metadata();
+  const cropWidth = Math.round(width / LOGO_ZOOM);
+  const cropHeight = Math.round(height / LOGO_ZOOM);
+  const left = Math.round((width - cropWidth) / 2);
+  const top = Math.round((height - cropHeight) / 2);
+  return sharp(MASTER).extract({ left, top, width: cropWidth, height: cropHeight }).toBuffer();
+}
+
 async function buildAnyIcon(size) {
   const innerSize = Math.round(size * INNER_RATIO);
   const radius = Math.round(innerSize * RADIUS_RATIO);
   const offset = Math.round((size - innerSize) / 2);
 
   const mask = roundedSquareMaskSvg(innerSize, radius);
-  const resizedLogo = await sharp(MASTER).resize(innerSize, innerSize, { fit: 'fill' }).toBuffer();
+  const zoomedLogo = await zoomMaster();
+  const resizedLogo = await sharp(zoomedLogo).resize(innerSize, innerSize, { fit: 'fill' }).toBuffer();
   const roundedInner = await sharp(resizedLogo)
     .composite([{ input: mask, blend: 'dest-in' }])
     .png()

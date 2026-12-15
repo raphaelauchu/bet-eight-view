@@ -16,20 +16,18 @@ test('every icon entry in manifest.json points to a file that exists in public/'
   });
 });
 
-test('manifest has a distinct 512x512 "any" icon and a distinct "maskable" icon', () => {
+test('manifest has distinct 512x512 and 1024x1024 "any" icons, and no "maskable" entry', () => {
   const any512 = manifest.icons.find(icon => icon.sizes === '512x512' && icon.purpose === 'any');
-  const maskable = manifest.icons.find(icon => icon.purpose === 'maskable');
+  const any1024 = manifest.icons.find(icon => icon.sizes === '1024x1024' && icon.purpose === 'any');
 
   expect(any512).toBeTruthy();
-  expect(maskable).toBeTruthy();
-  expect(stripQuery(any512.src)).not.toBe(stripQuery(maskable.src));
+  expect(any1024).toBeTruthy();
+  expect(stripQuery(any512.src)).not.toBe(stripQuery(any1024.src));
 
-  // Never mix "any" and "maskable" purposes on the same icon entry.
-  manifest.icons.forEach(icon => {
-    if (icon.purpose) {
-      expect(icon.purpose.split(' ')).not.toEqual(expect.arrayContaining(['any', 'maskable']));
-    }
-  });
+  // Chrome macOS picks a "maskable" icon over the rounded "any" ones, bringing back the
+  // full-bleed black square with square corners at the Launchpad -- keep it out of the manifest.
+  const maskable = manifest.icons.find(icon => (icon.purpose || '').split(' ').includes('maskable'));
+  expect(maskable).toBeUndefined();
 });
 
 test('index.html references icon files that exist in public/', () => {
