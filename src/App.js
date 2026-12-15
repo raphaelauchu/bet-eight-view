@@ -149,18 +149,9 @@ function IconShield({ color = 'currentColor', size = 18 }) {
   );
 }
 
-// IconUser/IconAward : entrees "Mon profil"/"Betrics Rank" du menu de profil (refonte style
-// Wealthsimple, 14 decembre 2026 -- voir ProfileMenuButton), trait fin comme les autres icones de
-// ce fichier, dessinees pour l'occasion (pas copiees d'un jeu d'icones existant).
-function IconUser({ color = 'currentColor', size = 16 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" />
-    </svg>
-  );
-}
-
+// IconAward : entree "Betrics Rank" du menu de profil (refonte style Wealthsimple,
+// 14 decembre 2026 -- voir ProfileMenuButton), trait fin comme les autres icones de ce fichier,
+// dessinee pour l'occasion (pas copiee d'un jeu d'icones existant).
 function IconAward({ color = 'currentColor', size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -191,11 +182,9 @@ function IconExpand({ color = 'currentColor', size = 16 }) {
 //
 // ===================== Sections (refonte style Wealthsimple, 14 decembre 2026) =====================
 // Un seul trait fin (1px, var(--c-1e1e1e), coherent clair/sombre) separe chaque groupe, jamais de
-// titre de section textuel : en-tete (avatar+pseudo) | Compte (Mon profil, Betrics Rank,
-// extraItems) | Preferences (Apparence, Langue) | Parametres (Parametres, puis Admin juste en
-// dessous pour un admin) | Deconnexion seule. L'ordre/comportement de chaque entree existante est
-// inchange, seul le regroupement change -- voir le resume de la tache qui a introduit ces
-// sections pour le detail communique a l'utilisateur.
+// titre de section textuel : en-tete (avatar+pseudo, role="menuitem", SEULE facon d'ouvrir le
+// Profil depuis ce menu) | Compte (Betrics Rank, extraItems) | Preferences (Apparence, Langue) |
+// Parametres (Parametres, puis Admin juste en dessous pour un admin) | Deconnexion seule.
 export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, onGoToRank = () => {}, t, popupPosition = 'up', isMobile = false, extraItems = [], isAdmin = false, onGoToAdmin }) {
   const [ouvert, setOuvert] = useState(false);
   const [sousMenu, setSousMenu] = useState(null); // 'apparence' | 'langue' | null
@@ -269,27 +258,27 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
     );
   }
 
-  // Ligne d'en-tete cliquable (avatar + "@pseudo"/prenom) -- ouvre le Profil directement, en plus
-  // de l'entree "Mon profil" de la section "Compte" plus bas (meme destination, refonte du
-  // 14 decembre 2026). Jamais le courriel : visible uniquement dans Reglages > Connexion et
-  // securite (src/SettingsPage.js).
+  // Ligne d'en-tete cliquable (avatar + "@pseudo"/prenom) -- SEULE facon d'ouvrir le Profil
+  // depuis ce menu (l'entree separee "Mon profil" de la section "Compte" a ete retiree le
+  // 14 decembre 2026 : redondante avec cette ligne). role="menuitem" + aria-label dedie (le
+  // contenu visuel seul, "@pseudo", ne decrit pas l'action) + chevron a droite pour que ce soit
+  // clairement reconnaissable comme un item de menu cliquable, pas juste un en-tete decoratif.
+  // Jamais le courriel : visible uniquement dans Reglages > Connexion et securite
+  // (src/SettingsPage.js).
   const corpsMenu = (
     <>
-      <button onClick={() => { onGoToProfile(); fermer(); }}
+      <button onClick={() => { onGoToProfile(); fermer(); }} role="menuitem" aria-label={t('menu_view_profile')}
         style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: isMobile ? '6px 44px 10px 12px' : '6px 12px 10px', borderBottom: '1px solid var(--c-1e1e1e)', marginBottom: '4px', background: 'none', border: 'none', borderBottomColor: 'var(--c-1e1e1e)', cursor: 'pointer', boxSizing: 'border-box' }}
-        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
+        onFocus={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onBlur={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <div style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#f97316', color: 'white', fontWeight: '900', fontSize: '12px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           {avatarUrl ? <img src={avatarUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : initiale}
         </div>
-        <div style={{ color: 'var(--c-white)', fontSize: '13px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{handleAffiche || '?'}</div>
+        <div style={{ flex: 1, color: 'var(--c-white)', fontSize: '13px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{handleAffiche || '?'}</div>
+        <IconChevronRight color="var(--c-666)" size={14} />
       </button>
 
       {/* ===================== Section "Compte" ===================== */}
-      <button onClick={() => { onGoToProfile(); fermer(); }} style={itemStyle}
-        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-        <IconUser color="var(--c-888)" size={16} />
-        <span>{t('menu_my_profile')}</span>
-      </button>
       <button onClick={() => { onGoToRank(); fermer(); }} style={itemStyle}
         onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <IconAward color="var(--c-888)" size={16} />

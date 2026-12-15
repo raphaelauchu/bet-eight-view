@@ -186,13 +186,39 @@ test('ouvrir la feuille de profil puis cliquer a l\'interieur (ex. Apparence) ne
 
 // La ligne d'en-tete (avatar + nom) est desormais cliquable -- elle ouvre le profil ET ferme la
 // feuille (refonte nav du 2 decembre 2026, voir src/AppSettingsRouting.test.js pour l'integration
-// complete a travers App()).
+// complete a travers App()). C'est la SEULE facon d'ouvrir le profil depuis ce menu depuis le
+// 14 decembre 2026 (l'entree separee "Mon profil" a ete retiree, redondante).
 test('cliquer sur la ligne d\'en-tete (nom) du menu de profil ouvre le profil', () => {
   const onGoToProfile = jest.fn();
   renderTopBar({ onGoToProfile });
   fireEvent.click(screen.getByLabelText('Réglages'));
   fireEvent.click(screen.getByText('Alex'));
   expect(onGoToProfile).toHaveBeenCalledTimes(1);
+});
+
+test('la ligne d\'en-tete est reconnaissable comme un item de menu cliquable : role="menuitem", aria-label dedie, chevron a droite', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+
+  const ligneEnTete = screen.getByRole('menuitem', { name: 'Voir mon profil' });
+  expect(ligneEnTete).toBeInTheDocument();
+  expect(ligneEnTete).toHaveTextContent('Alex');
+  expect(ligneEnTete).toHaveStyle({ cursor: 'pointer' });
+
+  // Fond au survol ET au focus clavier (pas seulement au survol souris) -- jsdom/cssstyle ne
+  // retient pas `var(...)` pour backgroundColor (meme limitation connue que le test des traits
+  // fins plus bas), donc on verifie seulement que les gestionnaires existent et ne plantent pas.
+  expect(() => { fireEvent.mouseEnter(ligneEnTete); fireEvent.mouseLeave(ligneEnTete); }).not.toThrow();
+  expect(() => { fireEvent.focus(ligneEnTete); fireEvent.blur(ligneEnTete); }).not.toThrow();
+
+  expect(ligneEnTete.querySelector('svg')).toBeTruthy(); // chevron (pas d'avatarUrl ici, donc pas d'<img>)
+});
+
+test('plus d\'entree separee "Mon profil" dans le menu', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  expect(screen.queryByText('Mon profil')).not.toBeInTheDocument();
+  expect(screen.queryByText('My profile')).not.toBeInTheDocument();
 });
 
 // ===================== Ordre de la navigation + Admin dans le menu de profil =====================
@@ -247,13 +273,14 @@ test('MoreSheet : "Admin" n\'apparait plus dans la feuille "..." (Paris/Bankroll
   expect(screen.queryByText('Admin')).not.toBeInTheDocument();
 });
 
-// ===================== Sections du menu de profil (refonte style Wealthsimple, 14 decembre 2026)
-// =====================
-// En-tete | Compte (Mon profil, Betrics Rank) | Preferences (Apparence, Langue) | Parametres
-// (Parametres, puis Admin pour un admin) | Deconnexion -- separes par un trait fin (1px,
-// var(--c-1e1e1e)), jamais par un titre de section textuel.
+// ===================== Sections du menu de profil (refonte style Wealthsimple, 14 decembre 2026,
+// entree "Mon profil" retiree le 14 decembre 2026 -- redondante avec l'en-tete) =====================
+// En-tete (role="menuitem", seule facon d'ouvrir le Profil) | Compte (Betrics Rank) |
+// Preferences (Apparence, Langue) | Parametres (Parametres, puis Admin pour un admin) |
+// Deconnexion -- separes par un trait fin (1px, var(--c-1e1e1e)), jamais par un titre de section
+// textuel.
 
-test('menu de profil : ordre des entrees -- Mon profil, Betrics Rank, Apparence, Langue, Parametres, Admin, Deconnexion', () => {
+test('menu de profil : ordre des entrees -- Betrics Rank, Apparence, Langue, Parametres, Admin, Deconnexion', () => {
   const onGoToAdmin = jest.fn();
   render(
     <ProfileMenuButton
@@ -265,11 +292,14 @@ test('menu de profil : ordre des entrees -- Mon profil, Betrics Rank, Apparence,
   );
   fireEvent.click(screen.getByLabelText('Réglages'));
 
+  // Plus d'entree separee "Mon profil".
+  expect(screen.queryByText('Mon profil')).not.toBeInTheDocument();
+
+  // getAllByRole('button') n'inclut plus la ligne d'en-tete (role="menuitem" explicite, pas
+  // "button") -- plus besoin d'exclure "Admin User" (displayName) qui aurait sinon contenu
+  // "Admin" comme sous-chaine et fausse l'ordre detecte.
   const libelles = screen.getAllByRole('button').map(b => b.textContent.trim());
-  // Comparaison STRICTE (pas "includes") : la ligne d'en-tete affiche "Admin User" (displayName),
-  // qui contiendrait sinon "Admin" comme sous-chaine et fausserait l'ordre detecte.
   const idx = (label) => libelles.findIndex(l => l === label);
-  expect(idx('Mon profil')).toBeLessThan(idx('Betrics Rank'));
   expect(idx('Betrics Rank')).toBeLessThan(idx('Apparence'));
   expect(idx('Apparence')).toBeLessThan(idx('Langue'));
   expect(idx('Langue')).toBeLessThan(idx('Réglages'));
@@ -307,7 +337,7 @@ test('menu de profil : 4 traits fins separent En-tete | Compte | Preferences | P
   expect(screen.queryByText('Préférences')).not.toBeInTheDocument();
 });
 
-test('menu de profil : "Mon profil" et "Betrics Rank" appellent respectivement onGoToProfile/onGoToRank et ferment le menu', () => {
+test('menu de profil : "Betrics Rank" appelle onGoToRank et ferme le menu ; la ligne d\'en-tete appelle onGoToProfile et ferme le menu', () => {
   const onGoToProfile = jest.fn();
   const onGoToRank = jest.fn();
   render(
@@ -323,8 +353,9 @@ test('menu de profil : "Mon profil" et "Betrics Rank" appellent respectivement o
   expect(screen.queryByText('Apparence')).not.toBeInTheDocument(); // le menu s'est referme
 
   fireEvent.click(screen.getByLabelText('Réglages'));
-  fireEvent.click(screen.getByText('Mon profil'));
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Voir mon profil' }));
   expect(onGoToProfile).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument(); // le menu s'est referme aussi depuis l'en-tete
 });
 
 // ===================== Selection de l'apparence (Sombre/Clair/Systeme, 5 decembre 2026) ==========
