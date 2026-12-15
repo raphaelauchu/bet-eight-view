@@ -69,7 +69,12 @@ function AlternatingBlock({ id, reverse, tag, title, desc, bullets, shot }) {
   );
 }
 
-function HomeAlternating({ lang }) {
+// `poolEnabled` (src/featureFlags.js) : cache le bloc marketing du Pool sur l'accueil public
+// quand le Pool n'est pas offert (beta/lancement, 14 decembre 2026) -- jamais supprime, voir
+// src/Landing.js:Landing (prop transmise depuis src/PublicSite.js, qui a deja calcule
+// useFeature('pool') une seule fois pour toute la page publique). Ce composant n'est de toute
+// facon monte que quand LANDING_V2_ENABLED=false (voir Landing ci-dessous) -- double garde-fou.
+function HomeAlternating({ lang, poolEnabled }) {
   const t = getT(lang);
   const poolTags = [1, 2, 3, 4, 5, 6, 7].map(n => t(`landing_block_pool_tag${n}`));
   return (
@@ -82,15 +87,17 @@ function HomeAlternating({ lang }) {
         bullets={[t('landing_block_analyses_b1'), t('landing_block_analyses_b2'), t('landing_block_analyses_b3')]}
         shot={{ src: '/landing/analyses-matchup.png', alt: t('landing_block_analyses_shot_alt'), placeholderLabel: t('landing_block_analyses_shot_alt'), exampleLabel: t('ws_example_tag') }}
       />
-      <AlternatingBlock
-        id="pool-apercu"
-        reverse
-        tag={t('landing_block_pool_tag')}
-        title={t('landing_block_pool_title')}
-        desc={t('landing_block_pool_desc')}
-        bullets={poolTags}
-        shot={{ src: '/landing/pool-formation.png', alt: t('landing_block_pool_shot_alt'), placeholderLabel: t('landing_block_pool_shot_alt'), exampleLabel: t('ws_example_tag') }}
-      />
+      {poolEnabled && (
+        <AlternatingBlock
+          id="pool-apercu"
+          reverse
+          tag={t('landing_block_pool_tag')}
+          title={t('landing_block_pool_title')}
+          desc={t('landing_block_pool_desc')}
+          bullets={poolTags}
+          shot={{ src: '/landing/pool-formation.png', alt: t('landing_block_pool_shot_alt'), placeholderLabel: t('landing_block_pool_shot_alt'), exampleLabel: t('ws_example_tag') }}
+        />
+      )}
       <AlternatingBlock
         id="bankroll"
         tag={t('landing_block_bankroll_tag')}
@@ -191,7 +198,7 @@ export function homePageMeta(lang) {
   return { title: t('home_meta_title'), description: t('home_meta_description') };
 }
 
-export default function Landing({ lang, onOpenAuth }) {
+export default function Landing({ lang, onOpenAuth, poolEnabled = false }) {
   // LANDING_V2_ENABLED (src/landingConfig.js) : la V2 ne garde QUE le hero + la section
   // Fonctions (qui porte deja sa propre bande CTA "Commencer") -- les anciennes sections
   // (HomeAlternating, ForWho, HomeFaq, HomeFinalCta) ne sont plus montees sous ce drapeau, demande
@@ -208,7 +215,7 @@ export default function Landing({ lang, onOpenAuth }) {
   return (
     <main className="ws-root">
       <HomeHero lang={lang} onOpenAuth={onOpenAuth} />
-      <HomeAlternating lang={lang} />
+      <HomeAlternating lang={lang} poolEnabled={poolEnabled} />
       <ForWho lang={lang} />
       <HomeFaq lang={lang} />
       <HomeFinalCta lang={lang} onOpenAuth={onOpenAuth} />

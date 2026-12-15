@@ -6,13 +6,32 @@ import Navbar from './Navbar';
 // menu mobile plein ecran accessible. jsdom n'a pas de vrai layout (pas de media query
 // appliquee visuellement) : on teste la presence/etat du DOM, pas le CSS responsive lui-meme.
 
-function setup(lang = 'fr') {
+function setup(lang = 'fr', poolEnabled) {
   const navigate = jest.fn();
   const setLang = jest.fn();
   const onOpenAuth = jest.fn();
-  const utils = render(<Navbar lang={lang} setLang={setLang} navigate={navigate} onOpenAuth={onOpenAuth} />);
+  const props = { lang, setLang, navigate, onOpenAuth };
+  if (poolEnabled !== undefined) props.poolEnabled = poolEnabled;
+  const utils = render(<Navbar {...props} />);
   return { ...utils, navigate, setLang, onOpenAuth };
 }
+
+// ===================== Pool pas offert pour la beta/le lancement (14 decembre 2026) ==============
+// `poolEnabled` par defaut a `true` ici (comportement historique inchange quand aucun appelant ne
+// le precise) -- src/PublicSite.js, le seul vrai appelant en production, passe toujours la vraie
+// valeur de useFeature('pool') (false par defaut, voir src/featureFlags.js).
+test('poolEnabled=false : le lien "Pool" disparait du menu desktop, du menu mobile, ET du groupe Pool du mega menu Outils', () => {
+  const { navigate } = setup('fr', false);
+  expect(screen.queryByText('Pool')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByText('Outils'));
+  expect(screen.queryByText('Pool de hockey')).not.toBeInTheDocument();
+  expect(screen.getByText('Fiche détaillée pour chaque joueur de la LNH.')).toBeInTheDocument(); // les autres groupes restent
+
+  fireEvent.click(screen.getByLabelText('Ouvrir le menu'));
+  expect(screen.queryByText('Pool', { selector: '.ws-mobile-top-link' })).not.toBeInTheDocument();
+  expect(navigate).not.toHaveBeenCalledWith('/pool');
+});
 
 // ===================== Mega menu "Outils" =====================
 

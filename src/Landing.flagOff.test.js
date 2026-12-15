@@ -9,9 +9,13 @@ import Landing from './Landing';
 // (drapeau actif, V2 : hero + Fonctions seulement, plus aucune de ces anciennes sections).
 jest.mock('./landingConfig', () => ({ LANDING_V2_ENABLED: false }));
 
-function setup(lang = 'fr') {
+// `poolEnabled` par defaut a `true` ici (contrairement au defaut reel de Landing, `false` --
+// voir src/featureFlags.js) : CE fichier teste la structure complete de l'ancienne page, pas le
+// masquage du Pool (beta/lancement du 14 decembre 2026, voir src/LandingPoolFlag.test.js pour
+// ce comportement specifique, dans les deux etats V2/ancienne page).
+function setup(lang = 'fr', poolEnabled = true) {
   const onOpenAuth = jest.fn();
-  return { ...render(<Landing lang={lang} onOpenAuth={onOpenAuth} />), onOpenAuth };
+  return { ...render(<Landing lang={lang} onOpenAuth={onOpenAuth} poolEnabled={poolEnabled} />), onOpenAuth };
 }
 
 test('ancienne page complete restauree quand le drapeau est desactive', () => {
@@ -99,6 +103,16 @@ test('WindowFrame : si l\'image echoue, un emplacement propre (sans icone cassee
   fireEvent.error(img);
   expect(frame.querySelector('.ws-window-img')).not.toBeInTheDocument();
   expect(frame.querySelector('.ws-window-placeholder')).toBeInTheDocument();
+});
+
+// ===================== Pool pas offert pour la beta/le lancement (14 decembre 2026) ==============
+test('poolEnabled=false (defaut reel de Landing, voir src/featureFlags.js) : le bloc marketing du Pool disparait, les 3 autres restent', () => {
+  render(<Landing lang="fr" onOpenAuth={jest.fn()} />); // poolEnabled non passe -> defaut false
+  expect(document.getElementById('pool-apercu')).not.toBeInTheDocument();
+  expect(screen.queryByText('Un pool qui tourne toute la saison.')).not.toBeInTheDocument();
+  expect(document.getElementById('analyses')).toBeInTheDocument();
+  expect(document.getElementById('bankroll')).toBeInTheDocument();
+  expect(document.getElementById('outils')).toBeInTheDocument();
 });
 
 test('boutons d\'inscription : ancien hero et CTA finale ouvrent tous les deux Auth en mode inscription', () => {

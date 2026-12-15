@@ -4,6 +4,7 @@ import { getT } from './i18n';
 import { ACCOUNT_KIND_OPTIONS } from './AddAccountBody';
 import { MiniSparkline } from './Bankroll';
 import { ONBOARDING_INTRO_SLIDES_ENABLED } from './onboardingConfig';
+import { isFeatureEnabled } from './featureFlags';
 
 // ===================== Onboarding des nouveaux utilisateurs =====================
 // Mise en page et ergonomie tres proches d'OddsJam (header retour/logo/"N SUR 5" + barre de
@@ -283,13 +284,18 @@ const GOAL_KEYS = [
   ['pool', 'onboarding_goal_pool'],
 ];
 
+// Pool pas offert pour la beta/le lancement (14 decembre 2026, voir src/featureFlags.js) : ce
+// choix d'objectif disparait de l'onboarding (jamais de mention d'une fonctionnalite non offerte
+// a un tout nouvel utilisateur) -- cle i18n `onboarding_goal_pool` conservee, simplement non
+// affichee. Aucun contexte admin ici (etape pre-inscription, toujours non connecte).
 function Step3Goals({ t, goals, onToggle }) {
+  const goalKeys = isFeatureEnabled('pool', {}) ? GOAL_KEYS : GOAL_KEYS.filter(([key]) => key !== 'pool');
   return (
     <>
       <h1 style={titreStyle}>{t('onboarding_step3_title')}</h1>
       <p style={sousTitreStyle}>{t('onboarding_step3_sub')}</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-        {GOAL_KEYS.map(([key, labelKey]) => (
+        {goalKeys.map(([key, labelKey]) => (
           <ChoiceCard key={key} label={t(labelKey)} selected={goals.includes(key)} onClick={() => onToggle(key)} />
         ))}
       </div>

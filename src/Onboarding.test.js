@@ -102,10 +102,27 @@ test('etape 3 : choix multiple requis pour continuer, coche visible', async () =
 
   expect(screen.getByText('Continue').closest('button')).toBeDisabled();
   fireEvent.click(screen.getByText('Track my bets'));
-  fireEvent.click(screen.getByText('Play in a pool'));
+  fireEvent.click(screen.getByText('Choose better bets'));
   expect(screen.getByText('Continue').closest('button')).not.toBeDisabled();
   expect(screen.getByText('Track my bets').closest('button')).toHaveAttribute('aria-pressed', 'true');
-  expect(screen.getByText('Choose better bets').closest('button')).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByText('Choose better bets').closest('button')).toHaveAttribute('aria-pressed', 'true');
+});
+
+// Pool pas offert pour la beta/le lancement (14 decembre 2026, voir src/featureFlags.js) : ce
+// choix d'objectif disparait de l'onboarding (jamais de mention d'une fonctionnalite non offerte
+// a un tout nouvel utilisateur), sans retirer la cle i18n `onboarding_goal_pool` elle-meme.
+test('etape 3 : "Play in a pool" n\'est plus propose (Pool cache pour la beta/le lancement)', async () => {
+  mockEcriture();
+  render(<OnboardingFlow lang="en" onComplete={noop} />);
+  fireEvent.click(screen.getByText('I don\'t have an account'));
+  await screen.findByText('How much can you put in play?');
+  fireEvent.click(screen.getByText('Under $100'));
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('What do you want to do with Betrics?');
+
+  expect(screen.queryByText('Play in a pool')).not.toBeInTheDocument();
+  expect(screen.getByText('Track my bets')).toBeInTheDocument();
+  expect(screen.getByText('Choose better bets')).toBeInTheDocument();
 });
 
 test('etape 4 : choix unique avec sous-libelle, requis pour continuer', async () => {

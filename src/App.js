@@ -28,6 +28,13 @@ import { ProfilePage } from './ProfilePage';
 import { RankPage } from './RankPage';
 import { TwoFactorChallenge } from './TwoFactorChallenge';
 import { Header as SettingsHeader, carteStyle, titreCarteStyle } from './settingsShared';
+// useIsAdmin vit dans son propre fichier (18 decembre 2026) pour que src/featureFlags.js:
+// useFeature() puisse l'utiliser sans creer de cycle d'import avec App.js -- re-exporte plus bas
+// pour que les imports existants (`import { useIsAdmin } from './App'`) continuent de fonctionner.
+import { useIsAdmin } from './useIsAdmin';
+import { isFeatureEnabled } from './featureFlags';
+
+export { useIsAdmin };
 
 // Icones SVG (style stroke, modernes)
 
@@ -361,6 +368,18 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
   );
 }
 
+// Petit badge "Apercu admin"/"Admin preview" (src/featureFlags.js) -- montre a un admin qu'il voit
+// une fonctionnalite normalement cachee aux autres utilisateurs (ex. Pool pendant la beta/le
+// lancement). Jamais affiche pour une fonctionnalite reellement activee par son drapeau/sa
+// variable d'environnement, seulement quand la SEULE raison de l'acces est le statut admin.
+export function AdminPreviewBadge({ t }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', backgroundColor: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)', borderRadius: '999px', padding: '3px 10px', fontSize: '11px', fontWeight: '700', color: '#f97316', letterSpacing: '0.3px', whiteSpace: 'nowrap' }}>
+      {t('admin_preview_badge')}
+    </span>
+  );
+}
+
 // Sidebar gauche fixe (desktop/tablette >=768px), style Wealthsimple : etroite, icones
 // seulement, tooltip au survol ET au focus clavier (:focus-within) a droite de l'icone active.
 export const SIDEBAR_WIDTH_COMPACT = 60;
@@ -379,8 +398,11 @@ export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelect
           {badge && (
             <span style={{ position: 'absolute', top: '2px', right: '2px', backgroundColor: '#f97316', color: 'white', fontSize: '9px', fontWeight: '800', borderRadius: '10px', minWidth: '16px', height: '16px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 3px' }}>{badge}</span>
           )}
+          {tab.adminPreview && (
+            <span aria-hidden="true" style={{ position: 'absolute', top: '2px', right: '2px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#f97316', border: '1.5px solid var(--c-111)' }} />
+          )}
         </button>
-        <span className="sb-tooltip" role="tooltip">{tab.label}{badge ? ` (${badge})` : ''}</span>
+        <span className="sb-tooltip" role="tooltip">{tab.label}{badge ? ` (${badge})` : ''}{tab.adminPreview ? ` · ${t('admin_preview_badge')}` : ''}</span>
       </div>
     );
   }
@@ -457,6 +479,7 @@ export function MoreSheet({ tabs, onSelectTab, onClose, t }) {
           style={{ width: '100%', minHeight: '44px', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px', background: 'none', border: 'none', borderRadius: '10px', cursor: 'pointer', boxSizing: 'border-box' }}>
           <tab.Icon color="var(--c-888)" size={18} />
           <span style={{ fontSize: '14px', color: 'var(--c-white)', fontWeight: '600' }}>{tab.label}</span>
+          {tab.adminPreview && <span style={{ marginLeft: 'auto' }}><AdminPreviewBadge t={t} /></span>}
           {tab.badge > 0 && (
             <span style={{ marginLeft: 'auto', backgroundColor: '#f97316', color: 'white', fontSize: '10px', fontWeight: '800', borderRadius: '10px', minWidth: '17px', height: '17px', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px' }}>{tab.badge}</span>
           )}
@@ -890,29 +913,6 @@ function useSavedPicksCount(utilisateur) {
   return count;
 }
 
-// ===================== Verification d'admin (14 decembre 2026) =====================
-// Remplace la lecture de profiles.is_admin (colonne lisible par le client via un simple select,
-// voir l'ancienne migration 20261119_2_profiles_is_admin.sql) par un appel RPC
-// public.is_admin() -- security definer, lit UNIQUEMENT la table public.admins (RLS activee,
-// AUCUNE policy, revoke all : ni le client ni aucune requete authentifiee ne peut la lire/
-// l'ecrire directement, voir supabase/migrations/20261214_admin.sql). `false` par defaut tant
-// que la reponse n'est pas revenue -- jamais d'affichage furtif de "Admin" pour un non-admin le
-// temps de l'appel reseau -- et sur toute erreur. `data` est compare STRICTEMENT a `true` (jamais
-// juste `!!data`) : un mock de test generique qui resout `supabase.rpc(...)` en
-// `{ data: [], error: null }` (voir les tests d'integration existants pour get_my_sessions/
-// get_my_rank) ne doit jamais etre pris a tort pour un admin (`!![]` vaut `true` en JS).
-export function useIsAdmin(utilisateur) {
-  const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => {
-    if (!utilisateur?.id) { setIsAdmin(false); return undefined; }
-    let annule = false;
-    supabase.rpc('is_admin').then(({ data }) => {
-      if (!annule) setIsAdmin(data === true);
-    }).catch(() => { if (!annule) setIsAdmin(false); });
-    return () => { annule = true; };
-  }, [utilisateur?.id]);
-  return isAdmin;
-}
 
 // ===================== Historique du navigateur pour l'auth/l'onboarding (refonte du 27 nov 2026) ====
 // L'ecran de connexion/inscription (src/Auth.js) et les 5 etapes d'onboarding (src/Onboarding.js,
@@ -1034,8 +1034,13 @@ function legalUrlFor(page, lang) {
 
 function AppInner() {
   // Lien d'invitation /pool/join/:code — detecte une fois, utilise pour forcer l'auth
-  // et atterrir directement sur l'onglet Pool (en mode "rejoindre") apres connexion.
-  const poolJoinCode = /^\/pool\/join\/[A-Za-z0-9]+/i.test(window.location.pathname)
+  // et atterrir directement sur l'onglet Pool (en mode "rejoindre") apres connexion. Pool pas
+  // offert pour la beta/le lancement (14 decembre 2026, voir src/featureFlags.js) : un lien
+  // d'invitation existant ne doit plus forcer quoi que ce soit -- `isAdmin` n'est pas encore connu
+  // a ce stade tres precoce (avant meme la session), donc seul le drapeau/la variable
+  // d'environnement compte ici ; un admin qui suit un lien d'invitation atterrit simplement sur
+  // l'accueil comme n'importe qui, puis navigue vers Pool normalement (apercu via la nav).
+  const poolJoinCode = isFeatureEnabled('pool', {}) && /^\/pool\/join\/[A-Za-z0-9]+/i.test(window.location.pathname)
     ? window.location.pathname.match(/^\/pool\/join\/([A-Za-z0-9]+)/i)[1]
     : null;
   const [page, setPage] = useState(() => {
@@ -1312,6 +1317,16 @@ function AppInner() {
   // sur un onglet vide.
   useEffect(() => {
     if (page === 'admin' && profilCharge && !isAdmin) irVersOnglet('home');
+  }, [page, profilCharge, isAdmin]);
+
+  // Pool pas offert pour la beta/le lancement (14 decembre 2026, voir src/featureFlags.js) :
+  // refuse l'acces direct a /pool (et ses sous-routes, ex. /pool/join/:code via poolJoinCode
+  // ci-dessus) a quiconque n'est pas admin -- redirection propre vers l'accueil, AUCUN message
+  // d'erreur, meme principe que l'effet admin ci-dessus (profilCharge pour ne jamais rediriger
+  // un admin avant que sa reponse RPC is_admin() ne soit revenue). PoolHub lui-meme n'est jamais
+  // rendu pour un non-admin (voir le rendu conditionnel plus bas).
+  useEffect(() => {
+    if (page === 'pooldraft' && profilCharge && !isFeatureEnabled('pool', { isAdmin })) irVersOnglet('home');
   }, [page, profilCharge, isAdmin]);
 
   // Filet de securite pour toute reference interne qui pointerait encore vers l'ancienne page
@@ -1603,39 +1618,40 @@ function AppInner() {
       );
     }
 
-    // Modeles n'est plus un onglet de navigation a part entiere (fusionne dans Analyses, voir le
-    // controle segmente Matchs/Modeles plus bas). Pool rejoint ce premier groupe (icone etoile,
-    // ex-icone de Modeles) directement sous Analyses, sans separateur entre les deux -- le
-    // separateur existant (voir AppSidebar) ne s'affiche qu'entre ce groupe et tabsSecondaires,
-    // donc seulement entre Pool et Paris desormais.
+    // ===================== Navigation principale (refonte du 14 decembre 2026) =====================
+    // Betrics se concentre sur l'analyse avancee des joueurs et la gestion de bankroll pour la
+    // beta/le lancement (voir src/featureFlags.js) -- les 4 onglets toujours visibles, memes
+    // intitules/ordre sur bureau ET mobile : Accueil, Paris, Bankroll, Analyses. "Recherche" et
+    // "Pool" ne sont plus des onglets de navigation (Recherche reste disponible via son code
+    // existant, showRecherche/RechercheOverlay, simplement sans point d'entree dans cette barre
+    // pour l'instant ; Pool est cache derriere le drapeau `pool`, jamais supprime).
+    const poolVisible = isFeatureEnabled('pool', { isAdmin });
     const tabsPrincipaux = [
       { id: 'home', label: t('nav_tab_home'), Icon: IconHome },
-      { id: 'search', label: t('nav_tab_search'), Icon: IconSearch },
-      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart, badge: savedPicksCount },
-      { id: 'pooldraft', label: t('nav_tab_pool'), Icon: IconStar },
-    ];
-    // Sidebar desktop/iPad, 2e groupe (sous le separateur, maintenant juste Paris/Bankroll).
-    // Reutilise tel quel pour la feuille "..." mobile (meme contenu desormais que Pool a
-    // rejoint tabsPrincipaux pour les deux). Admin n'est plus dans cette liste (retire de la
-    // sidebar ET de la feuille "..." mobile) -- reachable uniquement depuis le menu de profil
-    // (voir ProfileMenuButton isAdmin/onGoToAdmin), section "Parametres", admin seulement.
-    // Betrics Rank n'est plus un onglet de navigation (sidebar/feuille "Plus") depuis la refonte
-    // du 2 decembre 2026 -- accessible depuis la carte dediee de la page Profil (voir
-    // ProfilePage.js:onGoToRank) ET depuis le menu de profil (section "Compte", refonte du
-    // 14 decembre 2026), /profil/rank reste la seule adresse de la page.
-    const tabsSecondaires = [
       { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
+      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart, badge: savedPicksCount },
     ];
-    // Bottom nav mobile : tabsPrincipaux (Accueil/Recherche/Analyses/Pool) + un dernier onglet
-    // "Plus" (icone hamburger) qui ouvre MoreSheet avec tabsSecondaires (Paris/Bankroll) -- ancien
-    // bouton "..." de la top bar, retire (voir MobileTopBar). Id 'more' n'est jamais une page
-    // reelle : intercepte dans handleSelectBottomNavTab avant d'atteindre handleSelectTab/setPage.
-    const tabsMobile = [...tabsPrincipaux, { id: 'more', label: t('nav_more_title'), Icon: IconHamburgerMenu }];
+    // 2e groupe (sous un separateur sur la sidebar desktop, dans la feuille "..." sur mobile) --
+    // VIDE pour un utilisateur normal (Pool cache) : la sidebar n'affiche alors aucun separateur
+    // et la bottom nav mobile aucun onglet "Plus" (voir tabsMobile plus bas). Reapparait pour un
+    // admin (apercu, `adminPreview: true` -- voir AppSidebar/MoreSheet pour le badge "Apercu
+    // admin" correspondant) tant que le drapeau `pool` n'est pas reellement active.
+    const tabsSecondaires = poolVisible
+      ? [{ id: 'pooldraft', label: t('nav_tab_pool'), Icon: IconStar, adminPreview: !isFeatureEnabled('pool', { isAdmin: false }) }]
+      : [];
+    // Bottom nav mobile : tabsPrincipaux (Accueil/Paris/Bankroll/Analyses) + un dernier onglet
+    // "Plus" (icone hamburger) SEULEMENT s'il y a quelque chose a y montrer (tabsSecondaires non
+    // vide) -- jamais un onglet "Plus" vide pour un utilisateur normal. Id 'more' n'est jamais une
+    // page reelle : intercepte dans handleSelectBottomNavTab avant d'atteindre
+    // handleSelectTab/setPage.
+    const tabsMobile = tabsSecondaires.length > 0
+      ? [...tabsPrincipaux, { id: 'more', label: t('nav_more_title'), Icon: IconHamburgerMenu }]
+      : tabsPrincipaux;
     const activeId = joueurFicheGlobal || equipeFicheGlobal ? null : page;
     // "Plus" doit apparaitre actif quand la page couramment affichee est une des sections de la
-    // feuille (Paris/Bankroll), meme si la feuille elle-meme n'est pas ouverte -- jamais les deux
-    // onglets distincts actifs en meme temps.
+    // feuille (Pool, pour un admin), meme si la feuille elle-meme n'est pas ouverte -- jamais les
+    // deux onglets distincts actifs en meme temps.
     const activeIdMobile = activeId && tabsSecondaires.some(ts => ts.id === activeId) ? 'more' : activeId;
 
     function handleSelectTab(tab) {
@@ -1690,7 +1706,21 @@ function AppInner() {
     ) : page === 'performance' ? (
       <PerformanceInsights utilisateur={utilisateur} lang={lang} onBack={() => irVersOnglet('home')} initialPeriod={pendingInsightsPeriod} />
     ) : page === 'pooldraft' ? (
-      <PoolHub utilisateur={utilisateur} lang={lang} openPoolId={pendingOpenPoolId} onConsumedOpenPoolId={() => setPendingOpenPoolId(null)} />
+      // isFeatureEnabled verifie le drapeau `pool` (src/featureFlags.js) -- jamais rendu pour un
+      // non-admin tant que le Pool n'est pas offert, meme avant que l'effet de redirection
+      // ci-dessus ait eu le temps de jouer. Le badge "Apercu admin" s'affiche uniquement quand la
+      // seule raison de l'acces est le statut admin (jamais quand le drapeau/la variable
+      // d'environnement active reellement le Pool pour tout le monde).
+      isFeatureEnabled('pool', { isAdmin }) ? (
+        <>
+          {!isFeatureEnabled('pool', { isAdmin: false }) && (
+            <div style={{ padding: isMobile ? '12px 16px 0' : '24px 32px 0', maxWidth: '900px', margin: '0 auto' }}>
+              <AdminPreviewBadge t={t} />
+            </div>
+          )}
+          <PoolHub utilisateur={utilisateur} lang={lang} openPoolId={pendingOpenPoolId} onConsumedOpenPoolId={() => setPendingOpenPoolId(null)} />
+        </>
+      ) : null
     ) : page === 'classement' ? (
       <RankPage utilisateur={utilisateur} lang={lang} onBack={closeProfilRank} onOpenLegal={openLegalRoute} />
     ) : page === 'admin' ? (

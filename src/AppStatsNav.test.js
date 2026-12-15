@@ -61,7 +61,8 @@ function mockConnecte({ isAdmin = false } = {}) {
   supabase.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
-      return { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { avatar_url: null, username: 'Alex', first_name: null, last_name: null, profile_completed_at: '2026-01-01T00:00:00.000Z' } }) }) }) };
+      const resultat = { data: { avatar_url: null, username: 'Alex', first_name: null, last_name: null, profile_completed_at: '2026-01-01T00:00:00.000Z' } };
+      return { select: () => ({ eq: () => ({ single: () => Promise.resolve(resultat), maybeSingle: () => Promise.resolve(resultat) }) }) };
     }
     if (table === 'saved_picks') {
       return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
@@ -134,125 +135,107 @@ test('plus d\'onglet "Models" dans la navigation principale (fusionne dans Analy
   expect(screen.queryByLabelText('Models')).not.toBeInTheDocument();
 });
 
-// ===================== Pool : icone etoile, position sous Analyses =====================
+// ===================== Navigation principale (refonte du 14 decembre 2026) =====================
+// Betrics se concentre sur l'analyse avancee des joueurs et la gestion de bankroll pour la
+// beta/le lancement (voir src/featureFlags.js) : Accueil/Paris/Bankroll/Analyses sont desormais
+// les 4 seuls onglets visibles, memes intitules/ordre sur bureau ET mobile -- Recherche n'a plus
+// de point d'entree dans cette barre, Pool est cache (jamais supprime) derriere le drapeau
+// `pool`, visible seulement pour un admin (avec le badge "Admin preview").
 
-test('sidebar desktop : Pool utilise l\'icone etoile (ex-icone de Modeles), directement sous Analyses, avant Paris/Bankroll', async () => {
+test('sidebar desktop, utilisateur normal : Accueil/Paris/Bankroll/Analyses directement visibles, pas de Pool, pas de separateur ni "Settings" avant son emplacement normal', async () => {
   mockConnecte();
+  const { container } = render(<App />);
+  await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
+
+  expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Search')).not.toBeInTheDocument();
+
+  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
+  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'Settings']);
+
+  // Aucun separateur (tabsSecondaires vide pour un utilisateur normal -- rien a separer).
+  expect(container.querySelector('div[style*="width: 28px"]')).not.toBeInTheDocument();
+});
+
+test('sidebar desktop, ADMIN : Pool reapparait (groupe secondaire, separateur) avec le badge "Admin preview"', async () => {
+  mockConnecte({ isAdmin: true });
   const { container } = render(<App />);
   await waitFor(() => expect(screen.getByLabelText('Pool')).toBeInTheDocument());
 
-  // Meme icone (chemin SVG) que l'ancienne icone de "Modeles" -- plus son ancienne icone
-  // (rectangle + lignes "draft").
-  const boutonPool = screen.getByLabelText('Pool');
-  expect(boutonPool.querySelector('svg path[d^="M12 2.5"]')).toBeInTheDocument();
-  expect(boutonPool.querySelector('svg rect')).not.toBeInTheDocument();
-
-  // Ordre : Home, Search, Analyses, Pool, puis Bets, Bankroll, Settings (lang par defaut de
-  // App() = 'en', voir les autres tests de ce fichier). Betrics Rank n'est plus un onglet de la
-  // sidebar (refonte nav du 2 decembre 2026) -- accessible uniquement depuis la carte dediee du
-  // Profil, voir src/AppRankRouting.test.js.
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'Bets', 'Bankroll', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'Pool', 'Settings']);
 
-  // Un seul separateur dans la sidebar, place juste avant Paris (donc apres Pool, pas apres
-  // Analyses) : aucun separateur entre Analyses et Pool.
   const separateur = container.querySelector('div[style*="width: 28px"]');
   expect(separateur).toBeInTheDocument();
-  // eslint-disable-next-line no-bitwise
-  expect(boutonPool.compareDocumentPosition(separateur) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  // eslint-disable-next-line no-bitwise
-  expect(separateur.compareDocumentPosition(screen.getByLabelText('Bets')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-});
-
-test('bottom nav mobile : Pool utilise la meme icone etoile, en 4e position (Home/Search/Analyses/Pool)', async () => {
-  useIsMobile.mockReturnValue(true);
-  mockConnecte();
-  render(<App />);
-  await waitFor(() => expect(screen.getByLabelText('Pool')).toBeInTheDocument());
-
-  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Search', 'Analyses', 'Pool'].includes(l));
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool']);
-
   const boutonPool = screen.getByLabelText('Pool');
+  // eslint-disable-next-line no-bitwise
+  expect(separateur.compareDocumentPosition(boutonPool) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  // Icone etoile (ex-icone de Modeles, inchangee) + indicateur "Admin preview" (pastille sur
+  // l'icone + suffixe dans l'infobulle).
   expect(boutonPool.querySelector('svg path[d^="M12 2.5"]')).toBeInTheDocument();
-
-  // La feuille "More" (dernier onglet de la bottom nav, icone hamburger -- ex-bouton "..." de
-  // la top bar) ne liste plus que Bets/Bankroll (Pool n'y est plus).
-  fireEvent.click(screen.getByLabelText('More'));
-  expect(screen.getByText('Bets')).toBeInTheDocument();
-  expect(screen.getByText('Bankroll')).toBeInTheDocument();
+  expect(boutonPool.closest('.sb-item').querySelector('.sb-tooltip')).toHaveTextContent('Admin preview');
 });
 
-// ===================== Onglet "More" de la bottom nav mobile (ex-menu "..." de la top bar) =====
-
-test('bottom nav mobile : "More" est le dernier onglet (icone hamburger), inactif tant qu\'aucune page du sheet n\'est affichee', async () => {
+test('bottom nav mobile, utilisateur normal : exactement 4 onglets (Home/Bets/Bankroll/Analyses), pas de "More"', async () => {
   useIsMobile.mockReturnValue(true);
   mockConnecte();
   render(<App />);
+  await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
+
+  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics' && l !== 'Settings');
+  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses']);
+  expect(screen.queryByLabelText('More')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
+  expect(screen.queryByLabelText('Search')).not.toBeInTheDocument();
+
+  expect(screen.getByLabelText('Home')).toHaveAttribute('aria-current', 'page');
+});
+
+test('bottom nav mobile, ADMIN : un 5e onglet "More" reapparait ; son sheet contient Pool avec le badge "Admin preview"', async () => {
+  useIsMobile.mockReturnValue(true);
+  mockConnecte({ isAdmin: true });
+  render(<App />);
   await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
-  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Search', 'Analyses', 'Pool', 'More'].includes(l));
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Pool', 'More']);
+  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Bets', 'Bankroll', 'Analyses', 'More'].includes(l));
+  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'More']);
   expect(screen.getByLabelText('More').querySelector('svg line')).toBeInTheDocument(); // icone hamburger (3 lignes), pas 3 points
-
-  expect(screen.getByLabelText('Home')).toHaveAttribute('aria-current', 'page'); // page par defaut
-  expect(screen.getByLabelText('More')).not.toHaveAttribute('aria-current');
-});
-
-test('bottom nav mobile : clic sur "More" ouvre un sheet (overlay + dialog), fermeture via le bouton X sans naviguer', async () => {
-  useIsMobile.mockReturnValue(true);
-  mockConnecte();
-  render(<App />);
-  await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
   fireEvent.click(screen.getByLabelText('More'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  expect(screen.getByText('Bets')).toBeInTheDocument();
-  expect(screen.getByText('Bankroll')).toBeInTheDocument();
+  expect(screen.getByText('Pool')).toBeInTheDocument();
+  expect(screen.getByText('Admin preview')).toBeInTheDocument();
+});
 
+test('bottom nav mobile, ADMIN : fermeture du sheet "More" via le bouton cache ("Close menu") ou le fond, sans naviguer', async () => {
+  useIsMobile.mockReturnValue(true);
+  mockConnecte({ isAdmin: true });
+  render(<App />);
+  await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
+
+  fireEvent.click(screen.getByLabelText('More'));
   fireEvent.click(screen.getByLabelText('Fermer'));
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   expect(screen.getByLabelText('More')).not.toHaveAttribute('aria-current'); // aucune navigation
   expect(screen.getByLabelText('Home')).toHaveAttribute('aria-current', 'page');
-});
-
-test('bottom nav mobile : clic sur "More" puis sur le fond (overlay) ferme le sheet sans naviguer', async () => {
-  useIsMobile.mockReturnValue(true);
-  mockConnecte();
-  render(<App />);
-  await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
   fireEvent.click(screen.getByLabelText('More'));
   const dialog = screen.getByRole('dialog');
   fireEvent.click(dialog.parentElement); // le fond semi-transparent, pas le contenu du sheet
-
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  expect(screen.getByLabelText('More')).not.toHaveAttribute('aria-current');
 });
 
-test('bottom nav mobile : clic sur "Bankroll" dans le sheet "More" navigue vers Bankroll, ferme le sheet et active "More"', async () => {
+test('bottom nav mobile, ADMIN : clic sur "Pool" dans le sheet "More" navigue vers Pool, ferme le sheet et active "More"', async () => {
   useIsMobile.mockReturnValue(true);
-  mockConnecte();
+  mockConnecte({ isAdmin: true });
   render(<App />);
   await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
   fireEvent.click(screen.getByLabelText('More'));
-  fireEvent.click(screen.getByText('Bankroll'));
+  fireEvent.click(screen.getByText('Pool'));
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); // sheet ferme apres la navigation
   await waitFor(() => expect(screen.getByLabelText('More')).toHaveAttribute('aria-current', 'page'));
   expect(screen.getByLabelText('Home')).not.toHaveAttribute('aria-current');
-});
-
-test('bottom nav mobile : clic sur "Bets" dans le sheet "More" navigue vers Paris, ferme le sheet et active "More"', async () => {
-  useIsMobile.mockReturnValue(true);
-  mockConnecte();
-  render(<App />);
-  await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
-
-  fireEvent.click(screen.getByLabelText('More'));
-  fireEvent.click(screen.getByText('Bets'));
-
-  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByLabelText('More')).toHaveAttribute('aria-current', 'page'));
 });

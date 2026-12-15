@@ -20,12 +20,12 @@ function goToTarget(target, navigate) {
   }
 }
 
-function MegaMenu({ lang, navigate, onNavigate }) {
+function MegaMenu({ lang, navigate, onNavigate, toolGroups }) {
   const t = getT(lang);
   return (
     <div className="ws-megamenu-panel" role="menu" aria-label={t('nav_tools')}>
       <div className="ws-container ws-megamenu-grid">
-        {TOOL_GROUPS.map(group => (
+        {toolGroups.map(group => (
           <div className="ws-megamenu-group" key={group.id}>
             <div className="ws-megamenu-group-title">{t(group.titleKey)}</div>
             {group.items.map(item => (
@@ -67,7 +67,7 @@ function ResourcesMenu({ lang, navigate, onNavigate }) {
   );
 }
 
-function MobileMenu({ lang, setLang, navigate, onOpenAuth, onClose }) {
+function MobileMenu({ lang, setLang, navigate, onOpenAuth, onClose, toolGroups, poolEnabled }) {
   const t = getT(lang);
   const [openGroup, setOpenGroup] = useState(null);
   const panelRef = useRef(null);
@@ -92,7 +92,7 @@ function MobileMenu({ lang, setLang, navigate, onOpenAuth, onClose }) {
       </div>
 
       <div className="ws-mobile-menu-body">
-        {TOOL_GROUPS.map(group => (
+        {toolGroups.map(group => (
           <div className="ws-mobile-accordion" key={group.id}>
             <button
               type="button"
@@ -116,7 +116,7 @@ function MobileMenu({ lang, setLang, navigate, onOpenAuth, onClose }) {
           </div>
         ))}
 
-        <button type="button" className="ws-mobile-top-link" onClick={() => go({ type: 'path', path: '/pool' })}>{t('nav_pool')}</button>
+        {poolEnabled && <button type="button" className="ws-mobile-top-link" onClick={() => go({ type: 'path', path: '/pool' })}>{t('nav_pool')}</button>}
         <button type="button" className="ws-mobile-top-link" onClick={() => go({ type: 'path', path: '/tarifs' })}>{t('nav_pricing')}</button>
         <button type="button" className="ws-mobile-top-link" onClick={() => go({ type: 'path', path: '/guide' })}>{t('nav_resources_guide')}</button>
         <button type="button" className="ws-mobile-top-link" onClick={() => go({ type: 'anchor', id: 'faq' })}>{t('nav_resources_faq')}</button>
@@ -135,11 +135,17 @@ function MobileMenu({ lang, setLang, navigate, onOpenAuth, onClose }) {
   ), document.body);
 }
 
-export default function Navbar({ lang, setLang, navigate, onOpenAuth }) {
+// `poolEnabled` (optionnel, defaut true -- voir src/featureFlags.js) : cache le lien "Pool" (et le
+// groupe d'outils correspondant dans le mega menu Outils) de la navigation publique quand le Pool
+// n'est pas offert (beta/lancement, 14 decembre 2026) -- jamais supprime du code, seulement
+// filtre a l'affichage. Calcule une seule fois ici puis transmis aux sous-menus (MegaMenu/
+// MobileMenu) plutot que chacun ne relise TOOL_GROUPS en entier.
+export default function Navbar({ lang, setLang, navigate, onOpenAuth, poolEnabled = true }) {
   const t = getT(lang);
   const [openPanel, setOpenPanel] = useState(null); // null | 'tools' | 'resources'
   const [mobileOpen, setMobileOpen] = useState(false);
   const navRef = useRef(null);
+  const toolGroups = poolEnabled ? TOOL_GROUPS : TOOL_GROUPS.filter(g => g.id !== 'pool');
 
   useEffect(() => {
     function onKeyDown(e) { if (e.key === 'Escape') setOpenPanel(null); }
@@ -161,7 +167,7 @@ export default function Navbar({ lang, setLang, navigate, onOpenAuth }) {
             <button type="button" aria-expanded={openPanel === 'tools'} onClick={() => setOpenPanel(p => (p === 'tools' ? null : 'tools'))}>
               {t('nav_tools')}
             </button>
-            <button type="button" onClick={() => { navigate('/pool'); setOpenPanel(null); }}>{t('nav_pool')}</button>
+            {poolEnabled && <button type="button" onClick={() => { navigate('/pool'); setOpenPanel(null); }}>{t('nav_pool')}</button>}
             <button type="button" onClick={() => { navigate('/tarifs'); setOpenPanel(null); }}>{t('nav_pricing')}</button>
             <button type="button" aria-expanded={openPanel === 'resources'} onClick={() => setOpenPanel(p => (p === 'resources' ? null : 'resources'))}>
               {t('nav_resources')}
@@ -180,10 +186,10 @@ export default function Navbar({ lang, setLang, navigate, onOpenAuth }) {
         </div>
       </div>
 
-      {openPanel === 'tools' && <MegaMenu lang={lang} navigate={navigate} onNavigate={() => setOpenPanel(null)} />}
+      {openPanel === 'tools' && <MegaMenu lang={lang} navigate={navigate} onNavigate={() => setOpenPanel(null)} toolGroups={toolGroups} />}
       {openPanel === 'resources' && <ResourcesMenu lang={lang} navigate={navigate} onNavigate={() => setOpenPanel(null)} />}
       {mobileOpen && (
-        <MobileMenu lang={lang} setLang={setLang} navigate={navigate} onOpenAuth={onOpenAuth} onClose={() => setMobileOpen(false)} />
+        <MobileMenu lang={lang} setLang={setLang} navigate={navigate} onOpenAuth={onOpenAuth} onClose={() => setMobileOpen(false)} toolGroups={toolGroups} poolEnabled={poolEnabled} />
       )}
     </header>
   );
