@@ -63,3 +63,30 @@ test('verrouille le defilement du fond pendant l\'ouverture, le restaure a la fe
   unmount();
   expect(document.body.style.overflow).not.toBe('hidden');
 });
+
+// ===================== hideCloseButton (14 decembre 2026, voir ProfileMenuButton) ==================
+// Le bouton "X" reste toujours dans le DOM -- jamais retire -- seulement cache visuellement
+// (sr-only) quand demande, pour ne jamais degrader l'accessibilite clavier/lecteur d'ecran.
+
+test('hideCloseButton : le bouton "X" par defaut reste visible pour les autres feuilles (comportement inchange)', () => {
+  render(<BottomSheet onClose={() => {}} title="Titre">contenu</BottomSheet>);
+  const bouton = screen.getByLabelText('Fermer');
+  expect(bouton.style.width).not.toBe('1px');
+});
+
+test('hideCloseButton=true : le bouton "X" est cache visuellement (sr-only) mais reste dans le DOM, focusable et cliquable', () => {
+  const onClose = jest.fn();
+  render(<BottomSheet onClose={onClose} title="Titre" hideCloseButton closeButtonLabel="Fermer le menu">contenu</BottomSheet>);
+
+  expect(screen.queryByLabelText('Fermer')).not.toBeInTheDocument();
+  const bouton = screen.getByLabelText('Fermer le menu');
+  expect(bouton).toBeInTheDocument();
+  expect(bouton.tagName).toBe('BUTTON'); // focusable nativement, aucun tabIndex="-1" necessaire
+  expect(bouton.style.width).toBe('1px');
+  expect(bouton.style.height).toBe('1px');
+  expect(bouton.style.display).not.toBe('none');
+  expect(bouton.style.visibility).not.toBe('hidden');
+
+  fireEvent.click(bouton);
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

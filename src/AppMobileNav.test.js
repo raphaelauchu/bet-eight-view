@@ -221,6 +221,103 @@ test('plus d\'entree separee "Mon profil" dans le menu', () => {
   expect(screen.queryByText('My profile')).not.toBeInTheDocument();
 });
 
+// ===================== Feuille mobile : plus de bouton "X" visible (refonte du 14 decembre 2026,
+// capture iPhone) =====================
+// Se ferme deja par glissement et par toucher du fond -- un "X" visible etait redondant. Le
+// bouton reste dans le DOM (sr-only, aria-label "Fermer le menu") pour l'accessibilite
+// clavier/lecteur d'ecran, jamais retire du tout.
+
+test('feuille mobile du menu de profil : aucun bouton "X" visible, mais un bouton accessible cache ("Fermer le menu") existe et ferme la feuille', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+
+  // Pas de "Fermer" generique visible (celui des autres feuilles, ex. MoreSheet) sur celle-ci.
+  expect(screen.queryByLabelText('Fermer')).not.toBeInTheDocument();
+
+  const boutonFermer = screen.getByLabelText('Fermer le menu');
+  expect(boutonFermer).toBeInTheDocument();
+  // Cache visuellement (sr-only) : largeur/hauteur reduites a 1px, jamais display:none/
+  // visibility:hidden (qui le retireraient de l'arbre d'accessibilite et du tabIndex).
+  expect(boutonFermer.style.width).toBe('1px');
+  expect(boutonFermer.style.height).toBe('1px');
+  expect(boutonFermer.style.display).not.toBe('none');
+  expect(boutonFermer.style.visibility).not.toBe('hidden');
+
+  fireEvent.click(boutonFermer);
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument(); // la feuille s'est bien fermee
+});
+
+test('feuille mobile du menu de profil : toucher le fond (backdrop) ferme toujours la feuille', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  const dialogue = screen.getByRole('dialog');
+
+  fireEvent.click(dialogue.parentElement); // le fond, pas la feuille elle-meme
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument();
+});
+
+test('feuille mobile du menu de profil : glisser vers le bas au-dela du seuil ferme la feuille, en-deca ne la ferme pas', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  const dialogue = screen.getByRole('dialog');
+
+  fireEvent.touchStart(dialogue, { touches: [{ clientY: 100 }] });
+  fireEvent.touchMove(dialogue, { touches: [{ clientY: 130 }] }); // +30px, sous le seuil (90px)
+  fireEvent.touchEnd(dialogue);
+  expect(screen.getByText('Apparence')).toBeInTheDocument(); // toujours ouverte
+
+  fireEvent.touchStart(dialogue, { touches: [{ clientY: 100 }] });
+  fireEvent.touchMove(dialogue, { touches: [{ clientY: 250 }] }); // +150px, au-dela du seuil
+  fireEvent.touchEnd(dialogue);
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument();
+});
+
+test('feuille mobile du menu de profil : touche Echap ferme la feuille', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  expect(screen.getByText('Apparence')).toBeInTheDocument();
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument();
+});
+
+test('feuille mobile du menu de profil : verrouille le defilement du fond pendant qu\'elle est ouverte (aucun scroll de la page derriere pendant le glissement)', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  expect(document.body.style.overflow).toBe('hidden');
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(document.body.style.overflow).not.toBe('hidden');
+});
+
+test('feuille mobile du menu de profil : la poignee (petite barre grise) reste visible en haut comme indice de glissement', () => {
+  const { container } = renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  const poignee = container.ownerDocument.querySelector('div[style*="width: 36px"][style*="height: 4px"]');
+  expect(poignee).toBeInTheDocument();
+});
+
+// ===================== Alignement du chevron de l'en-tete (capture iPhone, 14 decembre 2026) =====
+
+test('feuille mobile : le chevron de l\'en-tete (avatar + @pseudo) est aligne avec ceux d\'Apparence/Langue (meme padding droit, plus de decalage reserve pour l\'ex-bouton "X")', () => {
+  renderTopBar();
+  fireEvent.click(screen.getByLabelText('Réglages'));
+
+  const ligneEnTete = screen.getByRole('menuitem', { name: 'Voir mon profil' });
+  const ligneApparence = screen.getByText('Apparence').closest('button');
+
+  expect(ligneEnTete.style.paddingRight).toBe(ligneApparence.style.paddingRight);
+  expect(ligneEnTete.style.paddingRight).toBe('12px');
+
+  // Chevrons de meme taille (14px) et de meme couleur (var(--c-666)) des deux cotes -- le DERNIER
+  // svg de chaque ligne (la ligne Apparence a aussi son icone de tete, IconAppearance, en premier).
+  const dernierSvg = (el) => { const svgs = el.querySelectorAll('svg'); return svgs[svgs.length - 1]; };
+  const chevronEnTete = dernierSvg(ligneEnTete);
+  const chevronApparence = dernierSvg(ligneApparence);
+  expect(chevronEnTete.getAttribute('width')).toBe(chevronApparence.getAttribute('width'));
+  expect(chevronEnTete.getAttribute('stroke')).toBe(chevronApparence.getAttribute('stroke'));
+});
+
 // ===================== Ordre de la navigation + Admin dans le menu de profil =====================
 
 const TABS_PRINCIPAUX = [
@@ -416,7 +513,7 @@ test('ProfileMenuButton (feuille mobile) : "Admin" visible pour un admin, absent
   );
   fireEvent.click(screen.getByLabelText('Réglages'));
   expect(screen.getByText('Admin')).toBeInTheDocument();
-  fireEvent.click(screen.getByLabelText('Fermer'));
+  fireEvent.click(screen.getByLabelText('Fermer le menu'));
 
   rerender(
     <ProfileMenuButton

@@ -263,12 +263,15 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
   // 14 decembre 2026 : redondante avec cette ligne). role="menuitem" + aria-label dedie (le
   // contenu visuel seul, "@pseudo", ne decrit pas l'action) + chevron a droite pour que ce soit
   // clairement reconnaissable comme un item de menu cliquable, pas juste un en-tete decoratif.
-  // Jamais le courriel : visible uniquement dans Reglages > Connexion et securite
-  // (src/SettingsPage.js).
+  // Padding droit (12px) identique a `itemStyle` -- auparavant 44px sur mobile pour reserver la
+  // place du bouton "X" de la feuille (retire le 14 decembre 2026, voir BottomSheet.js
+  // hideCloseButton) -- le chevron de cette ligne s'aligne desormais exactement sur ceux
+  // d'Apparence/Langue, plus de decalage reserve a droite. Jamais le courriel : visible
+  // uniquement dans Reglages > Connexion et securite (src/SettingsPage.js).
   const corpsMenu = (
     <>
       <button onClick={() => { onGoToProfile(); fermer(); }} role="menuitem" aria-label={t('menu_view_profile')}
-        style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: isMobile ? '6px 44px 10px 12px' : '6px 12px 10px', borderBottom: '1px solid var(--c-1e1e1e)', marginBottom: '4px', background: 'none', border: 'none', borderBottomColor: 'var(--c-1e1e1e)', cursor: 'pointer', boxSizing: 'border-box' }}
+        style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', textAlign: 'left', padding: '6px 12px 10px', borderBottom: '1px solid var(--c-1e1e1e)', marginBottom: '4px', background: 'none', border: 'none', borderBottomColor: 'var(--c-1e1e1e)', cursor: 'pointer', boxSizing: 'border-box' }}
         onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
         onFocus={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onBlur={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <div style={{ width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#f97316', color: 'white', fontWeight: '900', fontSize: '12px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -340,7 +343,7 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
       </button>
 
       {ouvert && isMobile && (
-        <BottomSheet onClose={fermer} ariaLabel={t('menu_settings')}>
+        <BottomSheet onClose={fermer} ariaLabel={t('menu_settings')} hideCloseButton closeButtonLabel={t('menu_close_aria')}>
           {corpsMenu}
         </BottomSheet>
       )}

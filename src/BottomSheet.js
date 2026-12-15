@@ -10,11 +10,19 @@ import { createPortal } from 'react-dom';
 // sous d'autres elements, un appui semble ne rien faire. Un portail vers document.body echappe
 // systematiquement a tout ancetre, quel qu'il soit.
 //
-// Fermeture : toucher le fond (backdrop), glisser vers le bas (drag tactile), bouton "X", touche
-// Echap. Le fond n'est monte qu'APRES que `ouvert` devient vrai (jamais un ecouteur global
-// attache pendant la capture du meme evenement d'ouverture) : le clic/toucher qui ouvre la
-// feuille ne peut donc jamais la refermer aussitot.
-export function BottomSheet({ onClose, title, ariaLabel, children, zIndex = 2200 }) {
+// Fermeture : toucher le fond (backdrop), glisser vers le bas (drag tactile), bouton "X" (ou son
+// equivalent accessible cache visuellement si `hideCloseButton`, voir plus bas), touche Echap. Le
+// fond n'est monte qu'APRES que `ouvert` devient vrai (jamais un ecouteur global attache pendant
+// la capture du meme evenement d'ouverture) : le clic/toucher qui ouvre la feuille ne peut donc
+// jamais la refermer aussitot.
+//
+// `hideCloseButton` (optionnel, 14 decembre 2026 -- voir ProfileMenuButton) : la feuille se ferme
+// deja par glissement et par toucher du fond, un "X" visible est redondant sur cette feuille-la.
+// Le bouton reste dans le DOM (jamais retire) -- seulement cache visuellement (sr-only, toujours
+// focusable/cliquable au clavier et aux lecteurs d'ecran) -- pour ne jamais degrader
+// l'accessibilite clavier/lecteur d'ecran. `closeButtonLabel` permet de personnaliser son
+// aria-label (par defaut "Fermer", inchange pour les autres feuilles qui utilisent ce composant).
+export function BottomSheet({ onClose, title, ariaLabel, children, zIndex = 2200, hideCloseButton = false, closeButtonLabel = 'Fermer' }) {
   const sheetRef = useRef(null);
   const [dragY, setDragY] = useState(0);
   const startYRef = useRef(null);
@@ -77,8 +85,10 @@ export function BottomSheet({ onClose, title, ariaLabel, children, zIndex = 2200
         <div style={{ width: '36px', height: '4px', borderRadius: '3px', backgroundColor: 'var(--c-333)', margin: '8px auto 10px' }} />
         <button
           onClick={onClose}
-          aria-label="Fermer"
-          style={{ position: 'absolute', top: '10px', right: '10px', width: '32px', height: '32px', minHeight: '32px', borderRadius: '50%', border: '1px solid var(--c-222)', backgroundColor: 'var(--c-1a1a1a)', color: 'var(--c-888)', fontSize: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+          aria-label={closeButtonLabel}
+          style={hideCloseButton
+            ? { position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }
+            : { position: 'absolute', top: '10px', right: '10px', width: '32px', height: '32px', minHeight: '32px', borderRadius: '50%', border: '1px solid var(--c-222)', backgroundColor: 'var(--c-1a1a1a)', color: 'var(--c-888)', fontSize: '15px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           ✕
         </button>
