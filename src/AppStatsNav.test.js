@@ -10,6 +10,7 @@ jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
+    rpc: jest.fn(),
     channel: jest.fn(),
     removeChannel: jest.fn(),
   },
@@ -60,13 +61,16 @@ function mockConnecte({ isAdmin = false } = {}) {
   supabase.auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: jest.fn() } } });
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
-      return { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { avatar_url: null, username: 'Alex', first_name: null, last_name: null, is_admin: isAdmin, profile_completed_at: '2026-01-01T00:00:00.000Z' } }) }) }) };
+      return { select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: { avatar_url: null, username: 'Alex', first_name: null, last_name: null, profile_completed_at: '2026-01-01T00:00:00.000Z' } }) }) }) };
     }
     if (table === 'saved_picks') {
       return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
     }
     return mockQuery({ data: [], error: null });
   });
+  // is_admin() (useIsAdmin, voir src/App.js) : `data` compare strictement a `true` -- un simple
+  // booleen ici, pas un tableau, pour refleter fidelement ce que renvoie le RPC reel.
+  supabase.rpc.mockImplementation((fn) => (fn === 'is_admin' ? Promise.resolve({ data: isAdmin, error: null }) : Promise.resolve({ data: [], error: null })));
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 }
 

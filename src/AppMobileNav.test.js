@@ -247,29 +247,84 @@ test('MoreSheet : "Admin" n\'apparait plus dans la feuille "..." (Paris/Bankroll
   expect(screen.queryByText('Admin')).not.toBeInTheDocument();
 });
 
-test('ProfileMenuButton (desktop) : "Admin" visible tout en haut pour un admin, avec separateur, avant Apparence', () => {
+// ===================== Sections du menu de profil (refonte style Wealthsimple, 14 decembre 2026)
+// =====================
+// En-tete | Compte (Mon profil, Betrics Rank) | Preferences (Apparence, Langue) | Parametres
+// (Parametres, puis Admin pour un admin) | Deconnexion -- separes par un trait fin (1px,
+// var(--c-1e1e1e)), jamais par un titre de section textuel.
+
+test('menu de profil : ordre des entrees -- Mon profil, Betrics Rank, Apparence, Langue, Parametres, Admin, Deconnexion', () => {
   const onGoToAdmin = jest.fn();
   render(
     <ProfileMenuButton
       utilisateur={{ id: 'u1', email: 'admin@example.com' }} avatarUrl={null} displayName="Admin User"
       themePref="dark" setThemePref={noop} lang="fr" setLang={noop}
-      onGoToProfile={noop} onLogout={noop} t={t}
+      onGoToProfile={noop} onGoToSettings={noop} onGoToRank={noop} onLogout={noop} t={t}
       isAdmin onGoToAdmin={onGoToAdmin}
     />
   );
   fireEvent.click(screen.getByLabelText('Réglages'));
 
-  // "Admin" est le tout premier item du menu apres le bloc nom (avant Apparence/Langue/
-  // Parametres/Deconnexion) -- seul le bouton avatar (textContent = l'initiale) le precede.
   const libelles = screen.getAllByRole('button').map(b => b.textContent.trim());
-  const idxAdmin = libelles.indexOf('Admin');
-  const idxApparence = libelles.findIndex(l => l.includes('Apparence'));
-  expect(idxAdmin).toBeGreaterThan(-1);
-  expect(idxAdmin).toBeLessThan(idxApparence);
-  expect(libelles[idxAdmin + 1]).toContain('Apparence'); // directement apres, rien entre les deux hormis le separateur (pas un bouton)
+  // Comparaison STRICTE (pas "includes") : la ligne d'en-tete affiche "Admin User" (displayName),
+  // qui contiendrait sinon "Admin" comme sous-chaine et fausserait l'ordre detecte.
+  const idx = (label) => libelles.findIndex(l => l === label);
+  expect(idx('Mon profil')).toBeLessThan(idx('Betrics Rank'));
+  expect(idx('Betrics Rank')).toBeLessThan(idx('Apparence'));
+  expect(idx('Apparence')).toBeLessThan(idx('Langue'));
+  expect(idx('Langue')).toBeLessThan(idx('Réglages'));
+  expect(idx('Réglages')).toBeLessThan(idx('Admin'));
+  expect(idx('Admin')).toBeLessThan(idx('Déconnexion'));
+
+  // "Admin" directement apres "Reglages" (Parametres), rien entre les deux hormis le separateur
+  // (pas un bouton) -- plus du tout avant Apparence comme avant cette refonte.
+  expect(libelles[idx('Réglages') + 1]).toContain('Admin');
 
   fireEvent.click(screen.getByText('Admin'));
   expect(onGoToAdmin).toHaveBeenCalledTimes(1);
+});
+
+test('menu de profil : 4 traits fins separent En-tete | Compte | Preferences | Parametres | Deconnexion (aucun titre de section)', () => {
+  const { container } = render(
+    <ProfileMenuButton
+      utilisateur={{ id: 'u1', email: 'alex@example.com' }} avatarUrl={null} displayName="Alex"
+      themePref="dark" setThemePref={noop} lang="fr" setLang={noop}
+      onGoToProfile={noop} onGoToSettings={noop} onGoToRank={noop} onLogout={noop} t={t}
+    />
+  );
+  fireEvent.click(screen.getByLabelText('Réglages'));
+
+  // Le trait de l'en-tete est un borderBottom (pas un div dedie) -- les 3 traits restants (avant
+  // Preferences, avant Parametres, avant Deconnexion) sont des <div> de 1px de hauteur, meme
+  // marge verticale (4px) que le separateur de l'en-tete. jsdom ne retient pas `var(...)` pour
+  // backgroundColor (limitation connue de cssstyle, voir poolVisuals.test.js) -- on verifie la
+  // presence du trait via height+margin plutot que la couleur elle-meme.
+  const traits = Array.from(container.querySelectorAll('div')).filter(d => d.style.height === '1px' && d.style.margin === '4px 0px');
+  expect(traits).toHaveLength(3);
+
+  // Aucun titre de section textuel ("Compte"/"Preferences"/"Parametres" en tant que texte seul).
+  expect(screen.queryByText('Compte')).not.toBeInTheDocument();
+  expect(screen.queryByText('Préférences')).not.toBeInTheDocument();
+});
+
+test('menu de profil : "Mon profil" et "Betrics Rank" appellent respectivement onGoToProfile/onGoToRank et ferment le menu', () => {
+  const onGoToProfile = jest.fn();
+  const onGoToRank = jest.fn();
+  render(
+    <ProfileMenuButton
+      utilisateur={{ id: 'u1', email: 'alex@example.com' }} avatarUrl={null} displayName="Alex"
+      themePref="dark" setThemePref={noop} lang="fr" setLang={noop}
+      onGoToProfile={onGoToProfile} onGoToSettings={noop} onGoToRank={onGoToRank} onLogout={noop} t={t}
+    />
+  );
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  fireEvent.click(screen.getByText('Betrics Rank'));
+  expect(onGoToRank).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Apparence')).not.toBeInTheDocument(); // le menu s'est referme
+
+  fireEvent.click(screen.getByLabelText('Réglages'));
+  fireEvent.click(screen.getByText('Mon profil'));
+  expect(onGoToProfile).toHaveBeenCalledTimes(1);
 });
 
 // ===================== Selection de l'apparence (Sombre/Clair/Systeme, 5 decembre 2026) ==========

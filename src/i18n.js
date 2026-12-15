@@ -245,10 +245,23 @@ const translations = {
     menu_appearance: 'Apparence',
     menu_language: 'Langue',
     menu_admin: 'Admin',
+    menu_my_profile: 'Mon profil',
     theme_light: 'Clair',
     theme_dark: 'Sombre',
     theme_system: 'Système',
     lang_francais: 'Français',
+
+    // Page /admin (refonte du 14 decembre 2026) -- voir supabase/migrations/20261214_admin.sql
+    admin_overview_title: 'Vue d\'ensemble',
+    admin_loading: 'Chargement...',
+    admin_error: 'Impossible de charger les données.',
+    admin_overview_users: 'Utilisateurs',
+    admin_overview_signups_7d: 'Inscriptions (7j)',
+    admin_overview_signups_30d: 'Inscriptions (30j)',
+    admin_overview_bets_total: 'Paris (total)',
+    admin_overview_bets_7d: 'Paris (7j)',
+    admin_overview_pools: 'Pools',
+    admin_overview_rank_opted_in: 'Betrics Rank activé',
     lang_english: 'English',
 
     // Favoris (Picks / Watchlist) — carte Holdings/Watchlist de l'accueil, src/Favoris.js
@@ -2087,10 +2100,23 @@ const translations = {
     menu_appearance: 'Appearance',
     menu_language: 'Language',
     menu_admin: 'Admin',
+    menu_my_profile: 'My profile',
     theme_light: 'Light',
     theme_dark: 'Dark',
     theme_system: 'System',
     lang_francais: 'Français',
+
+    // /admin page (14 December 2026 redesign) -- see supabase/migrations/20261214_admin.sql
+    admin_overview_title: 'Overview',
+    admin_loading: 'Loading...',
+    admin_error: 'Could not load data.',
+    admin_overview_users: 'Users',
+    admin_overview_signups_7d: 'Signups (7d)',
+    admin_overview_signups_30d: 'Signups (30d)',
+    admin_overview_bets_total: 'Bets (total)',
+    admin_overview_bets_7d: 'Bets (7d)',
+    admin_overview_pools: 'Pools',
+    admin_overview_rank_opted_in: 'Betrics Rank opted in',
     lang_english: 'English',
 
     // Favoris (Picks / Watchlist) — Holdings/Watchlist card on the home page, src/Favoris.js

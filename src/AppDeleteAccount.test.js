@@ -53,6 +53,7 @@ function mockSupabaseConnecte() {
     }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
+  supabase.rpc.mockResolvedValue({ data: [], error: null }); // is_admin() (useIsAdmin) : jamais admin par defaut ici
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 }
 

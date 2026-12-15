@@ -27,6 +27,7 @@ import { SettingsPage } from './SettingsPage';
 import { ProfilePage } from './ProfilePage';
 import { RankPage } from './RankPage';
 import { TwoFactorChallenge } from './TwoFactorChallenge';
+import { Header as SettingsHeader, carteStyle, titreCarteStyle } from './settingsShared';
 
 // Icones SVG (style stroke, modernes)
 
@@ -148,6 +149,27 @@ function IconShield({ color = 'currentColor', size = 18 }) {
   );
 }
 
+// IconUser/IconAward : entrees "Mon profil"/"Betrics Rank" du menu de profil (refonte style
+// Wealthsimple, 14 decembre 2026 -- voir ProfileMenuButton), trait fin comme les autres icones de
+// ce fichier, dessinees pour l'occasion (pas copiees d'un jeu d'icones existant).
+function IconUser({ color = 'currentColor', size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  );
+}
+
+function IconAward({ color = 'currentColor', size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="5" />
+      <path d="m8.5 12.5-1.5 7 5-3 5 3-1.5-7" />
+    </svg>
+  );
+}
+
 function IconExpand({ color = 'currentColor', size = 16 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -164,9 +186,17 @@ function IconExpand({ color = 'currentColor', size = 16 }) {
 // que des boutons inline. Reutilise dans la sidebar desktop (popup flottant) et, en feuille du
 // bas plein ecran, par la bottom nav mobile (isMobile=true -- sous-menus en accordeon tactile,
 // ouverture/fermeture au toucher, pas au survol qui n'existe pas sur mobile). `extraItems`
-// (optionnel) : entrees supplementaires inserees avant "Parametres" (ex. Modeles, Admin sur
-// mobile, qui n'ont pas de place dans la bottom nav a 6 icones).
-export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, popupPosition = 'up', isMobile = false, extraItems = [], isAdmin = false, onGoToAdmin }) {
+// (optionnel) : entrees supplementaires inserees dans la section "Compte" (ex. Modeles sur
+// mobile, qui n'a pas de place dans la bottom nav a 6 icones).
+//
+// ===================== Sections (refonte style Wealthsimple, 14 decembre 2026) =====================
+// Un seul trait fin (1px, var(--c-1e1e1e), coherent clair/sombre) separe chaque groupe, jamais de
+// titre de section textuel : en-tete (avatar+pseudo) | Compte (Mon profil, Betrics Rank,
+// extraItems) | Preferences (Apparence, Langue) | Parametres (Parametres, puis Admin juste en
+// dessous pour un admin) | Deconnexion seule. L'ordre/comportement de chaque entree existante est
+// inchange, seul le regroupement change -- voir le resume de la tache qui a introduit ces
+// sections pour le detail communique a l'utilisateur.
+export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, onGoToRank = () => {}, t, popupPosition = 'up', isMobile = false, extraItems = [], isAdmin = false, onGoToAdmin }) {
   const [ouvert, setOuvert] = useState(false);
   const [sousMenu, setSousMenu] = useState(null); // 'apparence' | 'langue' | null
   const ref = React.useRef(null);
@@ -239,9 +269,10 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
     );
   }
 
-  // Ligne d'en-tete cliquable (avatar + "@pseudo"/prenom) -- ouvre le Profil directement, remplace
-  // l'ancienne entree separee "Mon profil" devenue redondante (voir plus bas, retiree). Jamais le
-  // courriel : visible uniquement dans Reglages > Connexion et securite (src/SettingsPage.js).
+  // Ligne d'en-tete cliquable (avatar + "@pseudo"/prenom) -- ouvre le Profil directement, en plus
+  // de l'entree "Mon profil" de la section "Compte" plus bas (meme destination, refonte du
+  // 14 decembre 2026). Jamais le courriel : visible uniquement dans Reglages > Connexion et
+  // securite (src/SettingsPage.js).
   const corpsMenu = (
     <>
       <button onClick={() => { onGoToProfile(); fermer(); }}
@@ -253,17 +284,28 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
         <div style={{ color: 'var(--c-white)', fontSize: '13px', fontWeight: '700', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{handleAffiche || '?'}</div>
       </button>
 
-      {isAdmin && (
-        <>
-          <button onClick={() => { onGoToAdmin(); fermer(); }} style={itemStyle}
-            onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-            <IconShield color="var(--c-888)" size={16} />
-            <span>{t('menu_admin')}</span>
-          </button>
-          <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '4px 0' }} />
-        </>
-      )}
+      {/* ===================== Section "Compte" ===================== */}
+      <button onClick={() => { onGoToProfile(); fermer(); }} style={itemStyle}
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+        <IconUser color="var(--c-888)" size={16} />
+        <span>{t('menu_my_profile')}</span>
+      </button>
+      <button onClick={() => { onGoToRank(); fermer(); }} style={itemStyle}
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+        <IconAward color="var(--c-888)" size={16} />
+        <span>{t('nav_tab_rank')}</span>
+      </button>
+      {extraItems.map((item, i) => (
+        <button key={i} onClick={() => { item.onClick(); fermer(); }} style={itemStyle}
+          onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+          {item.icon}
+          <span>{item.label}</span>
+        </button>
+      ))}
 
+      <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '4px 0' }} />
+
+      {/* ===================== Section "Preferences" ===================== */}
       <LigneSousMenu cle="apparence" icon={<IconAppearance color="var(--c-888)" size={16} />} label={t('menu_appearance')}>
         <OptionRadio actif={themePref === 'light'} label={t('theme_light')} onClick={() => setThemePref('light')} />
         <OptionRadio actif={themePref === 'dark'} label={t('theme_dark')} onClick={() => setThemePref('dark')} />
@@ -275,21 +317,25 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
         <OptionRadio actif={lang === 'en'} label={t('lang_english')} onClick={() => setLang('en')} />
       </LigneSousMenu>
 
-      {extraItems.map((item, i) => (
-        <button key={i} onClick={() => { item.onClick(); fermer(); }} style={itemStyle}
-          onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
-          {item.icon}
-          <span>{item.label}</span>
-        </button>
-      ))}
+      <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '4px 0' }} />
 
+      {/* ===================== Section "Parametres" ===================== */}
       <button onClick={() => { onGoToSettings(); fermer(); }} style={itemStyle}
         onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <IconGear color="var(--c-888)" size={16} />
         <span>{t('menu_settings')}</span>
       </button>
+      {isAdmin && (
+        <button onClick={() => { onGoToAdmin(); fermer(); }} style={itemStyle}
+          onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
+          <IconShield color="var(--c-888)" size={16} />
+          <span>{t('menu_admin')}</span>
+        </button>
+      )}
 
       <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '4px 0' }} />
+
+      {/* ===================== Deconnexion (seule, en bas) ===================== */}
       <button onClick={() => { onLogout(); fermer(); }} style={{ ...itemStyle, color: '#ef4444' }}
         onMouseEnter={e => e.currentTarget.style.backgroundColor = 'rgba(239,68,68,0.08)'} onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}>
         <IconLogout color="#ef4444" size={16} />
@@ -327,7 +373,7 @@ export function ProfileMenuButton({ utilisateur, avatarUrl, displayName, usernam
 // seulement, tooltip au survol ET au focus clavier (:focus-within) a droite de l'icone active.
 export const SIDEBAR_WIDTH_COMPACT = 60;
 
-export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelectTab, utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, isAdmin, onGoToAdmin }) {
+export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelectTab, utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, onGoToRank, t, isAdmin, onGoToAdmin }) {
   function SidebarButton({ tab, size }) {
     const badge = tab.badge > 0 ? tab.badge : null;
     return (
@@ -362,7 +408,7 @@ export function AppSidebar({ tabsPrincipaux, tabsSecondaires, activeId, onSelect
         {tabsSecondaires.map(tab => <SidebarButton key={tab.id} tab={tab} size={18} />)}
       </div>
       <div className="sb-item">
-        <ProfileMenuButton utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} username={username} firstName={firstName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang} onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} t={t} popupPosition="up" isAdmin={isAdmin} onGoToAdmin={onGoToAdmin} />
+        <ProfileMenuButton utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} username={username} firstName={firstName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang} onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} onGoToRank={onGoToRank} t={t} popupPosition="up" isAdmin={isAdmin} onGoToAdmin={onGoToAdmin} />
       </div>
     </div>
   );
@@ -451,7 +497,7 @@ export function IconHamburgerMenu({ color = 'currentColor', size = 18 }) {
 // qu'il arrive. Le contenu compense avec un padding-top egal a MOBILE_TOPBAR_HEIGHT (voir App()).
 export const MOBILE_TOPBAR_HEIGHT = 54;
 
-export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, t, isAdmin, onGoToAdmin }) {
+export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, onGoToRank, t, isAdmin, onGoToAdmin }) {
   return (
     <div style={{ position: 'fixed', top: 0, left: 0, right: 0, width: '100%', backgroundColor: 'rgba(8,8,8,0.95)', padding: '10px 14px', paddingTop: 'calc(10px + env(safe-area-inset-top))', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '8px', zIndex: 250, backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--c-161616)', boxSizing: 'border-box' }}>
       <button onClick={onGoHome} aria-label="Betrics" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifySelf: 'start' }}>
@@ -464,7 +510,7 @@ export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayN
         <ProfileMenuButton
           utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} username={username} firstName={firstName}
           themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-          onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} t={t} isMobile
+          onGoToProfile={onGoToProfile} onGoToSettings={onGoToSettings} onLogout={onLogout} onGoToRank={onGoToRank} t={t} isMobile
           isAdmin={isAdmin} onGoToAdmin={onGoToAdmin}
         />
       </div>
@@ -486,9 +532,64 @@ function ecrireStatsSousOnglet(valeur) {
   try { window.localStorage.setItem(STATS_SOUS_ONGLET_KEY, valeur); } catch { /* ignore */ }
 }
 
-function AdminPage() {
+// Page /admin (refonte du 14 decembre 2026) : titre "Admin" + fleche retour standard (voir
+// settingsShared.Header), puis des cartes de chiffres (style des cartes de Reglages) alimentees
+// par le RPC admin_overview() -- security definer, verifie is_admin() cote base (voir
+// supabase/migrations/20261214_admin.sql), jamais de donnee individuelle. Aucun bouton
+// d'ecriture sur cette page. Le contenu historique (methodologie des props, sources de donnees,
+// changelog -- 01 a 05 plus bas) est conserve tel quel sous un trait fin, inchange par cette
+// refonte.
+function AdminPage({ lang = 'fr', onBack }) {
+  const t = getT(lang);
+  const [overview, setOverview] = useState(null);
+  const [etat, setEtat] = useState('chargement'); // chargement | ok | erreur
+
+  useEffect(() => {
+    let annule = false;
+    setEtat('chargement');
+    supabase.rpc('admin_overview').then(({ data, error }) => {
+      if (annule) return;
+      if (error || !data) { setEtat('erreur'); return; }
+      setOverview(data);
+      setEtat('ok');
+    }).catch(() => { if (!annule) setEtat('erreur'); });
+    return () => { annule = true; };
+  }, []);
+
+  const cartes = overview ? [
+    [t('admin_overview_users'), overview.total_users],
+    [t('admin_overview_signups_7d'), overview.signups_7d],
+    [t('admin_overview_signups_30d'), overview.signups_30d],
+    [t('admin_overview_bets_total'), overview.total_bets],
+    [t('admin_overview_bets_7d'), overview.bets_7d],
+    [t('admin_overview_pools'), overview.total_pools],
+    [t('admin_overview_rank_opted_in'), overview.rank_opted_in_users],
+  ] : [];
+
   return (
     <div style={{ padding: '40px 32px', maxWidth: '900px', margin: '0 auto', fontFamily: '-apple-system, sans-serif' }}>
+      <SettingsHeader onBack={onBack} title={t('menu_admin')} />
+
+      <div style={carteStyle}>
+        <p style={titreCarteStyle}>{t('admin_overview_title')}</p>
+        {etat === 'chargement' ? (
+          <p style={{ margin: '12px 0 0', color: 'var(--c-555)', fontSize: '13px' }}>{t('admin_loading')}</p>
+        ) : etat === 'erreur' ? (
+          <p style={{ margin: '12px 0 0', color: '#ef4444', fontSize: '13px' }}>{t('admin_error')}</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', marginTop: '12px' }}>
+            {cartes.map(([label, valeur], i) => (
+              <div key={i} style={{ backgroundColor: 'var(--c-111)', borderRadius: '10px', padding: '16px' }}>
+                <div style={{ fontSize: '28px', fontWeight: '800', color: '#f97316', letterSpacing: '-1px' }}>{valeur ?? '—'}</div>
+                <div style={{ fontSize: '12px', color: 'var(--c-555)', marginTop: '4px' }}>{label}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '32px 0' }} />
+
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '32px' }}>
         <div style={{ backgroundColor: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.3)', borderRadius: '8px', padding: '4px 12px' }}>
           <span style={{ color: '#f97316', fontSize: '11px', fontWeight: '600', letterSpacing: '1px' }}>INTERNAL</span>
@@ -797,6 +898,30 @@ function useSavedPicksCount(utilisateur) {
   return count;
 }
 
+// ===================== Verification d'admin (14 decembre 2026) =====================
+// Remplace la lecture de profiles.is_admin (colonne lisible par le client via un simple select,
+// voir l'ancienne migration 20261119_2_profiles_is_admin.sql) par un appel RPC
+// public.is_admin() -- security definer, lit UNIQUEMENT la table public.admins (RLS activee,
+// AUCUNE policy, revoke all : ni le client ni aucune requete authentifiee ne peut la lire/
+// l'ecrire directement, voir supabase/migrations/20261214_admin.sql). `false` par defaut tant
+// que la reponse n'est pas revenue -- jamais d'affichage furtif de "Admin" pour un non-admin le
+// temps de l'appel reseau -- et sur toute erreur. `data` est compare STRICTEMENT a `true` (jamais
+// juste `!!data`) : un mock de test generique qui resout `supabase.rpc(...)` en
+// `{ data: [], error: null }` (voir les tests d'integration existants pour get_my_sessions/
+// get_my_rank) ne doit jamais etre pris a tort pour un admin (`!![]` vaut `true` en JS).
+export function useIsAdmin(utilisateur) {
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    if (!utilisateur?.id) { setIsAdmin(false); return undefined; }
+    let annule = false;
+    supabase.rpc('is_admin').then(({ data }) => {
+      if (!annule) setIsAdmin(data === true);
+    }).catch(() => { if (!annule) setIsAdmin(false); });
+    return () => { annule = true; };
+  }, [utilisateur?.id]);
+  return isAdmin;
+}
+
 // ===================== Historique du navigateur pour l'auth/l'onboarding (refonte du 27 nov 2026) ====
 // L'ecran de connexion/inscription (src/Auth.js) et les 5 etapes d'onboarding (src/Onboarding.js,
 // AVANT l'inscription) vivent chacun derriere leur propre parametre d'URL -- ?auth=signin|signup
@@ -875,6 +1000,10 @@ const CHEMIN_PAR_ONGLET = {
   // onglet de la sidebar/feuille "Plus", voir tabsSecondaires plus bas) -- '/classement' (ancienne
   // adresse) redirige vers ici au chargement, voir l'effet de redirection pres de pageFromPathname.
   classement: '/profil/rank',
+  // /admin (refonte du 14 decembre 2026) : chemin stable comme les autres onglets ci-dessus --
+  // un rechargement direct sur /admin retombe sur la bonne page (via pageFromPathname), avec le
+  // meme garde-fou qu'avant (useEffect plus bas : redirige un non-admin vers l'accueil).
+  admin: '/admin',
 };
 
 // Onglet courant a partir du chemin de l'URL -- source unique de verite au premier rendu ET sur
@@ -942,12 +1071,11 @@ function AppInner() {
     ecrireStatsSousOnglet(valeur);
   }
   const [utilisateur, setUtilisateur] = useState(null);
-  // Verification d'admin cote base de donnees (profiles.is_admin, voir migration
-  // 20261119_2_profiles_is_admin.sql) -- jamais une liste d'emails codee en dur cote client
-  // (visible dans le bundle JS, ne protegeait rien reellement). Faux par defaut tant que le
-  // profil n'a pas charge : un admin voit la mention Admin apparaitre apres un court instant,
-  // jamais un non-admin ne la voit, meme furtivement.
-  const [isAdmin, setIsAdmin] = useState(false);
+  // Verification d'admin cote base de donnees via le RPC is_admin() -- voir useIsAdmin plus haut
+  // et supabase/migrations/20261214_admin.sql. Faux par defaut tant que la reponse n'est pas
+  // revenue : un admin voit la mention Admin apparaitre apres un court instant, jamais un
+  // non-admin ne la voit, meme furtivement.
+  const isAdmin = useIsAdmin(utilisateur);
   const [profilCharge, setProfilCharge] = useState(false);
   // Porte MFA (authentification a deux facteurs, src/TwoFactorChallenge.js) -- verifiee pour TOUT
   // utilisateur authentifie, AVANT meme profilCharge/ProfileSetup (voir l'effet plus bas et le
@@ -1075,7 +1203,7 @@ function AppInner() {
   // le profil comme l'exige l'ordre fixe profil -> onboarding -> app.
   async function chargerProfil(isAnnule = () => false) {
     const { data } = await supabase.from('profiles')
-      .select('avatar_url, username, first_name, last_name, is_admin, onboarding_completed, profile_completed_at')
+      .select('avatar_url, username, first_name, last_name, onboarding_completed, profile_completed_at')
       .eq('id', utilisateur.id).single();
     if (isAnnule()) return;
     setAvatarUrl(data?.avatar_url || null);
@@ -1083,7 +1211,6 @@ function AppInner() {
     setDisplayName(nomComplet || '');
     setUsername(data?.username || '');
     setFirstName(data?.first_name || '');
-    setIsAdmin(!!data?.is_admin);
     // `data` absent (profil introuvable) : AUCUNE ligne `profiles` n'existe encore pour ce
     // compte -- cas normal d'un tout nouveau compte Google (voir le commentaire de profileCompleted
     // plus haut) -- toujours interprete comme "profil non complete", jamais l'inverse.
@@ -1147,7 +1274,7 @@ function AppInner() {
   }
 
   useEffect(() => {
-    if (!utilisateur?.id) { setAvatarUrl(null); setDisplayName(''); setUsername(''); setFirstName(''); setIsAdmin(false); setOnboardingCompleted(null); setProfileCompleted(null); setProfilCharge(false); return; }
+    if (!utilisateur?.id) { setAvatarUrl(null); setDisplayName(''); setUsername(''); setFirstName(''); setOnboardingCompleted(null); setProfileCompleted(null); setProfilCharge(false); return; }
     let annule = false;
     setProfilCharge(false);
     chargerProfil(() => annule).catch(() => {
@@ -1499,10 +1626,11 @@ function AppInner() {
     // Reutilise tel quel pour la feuille "..." mobile (meme contenu desormais que Pool a
     // rejoint tabsPrincipaux pour les deux). Admin n'est plus dans cette liste (retire de la
     // sidebar ET de la feuille "..." mobile) -- reachable uniquement depuis le menu de profil
-    // (voir ProfileMenuButton isAdmin/onGoToAdmin), tout en haut, admin seulement.
+    // (voir ProfileMenuButton isAdmin/onGoToAdmin), section "Parametres", admin seulement.
     // Betrics Rank n'est plus un onglet de navigation (sidebar/feuille "Plus") depuis la refonte
-    // du 2 decembre 2026 -- accessible uniquement depuis la carte dediee de la page Profil (voir
-    // ProfilePage.js:onGoToRank), qui reste le seul point d'entree de /profil/rank.
+    // du 2 decembre 2026 -- accessible depuis la carte dediee de la page Profil (voir
+    // ProfilePage.js:onGoToRank) ET depuis le menu de profil (section "Compte", refonte du
+    // 14 decembre 2026), /profil/rank reste la seule adresse de la page.
     const tabsSecondaires = [
       { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
@@ -1574,9 +1702,10 @@ function AppInner() {
     ) : page === 'classement' ? (
       <RankPage utilisateur={utilisateur} lang={lang} onBack={closeProfilRank} onOpenLegal={openLegalRoute} />
     ) : page === 'admin' ? (
-      // isAdmin verifie cote base de donnees (profiles.is_admin) -- jamais rendu pour un
-      // non-admin, meme avant que le useEffect de redirection plus haut ait eu le temps de jouer.
-      isAdmin ? <AdminPage /> : null
+      // isAdmin verifie cote base de donnees (RPC is_admin(), voir useIsAdmin) -- jamais rendu
+      // pour un non-admin, meme avant que le useEffect de redirection plus haut ait eu le temps
+      // de jouer.
+      isAdmin ? <AdminPage lang={lang} onBack={() => irVersOnglet('home')} /> : null
     ) : page === 'stats' ? (
       // Analyses fusionne Matchs (contenu historique d'AnalysesFlux) et Modeles (ex-page a part,
       // ModelesFlux intact) derriere un controle segmente -- voir plus bas, pres du selecteur
@@ -1605,8 +1734,8 @@ function AppInner() {
           <AppSidebar
             tabsPrincipaux={tabsPrincipaux} tabsSecondaires={tabsSecondaires} activeId={activeId} onSelectTab={handleSelectTab}
             utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} username={username} firstName={firstName} themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} t={t}
-            isAdmin={isAdmin} onGoToAdmin={() => setPage('admin')}
+            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} onGoToRank={() => irVersOnglet('classement')} t={t}
+            isAdmin={isAdmin} onGoToAdmin={() => irVersOnglet('admin')}
           />
         )}
 
@@ -1615,8 +1744,8 @@ function AppInner() {
             title={pageTitle} onGoHome={() => handleSelectTab({ id: 'home' })}
             utilisateur={utilisateur} avatarUrl={avatarUrl} displayName={displayName} username={username} firstName={firstName}
             themePref={themePref} setThemePref={setThemePref} lang={lang} setLang={setLang}
-            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} t={t}
-            isAdmin={isAdmin} onGoToAdmin={() => setPage('admin')}
+            onGoToProfile={goToProfile} onGoToSettings={goToSettings} onLogout={handleDeconnexion} onGoToRank={() => irVersOnglet('classement')} t={t}
+            isAdmin={isAdmin} onGoToAdmin={() => irVersOnglet('admin')}
           />
         )}
 

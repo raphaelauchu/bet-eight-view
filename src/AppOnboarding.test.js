@@ -13,6 +13,7 @@ jest.mock('./supabase', () => ({
   supabase: {
     auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
+    rpc: jest.fn(),
     channel: jest.fn(),
     removeChannel: jest.fn(),
   },
@@ -77,6 +78,7 @@ function mockSupabase({ onboardingCompleted = true, connecteAuDepart = true, pro
     }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
+  supabase.rpc.mockResolvedValue({ data: [], error: null }); // is_admin() (useIsAdmin) : jamais admin par defaut ici
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 
   return {
