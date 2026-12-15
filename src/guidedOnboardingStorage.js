@@ -31,7 +31,7 @@ export function reponsesVides() {
   return {
     firstName: '', lastName: '', username: '',
     country: 'CA', region: '', birthDate: '',
-    bankrollStyle: '', oddsFormat: 'decimal',
+    bookmakers: [], oddsFormat: 'decimal',
     phone: '', marketingConsent: false,
   };
 }
@@ -51,36 +51,40 @@ export function fusionnerReponses(reponsesLocales, profilExistant) {
     country: l.country || p.country || vides.country,
     region: l.region || p.region || vides.region,
     birthDate: l.birthDate || p.birth_date || vides.birthDate,
-    bankrollStyle: l.bankrollStyle || p.bankroll_style || vides.bankrollStyle,
+    bookmakers: l.bookmakers || vides.bookmakers,
     oddsFormat: l.oddsFormat || p.odds_format || vides.oddsFormat,
     phone: l.phone || p.phone || vides.phone,
     marketingConsent: l.marketingConsent != null ? l.marketingConsent : (p.marketing_consent || vides.marketingConsent),
   };
 }
 
-// Premiere etape incomplete (1-4) a partir d'un jeu de reponses fusionne (voir fusionnerReponses)
-// -- 5 si les quatre premieres etapes ont deja toutes une valeur (reprise directement a l'etape
-// finale "Cree ton compte"/contact). Etape 4 (cotes/ligues) a toujours une valeur par defaut
-// (`oddsFormat` initialise a 'decimal') -- jamais bloquante en soi, mais sert de point de reprise
-// si rien d'autre n'est manquant et que l'etape 3 vient tout juste d'etre remplie.
+// Premiere etape incomplete (1, 2 ou 4) a partir d'un jeu de reponses fusionne (voir
+// fusionnerReponses) -- 5 si tout le reste est deja rempli. L'etape 3 (bookmakers) est
+// INTENTIONNELLEMENT absente de cette fonction : elle est "passable" sans rien cocher, donc
+// jamais un point de reprise bloquant -- un utilisateur qui a deja rempli 1/2/4 ne doit jamais
+// se retrouver renvoye a l'etape 3 simplement parce qu'il n'a coche aucun bookmaker. Etape 4
+// (cotes/ligues) a toujours une valeur par defaut (`oddsFormat` initialise a 'decimal') -- jamais
+// bloquante en soi, mais sert quand meme de point de reprise si rien d'autre n'est manquant.
 export function premiereEtapeIncomplete(reponses) {
   if (!(reponses.firstName && reponses.lastName && reponses.username)) return 1;
   if (!(reponses.birthDate && reponses.region)) return 2;
-  if (!reponses.bankrollStyle) return 3;
   if (!reponses.oddsFormat) return 4;
   return 5;
 }
 
 // Ecrit le profil complet sur `profiles` (memes champs que src/ProfileSetup.js aurait ecrits, PLUS
-// les champs propres au parcours guide) et marque profil + onboarding completes -- UNIQUE point
-// d'ecriture, appele a la fois par src/GuidedOnboarding.js (compte deja authentifie au moment de
-// finir : Google, ou courriel sans confirmation requise) ET par src/App.js (application des
-// reponses locales a la premiere connexion APRES une confirmation de courriel -- meme chemin que
-// l'ancien src/Onboarding.js pour le meme cas).
+// les champs propres au parcours guide), cree les bookmakers coches (etape 3) et marque profil +
+// onboarding completes -- UNIQUE point d'ecriture, appele a la fois par src/GuidedOnboarding.js
+// (compte deja authentifie au moment de finir : Google, ou courriel sans confirmation requise) ET
+// par src/App.js (application des reponses locales a la premiere connexion APRES une confirmation
+// de courriel -- meme chemin que l'ancien src/Onboarding.js pour le meme cas).
+//
+// `bankroll_style` n'est plus envoye (l'etape a ete remplacee par les bookmakers, voir
+// docs/FEATURE_FLAGS.md) -- la colonne `profiles.bankroll_style` reste en place mais inutilisee.
 export async function ecrireProfilEtTerminerOnboarding(supabase, userId, reponses) {
   const maintenant = new Date().toISOString();
   const telephone = (reponses.phone || '').replace(/\s+/g, '');
-  return supabase.from('profiles').upsert({
+  const { error } = await supabase.from('profiles').upsert({
     id: userId,
     first_name: (reponses.firstName || '').trim(),
     last_name: (reponses.lastName || '').trim(),
@@ -88,7 +92,6 @@ export async function ecrireProfilEtTerminerOnboarding(supabase, userId, reponse
     country: reponses.country,
     region: reponses.region,
     birth_date: reponses.birthDate,
-    bankroll_style: reponses.bankrollStyle,
     odds_format: reponses.oddsFormat,
     currency: reponses.country === 'US' ? 'USD' : 'CAD',
     phone: (telephone === '' || telephone === '+1') ? null : telephone,
@@ -99,4 +102,23 @@ export async function ecrireProfilEtTerminerOnboarding(supabase, userId, reponse
     onboarding_completed_at: maintenant,
     updated_at: maintenant,
   });
+  if (error) return { error };
+  return ecrireBookmakersChoisis(supabase, userId, reponses.bookmakers);
+}
+
+// Chaque bookmaker coche a l'etape 3 devient DEUX lignes : une preference (`user_bookmakers`,
+// pour se souvenir de ce qui a ete choisi) et un compte Bankroll a 0$ immediatement utilisable
+// (`bankroll_accounts`, meme mecanisme que l'ancien src/Onboarding.js:finalize()) -- `kind`
+// reconnu (voir src/bookmakersCatalog.js) quand il existe, sinon 'other' avec le nom tel quel.
+// Aucun depot/solde invente : un compte sans transaction vaut deja 0$ (src/bankrollCalc.js).
+async function ecrireBookmakersChoisis(supabase, userId, bookmakers) {
+  for (const bm of (bookmakers || [])) {
+    const { error: erreurPref } = await supabase.from('user_bookmakers')
+      .insert({ user_id: userId, name: bm.name, slug: bm.slug || null, is_custom: !!bm.isCustom });
+    if (erreurPref) return { error: erreurPref };
+    const { error: erreurCompte } = await supabase.from('bankroll_accounts')
+      .insert({ user_id: userId, name: bm.name, kind: bm.kind || 'other' });
+    if (erreurCompte) return { error: erreurCompte };
+  }
+  return { error: null };
 }

@@ -12,8 +12,8 @@ import {
   IconHome, IconSearch, IconBarChart, IconTicket, IconWallet,
 } from './AppNav';
 import { HomeDashboard } from './Home';
-import { computeGlobalBankroll, normalizeAllBets, betsForAccount } from './bankrollCalc';
 import { buildExampleHomeData } from './guidedOnboardingExampleData';
+import { bookmakersForRegion, searchBookmakers } from './bookmakersCatalog';
 import {
   readGuidedOnboardingAnswers, saveGuidedOnboardingAnswers, clearGuidedOnboardingAnswers,
   reponsesVides, fusionnerReponses, premiereEtapeIncomplete, ecrireProfilEtTerminerOnboarding,
@@ -61,12 +61,21 @@ export function evaluerForceMotDePasse(motDePasse) {
   return { score: 3, label: 'strong' };
 }
 
-export const BANKROLL_STYLES = [
-  { value: 'starting', labelKey: 'go_bankroll_starting' },
-  { value: 'casual', labelKey: 'go_bankroll_casual' },
-  { value: 'regular', labelKey: 'go_bankroll_regular' },
-  { value: 'pro', labelKey: 'go_bankroll_pro' },
-];
+// Deux tons sur un titre (blanc pur + blanc a 60%, voir .go2-title-strong/.go2-title-muted dans
+// src/index.css) -- mobile UNIQUEMENT (le bureau garde un titre plein, voir chaque appel). Coupe
+// au premier espace : le premier mot (ou groupe avant le premier espace) reste en emphase, le
+// reste en tete. Pas de nouvelle cle i18n par titre (contrairement a src/LandingHeroV2.js) --
+// chaque titre de ce parcours est une phrase complete deja traduite, pas des lignes separees.
+function titreDeuxTons(texte) {
+  const espace = (texte || '').indexOf(' ');
+  if (espace === -1) return texte;
+  return (
+    <>
+      <span className="go2-title-strong">{texte.slice(0, espace)}</span>
+      <span className="go2-title-muted">{texte.slice(espace)}</span>
+    </>
+  );
+}
 
 // Google (via Supabase) peuple generalement given_name/family_name ; a defaut, decoupe
 // full_name/name sur le premier espace -- meme logique que src/ProfileSetup.js.
@@ -142,56 +151,136 @@ function PreviewDesktopReal({ t, lang, reponses }) {
   );
 }
 
-// ===================== Apercu compact (mobile) -- carte repliable, PAS le vrai Home (voir la tache :
-// "L'apercu devient une carte compacte... repliable" sur mobile) =====================
-function PreviewMobileCompact({ t, lang, reponses, expanded, onToggle }) {
+// ===================== Apercu du VRAI dashboard (mobile) -- refonte du 16 decembre 2026 : plus de
+// carte compacte repliable, le vrai src/Home.js tourne directement a la largeur de l'ecran,
+// TOUJOURS visible (aucun bouton "+"), mis a jour en direct comme sur le bureau. Pas de chrome de
+// navigation (AppSidebar/MobileTopBar/BottomNav) -- juste le contenu du dashboard, coupe en bas
+// par un fondu (le vrai bas de page est de toute facon recouvert par la barre flottante du
+// parcours). `utilisateur=null`, meme raison que PreviewDesktopReal plus haut. =====================
+function PreviewMobileReal({ t, lang, reponses }) {
   const exampleData = useMemo(() => buildExampleHomeData(reponses.firstName), [reponses.firstName]);
-  const solde = useMemo(() => {
-    // Meme pipeline de calcul que le vrai dashboard (src/bankrollCalc.js), pas un chiffre invente
-    // a part -- voir src/guidedOnboardingExampleData.js.
-    const allBets = normalizeAllBets(exampleData.paris, exampleData.betsAuto);
-    const accountsWithData = exampleData.accounts.map(a => ({
-      archivedAt: a.archived_at,
-      transactions: exampleData.transactions.filter(tx => tx.account_id === a.id),
-      bets: betsForAccount(allBets, a.id),
-    }));
-    return computeGlobalBankroll(accountsWithData);
-  }, [exampleData]);
-  const prenomAffiche = reponses.firstName.trim() || (lang === 'fr' ? 'toi' : 'there');
-  const devise = (n) => `$${n.toLocaleString(lang === 'fr' ? 'fr-CA' : 'en-CA')}`;
-
   return (
-    <div className="go2-preview-mobile" data-testid="go2-preview-mobile">
-      <button type="button" className="go2-preview-mobile-toggle" onClick={onToggle} aria-expanded={expanded}>
-        <span>{t('onboarding_example_badge')} · {t('go_preview_eyebrow')}</span>
-        <span aria-hidden="true">{expanded ? '−' : '+'}</span>
-      </button>
-      {expanded && (
-        <div className="go2-preview-mobile-body">
-          <p className="go2-preview-greeting">{t('home_greeting_morning')}</p>
-          <h3 className="go2-preview-greeting-name">{lang === 'fr' ? `Bonjour, ${prenomAffiche}` : `Hello, ${prenomAffiche}`}</h3>
-          <div className="go2-preview-bankroll-card">
-            <p className="go2-preview-bankroll-label">{t('go_preview_bankroll_label')}</p>
-            <p className="go2-preview-balance">{devise(solde)}</p>
-          </div>
-        </div>
-      )}
+    <div className="go2-preview-mobile-real" data-testid="go2-preview-mobile">
+      <span className="go2-preview-badge">{t('onboarding_example_badge')}</span>
+      <div className="go2-preview-mobile-real-inner">
+        <HomeDashboard
+          utilisateur={null} lang={lang} exampleData={exampleData}
+          onGoToProps={() => {}} onGoToAnalytics={() => {}} onGoToBets={() => {}}
+          onGoToPerformance={() => {}} onOpenTeamFiche={() => {}}
+        />
+      </div>
     </div>
   );
 }
 
-function ProgressFooter({ t, step, peutContinuer, onBack, onContinue, finDeParcours, masquerContinuer }) {
+// ===================== Etape 3 : bookmakers (remplace l'ancienne etape "style de bankroll",
+// refonte du 16 decembre 2026) -- cherche dans TOUT le catalogue (src/bookmakersCatalog.js), la
+// grille par defaut filtre seulement par pays+region (etape 2). Toujours "passable" : aucun
+// bookmaker coche est une reponse valide (voir validitesParEtape[3] plus bas). =====================
+function slugifyBookmaker(texte) {
+  return (texte || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-+|-+$)/g, '');
+}
+
+function initialesBookmaker(nom) {
+  const mots = (nom || '').trim().split(/\s+/).filter(Boolean);
+  if (mots.length === 0) return '?';
+  if (mots.length === 1) return mots[0].slice(0, 2).toUpperCase();
+  return (mots[0][0] + mots[1][0]).toUpperCase();
+}
+
+function BookmakerCard({ nom, selected, onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={selected} className={`go2-bm-card${selected ? ' go2-bm-card-active' : ''}`}>
+      <span className="go2-bm-avatar" aria-hidden="true">{initialesBookmaker(nom)}</span>
+      <span className="go2-bm-name">{nom}</span>
+      {selected && <span className="go2-bm-check" aria-hidden="true">✓</span>}
+    </button>
+  );
+}
+
+function Step3Bookmakers({ t, country, region, selected, onToggle, isMobile }) {
+  const [recherche, setRecherche] = useState('');
+  const requete = recherche.trim();
+  const resultats = useMemo(
+    () => (requete ? searchBookmakers(requete) : bookmakersForRegion(country, region)),
+    [requete, country, region]
+  );
+  const correspondanceExacte = useMemo(
+    () => resultats.some(b => b.name.toLowerCase() === requete.toLowerCase())
+      || selected.some(b => b.name.toLowerCase() === requete.toLowerCase()),
+    [resultats, selected, requete]
+  );
+
+  function ajouterPersonnalise() {
+    onToggle({ name: requete, slug: `custom-${slugifyBookmaker(requete)}`, kind: null, isCustom: true });
+    setRecherche('');
+  }
+
+  return (
+    <div className="go2-panel">
+      <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go2_bookmakers_title')) : t('go2_bookmakers_title')}</h2>
+      <p className="go2-sub">{t('go2_bookmakers_sub')}</p>
+
+      <input
+        className="go2-input" style={{ marginBottom: '14px' }}
+        value={recherche} onChange={e => setRecherche(e.target.value)}
+        placeholder={t('go2_bookmakers_search_placeholder')} aria-label={t('go2_bookmakers_search_placeholder')}
+      />
+
+      {selected.length > 0 && (
+        <div className="go2-bm-pills">
+          {selected.map(bm => (
+            <span key={bm.slug} className="go2-bm-pill">
+              {bm.name}
+              <button type="button" onClick={() => onToggle(bm)} aria-label={`${t('go_back')} ${bm.name}`}>×</button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="go2-bm-grid">
+        {resultats.map(b => (
+          <BookmakerCard
+            key={b.slug} nom={b.name}
+            selected={selected.some(s => s.slug === b.slug)}
+            onClick={() => onToggle({ name: b.name, slug: b.slug, kind: b.kind, isCustom: false })}
+          />
+        ))}
+      </div>
+
+      {requete && !correspondanceExacte && (
+        <button type="button" className="go2-bm-add-custom" onClick={ajouterPersonnalise}>
+          {t('go2_bookmakers_add_custom').replace('{texte}', requete)}
+        </button>
+      )}
+
+      <p className="go2-hint">{t('go2_bookmakers_skip_hint')}</p>
+    </div>
+  );
+}
+
+function ProgressFooter({ t, step, peutContinuer, onBack, onContinue, finDeParcours, masquerContinuer, isMobile }) {
   return (
     <div className="go2-footer">
       <div className="go2-footer-pill">
-        <button type="button" onClick={onBack} className="go2-btn-ghost">{t('go_back')}</button>
+        <button
+          type="button" onClick={onBack}
+          className={isMobile ? 'go2-btn-back-round' : 'go2-btn-ghost'}
+          aria-label={t('go_back')}
+        >
+          {isMobile ? <span aria-hidden="true">←</span> : t('go_back')}
+        </button>
         <div className="go2-segments" role="progressbar" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step}>
           {[1, 2, 3, 4, 5].map(n => (
             <div key={n} className={`go2-segment${n <= step ? ' go2-segment-done' : ''}`}><div className="go2-segment-fill" /></div>
           ))}
         </div>
         {!masquerContinuer && (
-          <button type="button" onClick={onContinue} disabled={!peutContinuer} className="go2-btn-primary" style={{ width: 'auto', padding: '13px 22px' }}>
+          <button
+            type="button" onClick={onContinue} disabled={!peutContinuer}
+            className={isMobile ? 'go2-btn-pill' : 'go2-btn-primary'}
+            style={isMobile ? undefined : { width: 'auto', padding: '13px 22px' }}
+          >
             {finDeParcours ? t('go_finish_btn') : t('go_continue')}
           </button>
         )}
@@ -207,7 +296,6 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   const [step, setStep] = useState(utilisateur ? 1 : 0);
   const [initialise, setInitialise] = useState(false);
   const [reponses, setReponses] = useState(reponsesVides());
-  const [previewExpanded, setPreviewExpanded] = useState(false);
 
   const usernameStatus = useUsernameAvailability(reponses.username, null);
 
@@ -275,6 +363,15 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     setReponses(r => ({ ...r, [champ]: valeur }));
   }
 
+  // Coche/decoche un bookmaker (etape 3) -- identifie par `slug` (toujours present, meme pour un
+  // bookmaker personnalise, voir slugifyBookmaker plus haut).
+  function toggleBookmaker(bm) {
+    setReponses(r => {
+      const existe = r.bookmakers.some(x => x.slug === bm.slug);
+      return { ...r, bookmakers: existe ? r.bookmakers.filter(x => x.slug !== bm.slug) : [...r.bookmakers, bm] };
+    });
+  }
+
   async function handleGoogle() {
     setGoogleLoading(true);
     setErreur('');
@@ -293,7 +390,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   const validitesParEtape = {
     1: !!(reponses.firstName.trim() && reponses.lastName.trim() && usernameStatus === 'available'),
     2: !!(reponses.country && reponses.region && reponses.birthDate && !sousAgeMinimum),
-    3: !!reponses.bankrollStyle,
+    3: true, // bookmakers : etape passable, aucune selection n'est requise.
     4: true,
   };
   const peutContinuer = validitesParEtape[step] ?? false;
@@ -373,7 +470,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   }
 
   const preview = isMobile
-    ? <PreviewMobileCompact t={t} lang={lang} reponses={reponses} expanded={previewExpanded} onToggle={() => setPreviewExpanded(v => !v)} />
+    ? <PreviewMobileReal t={t} lang={lang} reponses={reponses} />
     : <PreviewDesktopReal t={t} lang={lang} reponses={reponses} />;
 
   // ===================== Ecran "Verifie ton courriel" (inscription par courriel, confirmation
@@ -406,7 +503,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
           <div className="go2-welcome go2-step-anim">
             {showAdminPreviewBadge && <AdminPreviewBadge t={t} />}
             <p className="go2-eyebrow">{t('go_welcome_eyebrow')}</p>
-            <h1 className="go2-welcome-title">{t('go_welcome_title')}</h1>
+            <h1 className="go2-welcome-title">{isMobile ? titreDeuxTons(t('go_welcome_title')) : t('go_welcome_title')}</h1>
             <p className="go2-welcome-sub">{t('go_welcome_sub')}</p>
             {erreur && <div className="go2-error-box"><p role="alert">{erreur}</p></div>}
             <div className="go2-welcome-actions">
@@ -445,11 +542,9 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
       <div className="go2-content">
         <div className={isMobile || step === 5 ? 'go2-split go2-split-solo go2-step-anim' : 'go2-split go2-step-anim'} key={step}>
           <div>
-            {isMobile && step !== 5 && preview}
-
             {step === 1 && (
               <div className="go2-panel">
-                <h2 className="go2-title">{t('go_step1_title')}</h2>
+                <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go_step1_title')) : t('go_step1_title')}</h2>
                 <p className="go2-sub">{t('go_step1_sub')}</p>
                 <div className="go2-row-2">
                   <div className="go2-field">
@@ -471,7 +566,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
 
             {step === 2 && (
               <div className="go2-panel">
-                <h2 className="go2-title">{t('go_step2_title')}</h2>
+                <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go_step2_title')) : t('go_step2_title')}</h2>
                 <p className="go2-sub">{t('go_step2_sub')}</p>
                 <div className="go2-row-2">
                   <div className="go2-field">
@@ -500,24 +595,15 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
             )}
 
             {step === 3 && (
-              <div className="go2-panel">
-                <h2 className="go2-title">{t('go_step3_title')}</h2>
-                <p className="go2-sub">{t('go_step3_sub')}</p>
-                <div className="go2-choice-grid" role="radiogroup" aria-label={t('go_step3_title')}>
-                  {BANKROLL_STYLES.map(opt => (
-                    <button type="button" key={opt.value} role="radio" aria-checked={reponses.bankrollStyle === opt.value}
-                      onClick={() => majReponse('bankrollStyle', opt.value)}
-                      className={`go2-choice-card${reponses.bankrollStyle === opt.value ? ' go2-choice-card-active' : ''}`}>
-                      {t(opt.labelKey)}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Step3Bookmakers
+                t={t} country={reponses.country} region={reponses.region}
+                selected={reponses.bookmakers} onToggle={toggleBookmaker} isMobile={isMobile}
+              />
             )}
 
             {step === 4 && (
               <div className="go2-panel">
-                <h2 className="go2-title">{t('go_step4_title')}</h2>
+                <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go_step4_title')) : t('go_step4_title')}</h2>
                 <p className="go2-sub">{t('go_step4_sub')}</p>
                 <label className="go2-label">{t('settings_odds_format_label')}</label>
                 <div className="go2-choice-grid" role="radiogroup" aria-label={t('settings_odds_format_label')}>
@@ -541,7 +627,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
 
             {step === 5 && utilisateur && (
               <div className="go2-panel">
-                <h2 className="go2-title">{t('go_step5_title')}</h2>
+                <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go_step5_title')) : t('go_step5_title')}</h2>
                 <p className="go2-sub">{t('go_step5_sub')}</p>
                 <div className="go2-field">
                   <label className="go2-label" htmlFor="go2-email-readonly">{t('go_email_label')}</label>
@@ -571,7 +657,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
 
             {step === 5 && !utilisateur && (
               <form className="go2-panel" onSubmit={creerCompteEmail}>
-                <h2 className="go2-title">{t('go2_step5_create_title')}</h2>
+                <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go2_step5_create_title')) : t('go2_step5_create_title')}</h2>
                 <p className="go2-sub">{t('go2_step5_create_sub')}</p>
 
                 {AUTH_GOOGLE_ENABLED && (
@@ -634,6 +720,8 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
                 )}
               </form>
             )}
+
+            {isMobile && step !== 5 && preview}
           </div>
 
           {!isMobile && step !== 5 && preview}
@@ -641,10 +729,10 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
       </div>
 
       {step !== 5 && (
-        <ProgressFooter t={t} step={step} peutContinuer={peutContinuer} onBack={reculer} onContinue={continuer} finDeParcours={false} masquerContinuer={false} />
+        <ProgressFooter t={t} step={step} peutContinuer={peutContinuer} onBack={reculer} onContinue={continuer} finDeParcours={false} masquerContinuer={false} isMobile={isMobile} />
       )}
       {step === 5 && (
-        <ProgressFooter t={t} step={step} peutContinuer={false} onBack={reculer} onContinue={() => {}} finDeParcours masquerContinuer />
+        <ProgressFooter t={t} step={step} peutContinuer={false} onBack={reculer} onContinue={() => {}} finDeParcours masquerContinuer isMobile={isMobile} />
       )}
     </div>
   );

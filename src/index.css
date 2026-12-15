@@ -4550,7 +4550,11 @@ body {
 
 /* Titre en deux tons (blanc + gris attenue) reutilise par chaque etape. */
 .go2-title { margin: 0 0 6px; font-size: clamp(24px, 5vw, 32px); font-weight: 900; letter-spacing: -0.6px; line-height: 1.12; }
-.go2-title-muted { color: rgba(255,255,255,0.4); }
+/* Deux tons (mobile uniquement, voir titreDeuxTons dans src/GuidedOnboarding.js) : blanc pur pour
+   le premier mot, blanc a 60% pour le reste -- contraste AA confortable sur le fond toujours
+   sombre de .go2-bg (>= 4.5:1 dans les deux cas). */
+.go2-title-strong { color: #ffffff; }
+.go2-title-muted { color: rgba(255,255,255,0.6); }
 .go2-sub { margin: 0 0 26px; font-size: 14.5px; color: rgba(255,255,255,0.55); line-height: 1.6; }
 
 /* ----- Panneau en verre depoli ----- */
@@ -4625,6 +4629,40 @@ body {
 .go2-league-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .go2-league-pill { padding: 9px 15px; min-height: 36px; box-sizing: border-box; display: inline-flex; align-items: center; border-radius: 999px; font-size: 12.5px; font-weight: 700; border: 1px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.4); }
 .go2-league-pill-active { border-color: #f97316; background: rgba(249,115,22,0.14); color: #fb923c; }
+
+/* ----- Etape "Tes bookmakers" (etape 3, remplace l'ancienne etape "style de bankroll" -- voir
+   src/GuidedOnboarding.js:Step3Bookmakers/src/bookmakersCatalog.js). `auto-fill`/`minmax` : la
+   grille s'adapte seule a la largeur disponible (colonne de gauche du bureau, pleine largeur sur
+   mobile) sans media query dediee -- jamais de carte plus etroite que 128px, donc jamais de
+   debordement horizontal. ----- */
+.go2-bm-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.go2-bm-pill { display: inline-flex; align-items: center; gap: 4px; padding: 7px 6px 7px 14px; border-radius: 999px; background: rgba(249,115,22,0.14); border: 1px solid rgba(249,115,22,0.35); color: var(--c-white); font-size: 12.5px; font-weight: 700; max-width: 100%; }
+.go2-bm-pill button { background: none; border: none; color: rgba(255,255,255,0.6); font-size: 16px; line-height: 1; cursor: pointer; padding: 6px; flex-shrink: 0; }
+.go2-bm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.go2-bm-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  min-height: 48px;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.78);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.go2-bm-card:hover { border-color: rgba(255,255,255,0.22); }
+.go2-bm-card:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+.go2-bm-card-active { border-color: #f97316; background: rgba(249,115,22,0.14); color: var(--c-white); }
+.go2-bm-avatar { width: 34px; height: 34px; border-radius: 10px; background: rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 800; flex-shrink: 0; }
+.go2-bm-card-active .go2-bm-avatar { background: #f97316; color: white; }
+.go2-bm-name { font-size: 12.5px; font-weight: 700; text-align: center; line-height: 1.3; overflow-wrap: anywhere; }
+.go2-bm-check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: #f97316; color: white; display: flex; align-items: center; justify-content: center; font-size: 10px; }
+.go2-bm-add-custom { display: block; width: 100%; padding: 13px 16px; min-height: 48px; box-sizing: border-box; border-radius: 14px; border: 1px dashed rgba(255,255,255,0.25); background: transparent; color: #fb923c; font-size: 13.5px; font-weight: 700; cursor: pointer; margin-bottom: 10px; }
+.go2-bm-add-custom:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
 
 /* ----- Boutons ----- */
 .go2-btn-primary {
@@ -4761,15 +4799,30 @@ body {
   pointer-events: none;
 }
 
-/* ----- Apercu compact (mobile) -- carte repliable au-dessus du formulaire ----- */
-.go2-preview-mobile { border-radius: 18px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); overflow: hidden; margin-bottom: 16px; }
-.go2-preview-mobile-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; background: none; border: none; color: var(--c-white); font-size: 13px; font-weight: 700; cursor: pointer; }
-.go2-preview-mobile-body { padding: 0 16px 16px; }
-.go2-preview-greeting { margin: 0 0 2px; font-size: 11px; color: rgba(255,255,255,0.4); }
-.go2-preview-greeting-name { margin: 0 0 12px; font-size: 19px; font-weight: 800; }
-.go2-preview-bankroll-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 14px; }
-.go2-preview-bankroll-label { margin: 0; font-size: 10.5px; color: rgba(255,255,255,0.4); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-.go2-preview-balance { margin: 4px 0 0; font-size: 22px; font-weight: 800; }
+/* ----- Apercu du vrai dashboard (mobile, refonte du 16 decembre 2026) -- plus de carte compacte
+   repliable : le vrai src/Home.js tourne directement a la largeur de l'ecran, toujours visible,
+   sous le formulaire (voir src/GuidedOnboarding.js). `overflow:hidden` + hauteur plafonnee :
+   coupe proprement en bas (fondu) au lieu de pousser la page en hauteur indefiniment -- la vraie
+   barre flottante du parcours recouvre de toute facon le bas de la carte visuellement. */
+.go2-preview-mobile-real {
+  position: relative;
+  width: 100%;
+  max-height: 46vh;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0a0a0c;
+  border: 1px solid rgba(255,255,255,0.1);
+  margin-bottom: 16px;
+}
+.go2-preview-mobile-real-inner { pointer-events: none; }
+.go2-preview-mobile-real::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 64px;
+  background: linear-gradient(to bottom, rgba(10,10,12,0) 0%, rgba(10,10,12,0.96) 85%);
+  pointer-events: none;
+}
 
 /* ===================== Responsive ===================== */
 /* Meme seuil que src/useIsMobile.js (768px) -- en dessous, le composant bascule DEJA sur
@@ -4777,12 +4830,118 @@ body {
    dashboard : un seuil CSS different ici creerait une zone intermediaire ou le vrai dashboard
    (lourd) tenterait de tenir dans une seule colonne etroite. */
 @media (max-width: 767px) {
+  html { overflow-x: hidden; }
+
+  /* ----- 1) Lisibilite : .go2-shell herite de `color: var(--c-white)` (ligne ~4453), qui VAUT
+     #141414 en theme clair (voir :root[data-theme="light"] tout en haut du fichier) -- fond
+     TOUJOURS sombre de .go2-bg, texte TOUJOURS clair attendu. Redefinir la variable ICI (sur
+     .go2-shell, uniquement sous ce seuil) force sa resolution a #ffffff pour TOUT le sous-arbre
+     (titres, champs, apercu...) sans toucher au bureau ni a la variable globale -- une seule
+     ligne corrige tous les `var(--c-white)` du parcours d'un coup (voir le fond de ce fichier
+     pour la liste des selecteurs concernes). */
+  .go2-shell { --c-white: #ffffff; color: #ffffff; }
+
+  /* ----- 2) Pas de grande carte sur mobile : les champs/le texte reposent directement sur le
+     fond ambiant, comme demande -- on desactive juste l'habillage "carte" du panneau, sans
+     toucher a sa structure/ses marges internes. ----- */
+  .go2-panel {
+    background: none;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    padding: 0;
+    border-radius: 0;
+  }
+
   .go2-split { grid-template-columns: 1fr; max-width: 480px; }
-  .go2-content { padding: 6px 16px 150px; }
-  .go2-panel { padding: 26px 20px; border-radius: 20px; }
-  .go2-row-2 { grid-template-columns: 1fr; gap: 0; }
+  .go2-content { padding: 6px 16px 160px; overflow-x: hidden; }
+
+  /* ----- 6) Champs : prenom/nom cote a cote (la paire tient a 360px avec un gap reduit), pseudo
+     deja pleine largeur (pas dans .go2-row-2). Police >=16px (empeche le zoom automatique
+     d'iOS), cibles tactiles >=48px. ----- */
+  .go2-row-2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .go2-input, .go2-select { font-size: 16px; min-height: 48px; }
   .go2-choice-grid { grid-template-columns: 1fr; }
+  .go2-choice-card, .go2-league-pill, .go2-consent-row { min-height: 48px; }
+
+  /* ----- 7) Barre flottante : bouton Retour rond, bouton Continuer en pastille (voir
+     src/GuidedOnboarding.js:ProgressFooter, prop `isMobile`). Marge de securite deja geree par
+     .go2-footer (env(safe-area-inset-bottom)) et le padding-bottom de .go2-content ci-dessus. ----- */
+  .go2-btn-back-round {
+    width: 48px;
+    height: 48px;
+    min-width: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: #ffffff;
+    font-size: 19px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+  }
+  .go2-btn-back-round:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
+  .go2-btn-pill {
+    min-height: 48px;
+    padding: 13px 24px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f97316, #ea580c);
+    color: white;
+    border: none;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .go2-btn-pill:disabled { opacity: 0.35; cursor: default; }
+  .go2-btn-pill:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+
+  /* ----- 3) Fond ambiant plus riche/visible : memes degredes orange de base + une touche
+     bleu nuit/charbon en plus par etape (jamais de photo/logo), grain un peu plus present. ----- */
+  .go2-bg::after { opacity: 0.07; }
+  .go2-shell[data-go2-step='0'] .go2-bg::before {
+    background: radial-gradient(circle at 28% 22%, rgba(249,115,22,0.34) 0%, rgba(249,115,22,0) 50%),
+                radial-gradient(circle at 85% 68%, rgba(30,41,59,0.42) 0%, rgba(30,41,59,0) 58%),
+                radial-gradient(circle at 10% 90%, rgba(194,65,12,0.2) 0%, rgba(194,65,12,0) 55%);
+  }
+  .go2-shell[data-go2-step='1'] .go2-bg::before {
+    background: radial-gradient(circle at 78% 18%, rgba(251,146,60,0.3) 0%, rgba(251,146,60,0) 50%),
+                radial-gradient(circle at 15% 72%, rgba(15,23,42,0.46) 0%, rgba(15,23,42,0) 58%),
+                radial-gradient(circle at 60% 95%, rgba(249,115,22,0.18) 0%, rgba(249,115,22,0) 55%);
+  }
+  .go2-shell[data-go2-step='2'] .go2-bg::before {
+    background: radial-gradient(circle at 20% 72%, rgba(234,88,12,0.3) 0%, rgba(234,88,12,0) 50%),
+                radial-gradient(circle at 85% 18%, rgba(30,41,59,0.44) 0%, rgba(30,41,59,0) 58%),
+                radial-gradient(circle at 50% 100%, rgba(253,186,116,0.16) 0%, rgba(253,186,116,0) 55%);
+  }
+  .go2-shell[data-go2-step='3'] .go2-bg::before {
+    background: radial-gradient(circle at 50% 8%, rgba(249,115,22,0.32) 0%, rgba(249,115,22,0) 52%),
+                radial-gradient(circle at 10% 92%, rgba(15,23,42,0.44) 0%, rgba(15,23,42,0) 58%),
+                radial-gradient(circle at 92% 60%, rgba(194,65,12,0.18) 0%, rgba(194,65,12,0) 55%);
+  }
+  .go2-shell[data-go2-step='4'] .go2-bg::before {
+    background: radial-gradient(circle at 85% 62%, rgba(251,146,60,0.3) 0%, rgba(251,146,60,0) 50%),
+                radial-gradient(circle at 15% 12%, rgba(30,41,59,0.44) 0%, rgba(30,41,59,0) 58%),
+                radial-gradient(circle at 55% 98%, rgba(249,115,22,0.18) 0%, rgba(249,115,22,0) 55%);
+  }
+  .go2-shell[data-go2-step='5'] .go2-bg::before {
+    background: radial-gradient(circle at 50% 48%, rgba(249,115,22,0.32) 0%, rgba(249,115,22,0) 52%),
+                radial-gradient(circle at 88% 8%, rgba(15,23,42,0.44) 0%, rgba(15,23,42,0) 58%),
+                radial-gradient(circle at 8% 92%, rgba(234,88,12,0.16) 0%, rgba(234,88,12,0) 55%);
+  }
+
+  /* ----- 4) Aucun element ne doit depasser le bord droit : l'apercu du vrai dashboard est le
+     plus gros morceau rendu sur mobile -- `max-width:100%` + le `overflow:hidden` deja present
+     sur .go2-preview-mobile-real (voir plus haut) suffisent, cette regle est une garde-fou en
+     plus sur tout ce qui pourrait deborder a l'interieur. ----- */
+  .go2-preview-mobile-real, .go2-preview-mobile-real * { max-width: 100%; }
 }
+
 @media (max-width: 420px) {
   .go2-welcome-title, .go2-title { letter-spacing: -0.5px; }
 }

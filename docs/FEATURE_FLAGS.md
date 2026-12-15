@@ -51,11 +51,25 @@ Le système vit dans `src/featureFlags.js`.
      l'ancien `src/Onboarding.js`, clé `localStorage` différente pour ne jamais les mélanger.
    - Un utilisateur déjà authentifié avec un profil incomplet (reprise après Google, ou tout
      autre cas) reprend à la première étape qui lui manque, jamais depuis le début.
-   - L'aperçu du tableau de bord à droite du parcours monte le **vrai** `src/Home.js` et la
-     **vraie** `src/AppNav.js:AppSidebar` (extraite d'`App.js` dans son propre fichier
-     spécifiquement pour éviter un cycle d'import avec `GuidedOnboarding.js`), alimentés par des
-     données d'exemple injectées via une prop dédiée (`exampleData`) plutôt qu'une maquette
-     séparée à maintenir à la main.
+   - L'aperçu du tableau de bord à côté (bureau) ou sous (mobile) le parcours monte le **vrai**
+     `src/Home.js` — et sur bureau, la **vraie** `src/AppNav.js:AppSidebar` (extraite d'`App.js`
+     dans son propre fichier spécifiquement pour éviter un cycle d'import avec
+     `GuidedOnboarding.js`) — alimentés par des données d'exemple injectées via une prop dédiée
+     (`exampleData`) plutôt qu'une maquette séparée à maintenir à la main. Depuis la refonte
+     mobile du 16 décembre 2026, l'aperçu mobile monte lui aussi ce vrai dashboard (sans chrome de
+     navigation) directement à la largeur de l'écran, toujours visible — plus de carte compacte
+     repliable.
+   - L'étape "style de bankroll" a été remplacée le 16 décembre 2026 par une étape "Tes
+     bookmakers" (`src/GuidedOnboarding.js:Step3Bookmakers`, catalogue dans
+     `src/bookmakersCatalog.js`, à valider manuellement — voir `docs/BOOKMAKERS_CATALOG.md`) :
+     grille par défaut filtrée par pays+région (étape 2), recherche couvrant tout le catalogue
+     sans filtre de région, ajout d'un bookmaker personnalisé si introuvable. Étape passable sans
+     rien cocher. Chaque bookmaker coché devient, à la création du compte, une ligne
+     `user_bookmakers` (préférence, RLS par utilisateur — voir
+     `supabase/migrations/20261216_user_bookmakers.sql`) **et** un compte Bankroll à 0$
+     (`bankroll_accounts`, `kind` reconnu quand il existe sinon `'other'`) — même mécanisme de
+     création de compte que l'ancien `src/Onboarding.js`. La colonne `profiles.bankroll_style`
+     reste en place mais n'est plus écrite (règle des migrations additives, rien à supprimer).
 
 2. Dans le composant qui doit cacher/montrer la fonctionnalité, utilise :
    - `isFeatureEnabled('monDrapeau', { isAdmin })` si le composant connaît déjà `isAdmin`

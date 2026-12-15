@@ -17,13 +17,22 @@ jest.mock('./supabase', () => ({
 }));
 const { supabase } = require('./supabase');
 
+// Capture des lignes "inserees" par table (user_bookmakers/bankroll_accounts, voir
+// src/guidedOnboardingStorage.js:ecrireBookmakersChoisis) -- remis a zero avant chaque test.
+let insertedRows;
+
 beforeEach(() => {
   jest.clearAllMocks();
   window.localStorage.clear();
+  insertedRows = { user_bookmakers: [], bankroll_accounts: [] };
   supabase.rpc.mockResolvedValue({ data: true, error: null }); // is_username_available
-  supabase.from.mockImplementation(() => ({
+  supabase.from.mockImplementation((table) => ({
     select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }) }),
     upsert: jest.fn().mockResolvedValue({ error: null }),
+    insert: jest.fn((payload) => {
+      (insertedRows[table] || (insertedRows[table] = [])).push(payload);
+      return Promise.resolve({ error: null });
+    }),
   }));
 });
 
@@ -54,7 +63,8 @@ async function remplirEtape1() {
   await waitFor(() => expect(screen.getByText('Available')).toBeInTheDocument(), { timeout: 2000 });
 }
 
-async function allerAEtape5() {
+// Amene et S'ARRETE a l'etape 3 (bookmakers), region Ontario par defaut (CA/ON).
+async function allerAEtape3() {
   await allerAEtape1();
   await remplirEtape1();
   fireEvent.click(screen.getByText('Continue'));
@@ -64,10 +74,20 @@ async function allerAEtape5() {
   const anneeAdulte = new Date().getFullYear() - 30;
   fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
   fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('How do you manage your bankroll today?');
-  fireEvent.click(screen.getByText('I bet occasionally'));
+  await screen.findByText('Where do you bet?');
+}
+
+// Coche les bookmakers fournis (doivent etre visibles dans la grille par defaut) puis continue
+// vers l'etape 4.
+async function allerAEtape4(bookmakersACocher = []) {
+  await allerAEtape3();
+  for (const nom of bookmakersACocher) fireEvent.click(screen.getByText(nom));
   fireEvent.click(screen.getByText('Continue'));
   await screen.findByText('Odds and leagues');
+}
+
+async function allerAEtape5(bookmakersACocher = []) {
+  await allerAEtape4(bookmakersACocher);
   fireEvent.click(screen.getByText('Continue'));
   await screen.findByText('Create your account');
 }
@@ -287,10 +307,111 @@ test('utilisateur deja authentifie : termine en ecrivant directement sur profile
   await screen.findByText('Last step');
   fireEvent.click(screen.getByText('Enter Betrics'));
   await waitFor(() => expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({
-    id: 'u1', onboarding_completed: true, bankroll_style: 'casual',
+    id: 'u1', onboarding_completed: true,
   })));
+  expect(upsertSpy.mock.calls[0][0]).not.toHaveProperty('bankroll_style');
   await waitFor(() => expect(onComplete).toHaveBeenCalled());
 });
+
+// ===================== Etape 3 : bookmakers (remplace l'ancienne etape "style de bankroll") =====
+
+test('bookmakers : grille par defaut filtree par province (Ontario) -- PROLINE+ visible, Mise-o-jeu+ (Quebec) absent', async () => {
+  setup();
+  await allerAEtape3();
+  expect(screen.getByText('PROLINE+')).toBeInTheDocument();
+  expect(screen.queryByText('Mise-o-jeu+')).not.toBeInTheDocument();
+});
+
+test('bookmakers : grille par defaut filtree par Etat americain (New Jersey) -- operateurs US/CA-et-US visibles, operateurs 100% canadiens absents', async () => {
+  setup();
+  await allerAEtape1();
+  await remplirEtape1();
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Date of birth and location');
+  const selects = document.querySelectorAll('select');
+  fireEvent.change(selects[0], { target: { value: 'US' } });
+  fireEvent.change(selects[1], { target: { value: 'NJ' } });
+  const anneeAdulte = new Date().getFullYear() - 30;
+  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Where do you bet?');
+  expect(screen.getByText('FanDuel')).toBeInTheDocument();
+  expect(screen.queryByText('PROLINE+')).not.toBeInTheDocument();
+  expect(screen.queryByText('Mise-o-jeu+')).not.toBeInTheDocument();
+});
+
+test('bookmakers : la recherche retrouve un bookmaker hors de la region par defaut (Mise-o-jeu+ alors que la province choisie est l\'Ontario)', async () => {
+  setup();
+  await allerAEtape1();
+  await remplirEtape1();
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Date of birth and location');
+  const selects = document.querySelectorAll('select');
+  fireEvent.change(selects[1], { target: { value: 'ON' } });
+  const anneeAdulte = new Date().getFullYear() - 30;
+  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Where do you bet?');
+  expect(screen.queryByText('Mise-o-jeu+')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByPlaceholderText('Search for a bookmaker…'), { target: { value: 'Mise' } });
+  expect(screen.getByText('Mise-o-jeu+')).toBeInTheDocument();
+});
+
+test('bookmakers : ajout d\'un bookmaker personnalise introuvable dans le catalogue', async () => {
+  setup();
+  await allerAEtape3();
+  fireEvent.change(screen.getByPlaceholderText('Search for a bookmaker…'), { target: { value: 'Mon Super Book' } });
+  const boutonAjout = screen.getByText('Add "Mon Super Book"');
+  fireEvent.click(boutonAjout);
+  expect(screen.getByText('Mon Super Book')).toBeInTheDocument();
+  expect(screen.queryByText('Add "Mon Super Book"')).not.toBeInTheDocument();
+});
+
+test('bookmakers : etape passable sans rien cocher (Continuer deja actif)', async () => {
+  setup();
+  await allerAEtape4();
+  await screen.findByText('Odds and leagues');
+});
+
+test('bookmakers coches : crees comme preference (user_bookmakers) ET compte Bankroll a 0$ (bankroll_accounts) a la creation du compte', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: {}, user: { id: 'u1' } }, error: null });
+  setup();
+  await allerAEtape1();
+  await remplirEtape1();
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Date of birth and location');
+  const selects = document.querySelectorAll('select');
+  fireEvent.change(selects[1], { target: { value: 'ON' } });
+  const anneeAdulte = new Date().getFullYear() - 30;
+  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Where do you bet?');
+  fireEvent.click(screen.getByText('bet365'));
+  fireEvent.change(screen.getByPlaceholderText('Search for a bookmaker…'), { target: { value: 'Mon Super Book' } });
+  fireEvent.click(screen.getByText('Add "Mon Super Book"'));
+  fireEvent.click(screen.getByText('Continue')); // etape 3 -> 4
+  await screen.findByText('Odds and leagues');
+  fireEvent.click(screen.getByText('Continue')); // etape 4 -> 5
+  await screen.findByText('Create your account');
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.click(screen.getByText('Create my account'));
+  await waitFor(() => expect(insertedRows.user_bookmakers).toHaveLength(2));
+  expect(insertedRows.user_bookmakers).toEqual(expect.arrayContaining([
+    expect.objectContaining({ user_id: 'u1', name: 'bet365', is_custom: false }),
+    expect.objectContaining({ user_id: 'u1', name: 'Mon Super Book', is_custom: true }),
+  ]));
+  expect(insertedRows.bankroll_accounts).toEqual(expect.arrayContaining([
+    expect.objectContaining({ user_id: 'u1', name: 'bet365', kind: 'bet365' }),
+    expect.objectContaining({ user_id: 'u1', name: 'Mon Super Book', kind: 'other' }),
+  ]));
+});
+
+// Isolation entre utilisateurs (chaque utilisateur ne voit/modifie que ses propres lignes) : non
+// testable depuis le client (RLS vit cote Postgres, le mock supabase ne l'applique pas) -- verifie
+// directement contre un cluster PG16 local le temps de cette tache (insert croise rejete avec
+// "new row violates row-level security policy", voir les policies de
+// supabase/migrations/20261216_user_bookmakers.sql).
 
 // ===================== Utilitaires exportes =====================
 

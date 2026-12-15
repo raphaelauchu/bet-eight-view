@@ -1,11 +1,12 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import GuidedOnboarding from './GuidedOnboarding';
 
-// ===================== Parcours guide -- apercu mobile (16 decembre 2026) =====================
+// ===================== Parcours guide -- mobile (refonte du 16 decembre 2026, Partie A) =========
 // Fichier dedie (jest.mock statique de useIsMobile, meme convention que
-// src/poolVisuals.flagOff.test.js) : sur mobile, l'apercu devient une carte COMPACTE repliable
-// au-dessus du formulaire -- PAS le vrai src/Home.js (voir src/GuidedOnboarding.test.js pour le
-// cas desktop, qui lui monte le vrai dashboard).
+// src/poolVisuals.flagOff.test.js). Mobile monte desormais le VRAI src/Home.js comme le bureau
+// (src/GuidedOnboarding.test.js) -- plus de carte compacte repliable : toujours visible, sans
+// bouton "+". Couvre aussi les specificites mobile de la Partie A (titre deux tons, bouton Retour
+// rond, pas de grande carte autour du formulaire).
 jest.mock('./useIsMobile', () => ({ useIsMobile: () => true }));
 jest.mock('./supabase', () => ({
   supabase: {
@@ -23,6 +24,7 @@ beforeEach(() => {
   supabase.from.mockImplementation(() => ({
     select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }) }),
     upsert: jest.fn().mockResolvedValue({ error: null }),
+    insert: jest.fn().mockResolvedValue({ error: null }),
   }));
 });
 
@@ -35,34 +37,48 @@ function setup(props = {}) {
   return { ...utils, onComplete, onOpenLegal };
 }
 
-async function allerAEtape1() {
-  fireEvent.click(screen.getByText('Get started'));
-  await screen.findByText('What should we call you?');
+// Les titres d'etape sont rendus en deux tons sur mobile (voir titreDeuxTons dans
+// src/GuidedOnboarding.js, `<span>` separes) -- un texte exact classique ne matche plus un titre
+// coupe en deux elements, d'ou ce matcher par contenu textuel complet du titre.
+function parTitre(texte) {
+  return (_, element) => element?.tagName === 'H2' && element.textContent === texte;
 }
 
-test('mobile : l\'apercu compact (carte repliable) remplace le vrai dashboard, jamais la vraie navigation montee', async () => {
+async function allerAEtape1() {
+  fireEvent.click(screen.getByText('Get started'));
+  await screen.findByText(parTitre('What should we call you?'));
+}
+
+// ===================== Apercu : vrai dashboard, toujours visible =====================
+
+test('mobile : le vrai dashboard (src/Home.js) est monte directement, toujours visible, aucun bouton pour le deplier/replier', async () => {
   setup();
   await allerAEtape1();
-  expect(screen.getByTestId('go2-preview-mobile')).toBeInTheDocument();
-  expect(screen.queryByTestId('go2-preview-desktop')).not.toBeInTheDocument();
+  const apercu = screen.getByTestId('go2-preview-mobile');
+  expect(apercu).toBeInTheDocument();
+  expect(apercu).toHaveTextContent('Bankroll');
+  expect(apercu).toHaveTextContent('Example');
+  expect(screen.queryByRole('button', { name: /Example/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: '+' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { expanded: false })).not.toBeInTheDocument();
 });
 
-test('mobile : l\'apercu est replie par defaut (pas de solde visible), un clic le deplie', async () => {
+test('mobile : l\'apercu est place SOUS le formulaire (pas au-dessus)', async () => {
   setup();
   await allerAEtape1();
-  expect(screen.queryByText('Bankroll')).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('button', { name: /Example/ }));
-  await waitFor(() => expect(screen.getByText('Bankroll')).toBeInTheDocument());
+  const apercu = screen.getByTestId('go2-preview-mobile');
+  const champPrenom = screen.getAllByRole('textbox')[0];
+  // eslint-disable-next-line no-bitwise
+  expect(champPrenom.compareDocumentPosition(apercu) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
-test('mobile : le prenom tape se reflete en direct une fois l\'apercu deplie', async () => {
+test('mobile : le prenom tape se reflete en direct dans le vrai dashboard (pas besoin de deplier quoi que ce soit)', async () => {
   setup();
   await allerAEtape1();
-  fireEvent.click(screen.getByRole('button', { name: /Example/ }));
-  await screen.findByText('Bankroll');
-  const champs = screen.getAllByRole('textbox');
-  fireEvent.change(champs[0], { target: { value: 'Mathilde' } });
-  expect(screen.getByTestId('go2-preview-mobile')).toHaveTextContent('Mathilde');
+  const apercu = screen.getByTestId('go2-preview-mobile');
+  expect(apercu).toHaveTextContent('there');
+  fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Mathilde' } });
+  expect(apercu).toHaveTextContent('Mathilde');
 });
 
 test('mobile : navigation complete toujours fonctionnelle (une seule colonne)', async () => {
@@ -74,5 +90,43 @@ test('mobile : navigation complete toujours fonctionnelle (une seule colonne)', 
   fireEvent.change(champs[2], { target: { value: 'alextremblay' } });
   await waitFor(() => expect(screen.getByText('Available')).toBeInTheDocument(), { timeout: 2000 });
   fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
+  await screen.findByText(parTitre('Date of birth and location'));
+});
+
+// ===================== Partie A : lisibilite, pas de grande carte, barre flottante mobile ======
+
+test('mobile : le titre de chaque etape est rendu en deux tons (blanc pur + blanc attenue)', async () => {
+  setup();
+  await allerAEtape1();
+  const titre = screen.getByText('What should we call you?'.split(' ')[0], { selector: '.go2-title-strong' });
+  expect(titre).toBeInTheDocument();
+  expect(document.querySelector('.go2-title-muted')).toBeInTheDocument();
+});
+
+test('mobile : pas de grande carte autour du formulaire (le panneau de l\'etape n\'a pas de fond propre en CSS, voir index.css)', async () => {
+  setup();
+  await allerAEtape1();
+  // Le panneau existe toujours (structure), seule son habillage visuel "carte" est retire par la
+  // media query mobile de src/index.css -- verifie juste que la classe/structure attendue par
+  // cette regle CSS est bien presente (le rendu visuel lui-meme n'est pas testable par jsdom).
+  expect(document.querySelector('.go2-panel')).toBeInTheDocument();
+});
+
+test('mobile : la barre flottante affiche un bouton Retour rond (icone) plutot que le texte "Back"', async () => {
+  setup();
+  await allerAEtape1();
+  const retour = screen.getByRole('button', { name: 'Back' });
+  expect(retour).toHaveClass('go2-btn-back-round');
+  expect(retour).not.toHaveTextContent('Back');
+});
+
+test('mobile : le bouton Continuer est rendu en pastille (go2-btn-pill)', async () => {
+  setup();
+  await allerAEtape1();
+  const champs = screen.getAllByRole('textbox');
+  fireEvent.change(champs[0], { target: { value: 'Alex' } });
+  fireEvent.change(champs[1], { target: { value: 'Tremblay' } });
+  fireEvent.change(champs[2], { target: { value: 'alextremblay' } });
+  await waitFor(() => expect(screen.getByText('Available')).toBeInTheDocument(), { timeout: 2000 });
+  expect(screen.getByText('Continue').closest('button')).toHaveClass('go2-btn-pill');
 });

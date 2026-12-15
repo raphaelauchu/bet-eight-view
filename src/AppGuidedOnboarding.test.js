@@ -65,6 +65,9 @@ function mockSupabaseConnecte({ isAdmin, profilesRow = null }) {
     if (table === 'saved_picks') {
       return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
     }
+    if (table === 'user_bookmakers' || table === 'bankroll_accounts') {
+      return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }), insert: () => Promise.resolve({ error: null }) };
+    }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
@@ -144,9 +147,8 @@ test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation 
   fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
   fireEvent.click(screen.getByText('Continue'));
 
-  await screen.findByText('How do you manage your bankroll today?');
-  fireEvent.click(screen.getByText('I bet occasionally'));
-  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Where do you bet?');
+  fireEvent.click(screen.getByText('Continue')); // etape passable, rien coche
 
   await screen.findByText('Odds and leagues');
   fireEvent.click(screen.getByText('Continue'));
@@ -166,14 +168,14 @@ test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation 
 test('reponses locales du parcours guide : appliquees a la premiere connexion (apres confirmation de courriel), jamais re-affiche le parcours', async () => {
   window.localStorage.setItem('betrics_guided_onboarding_pending_v1', JSON.stringify({
     firstName: 'Alex', lastName: 'Tremblay', username: 'alextremblay', country: 'CA', region: 'ON',
-    birthDate: '1995-06-15', bankrollStyle: 'casual', oddsFormat: 'decimal', phone: '', marketingConsent: true,
+    birthDate: '1995-06-15', bookmakers: [{ name: 'Bet99', slug: 'bet99', kind: 'bet99', isCustom: false }],
+    oddsFormat: 'decimal', phone: '', marketingConsent: true,
   }));
   const mocks = mockSupabaseConnecte({ isAdmin: false, profilesRow: null });
   render(<App />);
   await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
   expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
   expect(mocks.getRow().onboarding_completed).toBe(true);
-  expect(mocks.getRow().bankroll_style).toBe('casual');
   expect(window.localStorage.getItem('betrics_guided_onboarding_pending_v1')).toBeNull();
 });
 
