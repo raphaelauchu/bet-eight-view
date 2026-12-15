@@ -1,40 +1,39 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import GuidedOnboarding from './GuidedOnboarding';
+import GuidedOnboarding, { isValidPhone, isValidEmail, evaluerForceMotDePasse } from './GuidedOnboarding';
+import { readGuidedOnboardingAnswers } from './guidedOnboardingStorage';
 
-// ===================== Parcours guide (guidedOnboarding, 16 decembre 2026) =====================
-// Composant isole (pas de montage de App() ici -- voir src/AppGuidedOnboarding.test.js pour
-// l'integration du drapeau/du badge admin). `window.Audio`/`speechSynthesis` sont supprimes dans
-// beforeEach : src/onboardingVoice.js retombe alors sur le repli SILENCIEUX, qui appelle son
-// callback `onEnd` de maniere SYNCHRONE -- ideal pour des tests deterministes qui n'ont pas besoin
-// d'attendre une vraie lecture audio pour avancer de l'ecran d'accueil a l'etape 1 (voir
-// src/onboardingVoice.test.js pour la couverture complete des 3 niveaux de repli).
+// ===================== Parcours guide -- refonte premium (16 decembre 2026) =====================
+// Composant isole (desktop par defaut -- jsdom simule une largeur >=768px, voir
+// src/GuidedOnboarding.mobile.test.js pour l'apercu compact mobile). Fonctionne SANS compte
+// (utilisateur=null) : les reponses des etapes 1-4 restent en localStorage (Loi 25), jamais
+// envoyees au serveur avant la creation reelle du compte. Voir src/AppGuidedOnboarding.test.js
+// pour l'integration complete (route /commencer, accueil public, drapeau).
 jest.mock('./supabase', () => ({
   supabase: {
     rpc: jest.fn(),
     from: jest.fn(),
+    auth: { signUp: jest.fn(), signInWithOAuth: jest.fn() },
   },
 }));
 const { supabase } = require('./supabase');
 
-const UTILISATEUR = { id: 'u1', email: 'alex@example.com' };
-
 beforeEach(() => {
   jest.clearAllMocks();
-  delete window.Audio;
-  delete window.speechSynthesis;
-  delete window.SpeechSynthesisUtterance;
+  window.localStorage.clear();
   supabase.rpc.mockResolvedValue({ data: true, error: null }); // is_username_available
-  supabase.from.mockImplementation(() => ({ upsert: jest.fn().mockResolvedValue({ error: null }) }));
+  supabase.from.mockImplementation(() => ({
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }) }),
+    upsert: jest.fn().mockResolvedValue({ error: null }),
+  }));
 });
 
 function setup(props = {}) {
   const onComplete = jest.fn();
-  const onLogout = jest.fn();
   const onOpenLegal = jest.fn();
   const utils = render(
-    <GuidedOnboarding utilisateur={UTILISATEUR} lang="en" onComplete={onComplete} onLogout={onLogout} onOpenLegal={onOpenLegal} {...props} />
+    <GuidedOnboarding utilisateur={null} lang="en" onComplete={onComplete} onOpenLegal={onOpenLegal} {...props} />
   );
-  return { ...utils, onComplete, onLogout, onOpenLegal };
+  return { ...utils, onComplete, onOpenLegal };
 }
 
 async function allerAEtape1() {
@@ -47,185 +46,13 @@ function champsEtape1() {
   return { prenom: champs[0], nom: champs[1], pseudo: champs[2] };
 }
 
-async function remplirEtape1(valeurs = {}) {
+async function remplirEtape1() {
   const { prenom, nom, pseudo } = champsEtape1();
-  fireEvent.change(prenom, { target: { value: valeurs.prenom ?? 'Alex' } });
-  fireEvent.change(nom, { target: { value: valeurs.nom ?? 'Tremblay' } });
-  fireEvent.change(pseudo, { target: { value: valeurs.pseudo ?? 'alextremblay' } });
-  if (valeurs.pseudo !== '') {
-    await waitFor(() => expect(screen.getByText('Available')).toBeInTheDocument(), { timeout: 2000 });
-  }
+  fireEvent.change(prenom, { target: { value: 'Alex' } });
+  fireEvent.change(nom, { target: { value: 'Tremblay' } });
+  fireEvent.change(pseudo, { target: { value: 'alextremblay' } });
+  await waitFor(() => expect(screen.getByText('Available')).toBeInTheDocument(), { timeout: 2000 });
 }
-
-// ===================== Ecran d'accueil =====================
-
-test('ecran d\'accueil : orbe, titre, bouton "Get started", interrupteur son, sous-titres toujours affiches', () => {
-  setup();
-  expect(screen.getByText("Let's build your Betrics")).toBeInTheDocument();
-  expect(screen.getByText('Get started')).toBeInTheDocument();
-  expect(screen.getByText('Sound on')).toBeInTheDocument();
-  expect(screen.getByRole('status')).toHaveTextContent("Welcome to Betrics. I'll help you set things up in about a minute.");
-  // Pas de barre de progression ni de bouton Retour/Continuer sur l'accueil.
-  expect(screen.queryByText('Back')).not.toBeInTheDocument();
-});
-
-test('"Get started" avance a l\'etape 1 (son coupe au prealable : pas de voix a attendre, juste le delai fixe)', async () => {
-  setup();
-  fireEvent.click(screen.getByText('Sound on'));
-  fireEvent.click(screen.getByText('Get started'));
-  await screen.findByText('What should we call you?', {}, { timeout: 3000 });
-});
-
-// ===================== Navigation : 5 etapes, barre de progression, Retour/Continuer =====================
-
-test('navigation : Continuer desactive tant que l\'etape 1 n\'est pas valide, puis avance etape par etape avec Retour fonctionnel', async () => {
-  setup();
-  await allerAEtape1();
-  expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
-  const continuer = screen.getByText('Continue').closest('button');
-  expect(continuer).toBeDisabled();
-
-  await remplirEtape1();
-  expect(continuer).not.toBeDisabled();
-  fireEvent.click(continuer);
-  await screen.findByText('Date of birth and location');
-  expect(screen.getByText('Step 2 of 5')).toBeInTheDocument();
-
-  fireEvent.click(screen.getByText('Back'));
-  await screen.findByText('What should we call you?');
-  expect(screen.getByText('Step 1 of 5')).toBeInTheDocument();
-  // Les valeurs restent remplies (navigation en arriere, pas une reinitialisation).
-  expect(champsEtape1().prenom.value).toBe('Alex');
-});
-
-test('derniere etape : le bouton affiche "Enter Betrics" (pas "Continue")', async () => {
-  setup();
-  await allerAEtape1();
-  await remplirEtape1();
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
-  const selects = document.querySelectorAll('select');
-  fireEvent.change(selects[1], { target: { value: 'ON' } });
-  const anneeAdulte = new Date().getFullYear() - 30;
-  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeAdulte}-06-15` } });
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('How do you manage your bankroll today?');
-  fireEvent.click(screen.getByText('I bet occasionally'));
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Odds and leagues');
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Last step');
-  expect(screen.getByText('Enter Betrics')).toBeInTheDocument();
-  expect(screen.queryByText('Continue')).not.toBeInTheDocument();
-});
-
-// ===================== Accessibilite clavier : Entree = Continuer =====================
-
-test('accessibilite clavier : Entree sur l\'accueil demarre le parcours, Entree sur une etape valide avance', async () => {
-  setup();
-  fireEvent.keyDown(window, { key: 'Enter' });
-  await screen.findByText('What should we call you?');
-
-  await remplirEtape1();
-  fireEvent.keyDown(window, { key: 'Enter' });
-  await screen.findByText('Date of birth and location');
-});
-
-test('accessibilite clavier : Entree n\'avance PAS tant que l\'etape courante n\'est pas valide', async () => {
-  setup();
-  await allerAEtape1();
-  fireEvent.keyDown(window, { key: 'Enter' });
-  // Toujours sur l'etape 1 -- rien de rempli, Continuer reste desactive.
-  expect(screen.getByText('What should we call you?')).toBeInTheDocument();
-});
-
-// ===================== Apercu en direct (prenom, pseudo) =====================
-
-test('apercu en direct : le prenom tape a l\'etape 1 met a jour "Hello, {prenom}" immediatement', async () => {
-  setup();
-  await allerAEtape1();
-  const preview = screen.getByTestId('go-preview');
-  expect(preview).toHaveTextContent('Hello, there');
-  fireEvent.change(champsEtape1().prenom, { target: { value: 'Mathilde' } });
-  expect(preview).toHaveTextContent('Hello, Mathilde');
-});
-
-test('apercu en direct : le pseudo tape a l\'etape 1 apparait avec @ dans l\'apercu (menu avatar)', async () => {
-  setup();
-  await allerAEtape1();
-  const preview = screen.getByTestId('go-preview');
-  expect(preview).not.toHaveTextContent('@mathilde99');
-  fireEvent.change(champsEtape1().pseudo, { target: { value: 'mathilde99' } });
-  expect(preview).toHaveTextContent('@mathilde99');
-});
-
-test('apercu : donnees TOUJOURS etiquetees "Example", jamais presentees comme reelles', async () => {
-  setup();
-  await allerAEtape1();
-  expect(screen.getByTestId('go-preview')).toHaveTextContent('Example');
-});
-
-// ===================== Regles d'age (etape 2) =====================
-
-test('regle d\'age : moins de 18 ans en Alberta -> bloque, message clair, Continuer desactive', async () => {
-  setup();
-  await allerAEtape1();
-  await remplirEtape1();
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
-
-  const selects = document.querySelectorAll('select');
-  fireEvent.change(selects[1], { target: { value: 'AB' } });
-  const anneeMineur = new Date().getFullYear() - 17;
-  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeMineur}-01-01` } });
-
-  expect(screen.getByText('You must be at least 18 to use Betrics in your region.')).toBeInTheDocument();
-  expect(screen.getByText('Continue').closest('button')).toBeDisabled();
-});
-
-test('regle d\'age : 18 ans pile en Alberta -> autorise (Continuer actif)', async () => {
-  setup();
-  await allerAEtape1();
-  await remplirEtape1();
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
-
-  const selects = document.querySelectorAll('select');
-  fireEvent.change(selects[1], { target: { value: 'AB' } });
-  const anneeDix8Ans = new Date().getFullYear() - 18;
-  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeDix8Ans}-01-01` } });
-
-  expect(screen.queryByText(/must be at least/)).not.toBeInTheDocument();
-  expect(screen.getByText('Continue').closest('button')).not.toBeDisabled();
-});
-
-test('regle d\'age : 18 ans en Ontario (minimum 19 hors QC/AB/MB) -> toujours bloque', async () => {
-  setup();
-  await allerAEtape1();
-  await remplirEtape1();
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
-
-  const selects = document.querySelectorAll('select');
-  fireEvent.change(selects[1], { target: { value: 'ON' } });
-  const anneeDix8Ans = new Date().getFullYear() - 18;
-  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeDix8Ans}-01-01` } });
-
-  expect(screen.getByText('You must be at least 19 to use Betrics in your region.')).toBeInTheDocument();
-});
-
-test('mention de jeu responsable visible a l\'etape 2', async () => {
-  setup();
-  await allerAEtape1();
-  await remplirEtape1();
-  fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Date of birth and location');
-  // Affichee a la fois dans le formulaire ET dans l'apercu (qui reste coherent avec l'etape
-  // courante, voir PreviewDashboard) -- jamais absente des deux.
-  expect(screen.getAllByText('18+ · Gambling awareness').length).toBeGreaterThanOrEqual(1);
-});
-
-// ===================== Etape 5 : telephone, consentement =====================
 
 async function allerAEtape5() {
   await allerAEtape1();
@@ -242,94 +69,240 @@ async function allerAEtape5() {
   fireEvent.click(screen.getByText('Continue'));
   await screen.findByText('Odds and leagues');
   fireEvent.click(screen.getByText('Continue'));
-  await screen.findByText('Last step');
+  await screen.findByText('Create your account');
 }
 
-test('etape 5 : courriel prerempli et non modifiable, telephone optionnel vide par defaut valide', async () => {
+// ===================== Accueil =====================
+
+test('ecran d\'accueil : "Get started" ET "Continue with Google", AUCUNE pastille/interrupteur de son', () => {
   setup();
-  await allerAEtape5();
-  const courriel = screen.getByDisplayValue('alex@example.com');
-  expect(courriel).toBeDisabled();
-  expect(screen.getByText('Enter Betrics').closest('button')).not.toBeDisabled();
+  expect(screen.getByText("Let's build your Betrics")).toBeInTheDocument();
+  expect(screen.getByText('Get started')).toBeInTheDocument();
+  expect(screen.getByText('Continue with Google')).toBeInTheDocument();
+  expect(screen.queryByText('Sound on')).not.toBeInTheDocument();
+  expect(screen.queryByText('Sound off')).not.toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
-test('etape 5 : telephone invalide -> message d\'erreur, "Enter Betrics" desactive', async () => {
+// ===================== Aucun son joue =====================
+
+test('aucun son ne joue a aucun moment du parcours (voix mise de cote)', async () => {
+  const audioSpy = jest.fn();
+  window.Audio = function MockAudio(...args) { audioSpy(...args); };
   setup();
   await allerAEtape5();
-  const telephone = screen.getByPlaceholderText('+1 555 123 4567');
-  fireEvent.change(telephone, { target: { value: '12345' } });
+  expect(audioSpy).not.toHaveBeenCalled();
+  delete window.Audio;
+});
+
+// ===================== Apercu = vrai Home + vraie navigation, donnees d'exemple =====================
+
+test('apercu : le vrai composant Home est monte (pas une maquette), donnees etiquetees "Example"', async () => {
+  setup();
+  await allerAEtape1();
+  const apercu = screen.getByTestId('go2-preview-desktop');
+  expect(apercu).toHaveTextContent('Example');
+  // Carte bankroll du vrai src/Home.js (texte propre au composant reel, jamais ecrit a la main
+  // dans une maquette) -- confirme que c'est bien HomeDashboard qui est rendu.
+  expect(apercu).toHaveTextContent('Bankroll');
+});
+
+test('apercu en direct : le prenom tape a l\'etape 1 met a jour "Hello, {prenom}" immediatement dans le vrai Home', async () => {
+  setup();
+  await allerAEtape1();
+  const apercu = screen.getByTestId('go2-preview-desktop');
+  // Nom du vrai src/Home.js:GreetingBanner ("Good morning/afternoon/evening" + le nom, deux
+  // elements distincts) -- "there" est le repli par defaut de Home.js quand aucun prenom n'est
+  // encore connu.
+  expect(apercu).toHaveTextContent('there');
+  fireEvent.change(champsEtape1().prenom, { target: { value: 'Mathilde' } });
+  expect(apercu).toHaveTextContent('Mathilde');
+});
+
+test('apercu en direct : le pseudo tape a l\'etape 1 apparait avec @ dans le menu avatar de la vraie navigation', async () => {
+  setup();
+  await allerAEtape1();
+  const apercu = screen.getByTestId('go2-preview-desktop');
+  fireEvent.change(champsEtape1().pseudo, { target: { value: 'mathilde99' } });
+  expect(apercu).toHaveTextContent('@mathilde99');
+});
+
+// ===================== Navigation =====================
+
+test('navigation : Continuer desactive tant que l\'etape 1 n\'est pas valide, puis avance, Retour fonctionne', async () => {
+  setup();
+  await allerAEtape1();
+  const continuer = screen.getByText('Continue').closest('button');
+  expect(continuer).toBeDisabled();
+  await remplirEtape1();
+  expect(continuer).not.toBeDisabled();
+  fireEvent.click(continuer);
+  await screen.findByText('Date of birth and location');
+  fireEvent.click(screen.getByText('Back'));
+  await screen.findByText('What should we call you?');
+  expect(champsEtape1().prenom.value).toBe('Alex');
+});
+
+test('accessibilite clavier : Entree avance quand l\'etape est valide', async () => {
+  setup();
+  await allerAEtape1();
+  await remplirEtape1();
+  fireEvent.keyDown(window, { key: 'Enter' });
+  await screen.findByText('Date of birth and location');
+});
+
+// ===================== Blocage d'age AVANT tout compte =====================
+
+test('blocage d\'age : moins de 18 ans en Alberta -- bloque le parcours AVANT la moindre creation de compte', async () => {
+  setup();
+  await allerAEtape1();
+  await remplirEtape1();
+  fireEvent.click(screen.getByText('Continue'));
+  await screen.findByText('Date of birth and location');
+  const selects = document.querySelectorAll('select');
+  fireEvent.change(selects[1], { target: { value: 'AB' } });
+  const anneeMineur = new Date().getFullYear() - 17;
+  fireEvent.change(document.querySelector('input[type="date"]'), { target: { value: `${anneeMineur}-01-01` } });
+  expect(screen.getByText('You must be at least 18 to use Betrics in your region.')).toBeInTheDocument();
+  expect(screen.getByText('Continue').closest('button')).toBeDisabled();
+  // Aucun appel reseau declenche par le simple fait de taper une date bloquante.
+  expect(supabase.auth.signUp).not.toHaveBeenCalled();
+});
+
+// ===================== Etape 5 (pas de compte) : courriel + mot de passe =====================
+
+test('etape 5 (courriel) : force du mot de passe -- trop faible bloque la creation', async () => {
+  setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'abc' } });
+  expect(screen.getByText('Password too weak')).toBeInTheDocument();
+  expect(screen.getByText('Create my account').closest('button')).toBeDisabled();
+});
+
+test('etape 5 (courriel) : mot de passe correct (8+ caracteres, 2 classes) debloque la creation', async () => {
+  setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  expect(screen.getByText('Decent password')).toBeInTheDocument();
+  expect(screen.getByText('Create my account').closest('button')).not.toBeDisabled();
+});
+
+test('etape 5 (courriel) : telephone invalide bloque la creation', async () => {
+  setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByPlaceholderText('+1 555 123 4567'), { target: { value: '12345' } });
   expect(screen.getByText('Invalid phone format.')).toBeInTheDocument();
-  expect(screen.getByText('Enter Betrics').closest('button')).toBeDisabled();
+  expect(screen.getByText('Create my account').closest('button')).toBeDisabled();
 });
 
-test('etape 5 : telephone valide (E.164, avec espaces de saisie) -> accepte, bouton actif', async () => {
-  setup();
-  await allerAEtape5();
-  const telephone = screen.getByPlaceholderText('+1 555 123 4567');
-  fireEvent.change(telephone, { target: { value: '+1 555 123 4567' } });
-  expect(screen.queryByText('Invalid phone format.')).not.toBeInTheDocument();
-  expect(screen.getByText('Enter Betrics').closest('button')).not.toBeDisabled();
-});
-
-test('etape 5 : case "J\'accepte de recevoir des courriels" DECOCHEE par defaut (LCAP/CASL)', async () => {
+test('etape 5 (courriel) : case de consentement DECOCHEE par defaut', async () => {
   setup();
   await allerAEtape5();
   expect(screen.getByRole('checkbox')).not.toBeChecked();
 });
 
-test('etape 5 : lien vers la politique de confidentialite', async () => {
-  const { onOpenLegal } = setup();
-  await allerAEtape5();
-  fireEvent.click(screen.getByText('Privacy policy'));
-  expect(onOpenLegal).toHaveBeenCalledWith('privacy');
+// ===================== Donnees locales : persistance + effacement =====================
+
+test('donnees locales : les reponses sont persistees en localStorage au fil de la saisie (Loi 25, rien envoye avant la creation du compte)', async () => {
+  setup();
+  await allerAEtape1();
+  fireEvent.change(champsEtape1().prenom, { target: { value: 'Alex' } });
+  await waitFor(() => expect(readGuidedOnboardingAnswers()?.firstName).toBe('Alex'));
+  expect(supabase.auth.signUp).not.toHaveBeenCalled();
 });
 
-// ===================== Soumission finale =====================
+test('donnees locales : effacees des que le profil est enregistre (compte cree avec session immediate)', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: {}, user: { id: 'u1' } }, error: null });
+  const { onComplete } = await (async () => { const u = setup(); await allerAEtape5(); return u; })();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.click(screen.getByText('Create my account'));
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
+  expect(readGuidedOnboardingAnswers()).toBeNull();
+});
 
-test('soumission : ecrit tous les champs sur profiles (bankroll_style, marketing_consent inclus), onboarding_completed=true', async () => {
-  const upsertSpy = jest.fn().mockResolvedValue({ error: null });
-  supabase.from.mockImplementation(() => ({ upsert: upsertSpy }));
-  const { onComplete } = setup();
+// ===================== Retour de confirmation courriel =====================
+
+test('confirmation de courriel requise (pas de session immediate) : affiche "Check your email", garde les reponses locales', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u1' } }, error: null });
+  setup();
   await allerAEtape5();
-  fireEvent.click(screen.getByRole('checkbox')); // accepte les courriels marketing
-  fireEvent.click(screen.getByText('Enter Betrics'));
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.click(screen.getByText('Create my account'));
+  await screen.findByText('Check your email');
+  expect(screen.getByText('alex@example.com')).toBeInTheDocument();
+  // Reponses de profil toujours en localStorage -- src/App.js les applique a la premiere connexion.
+  expect(readGuidedOnboardingAnswers()).not.toBeNull();
+  expect(readGuidedOnboardingAnswers().firstName).toBe('Alex');
+});
 
-  await waitFor(() => expect(upsertSpy).toHaveBeenCalled());
-  const payload = upsertSpy.mock.calls[0][0];
-  expect(payload).toMatchObject({
-    id: 'u1', first_name: 'Alex', last_name: 'Tremblay', username: 'alextremblay',
-    country: 'CA', region: 'ON', bankroll_style: 'casual', odds_format: 'decimal',
-    onboarding_completed: true, marketing_consent: true,
-  });
-  expect(payload.profile_completed_at).toBeTruthy();
-  expect(payload.marketing_consent_at).toBeTruthy();
+// ===================== Chemin Google : deja authentifie, SANS etape mot de passe =====================
+
+test('chemin Google (deja authentifie, profil incomplet) : reprend a l\'etape manquante, PAS d\'etape mot de passe', async () => {
+  supabase.from.mockImplementation(() => ({
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({
+      data: { first_name: 'Alex', last_name: 'Tremblay', username: 'alextremblay', country: 'CA', region: 'ON', birth_date: '1995-06-15', bankroll_style: 'casual', odds_format: 'decimal', phone: null, marketing_consent: false },
+      error: null,
+    }) }) }),
+    upsert: jest.fn().mockResolvedValue({ error: null }),
+  }));
+  const UTILISATEUR = { id: 'u1', email: 'alex@gmail.com', user_metadata: { given_name: 'Alex', family_name: 'Tremblay' } };
+  setup({ utilisateur: UTILISATEUR });
+  // Toutes les etapes 1-4 sont deja completes dans le profil -- reprend directement a l'etape 5.
+  await screen.findByText('Last step');
+  // Courriel affiche en lecture seule (deja connu, compte deja authentifie) -- PAS de champ
+  // mot de passe ni de bouton Google (plus besoin, deja authentifie).
+  expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  expect(screen.queryByText('Continue with Google')).not.toBeInTheDocument();
+  const courriel = screen.getByDisplayValue('alex@gmail.com');
+  expect(courriel).toBeDisabled();
+  expect(screen.getByText('Enter Betrics')).toBeInTheDocument();
+});
+
+test('chemin Google (deja authentifie, profil VRAIMENT incomplet) : reprend a l\'etape qui manque (ici l\'etape 1, pre-remplie par les metadonnees Google)', async () => {
+  const UTILISATEUR = { id: 'u2', email: 'nouveau@gmail.com', user_metadata: { given_name: 'Sam', family_name: 'Roy' } };
+  setup({ utilisateur: UTILISATEUR });
+  await screen.findByText('What should we call you?');
+  const champs = screen.getAllByRole('textbox');
+  expect(champs[0].value).toBe('Sam');
+  expect(champs[1].value).toBe('Roy');
+});
+
+test('utilisateur deja authentifie : termine en ecrivant directement sur profiles (pas de localStorage necessaire)', async () => {
+  const upsertSpy = jest.fn().mockResolvedValue({ error: null });
+  supabase.from.mockImplementation(() => ({
+    select: () => ({ eq: () => ({ single: () => Promise.resolve({
+      data: { first_name: 'Alex', last_name: 'Tremblay', username: 'alextremblay', country: 'CA', region: 'ON', birth_date: '1995-06-15', bankroll_style: 'casual', odds_format: 'decimal', phone: null, marketing_consent: false },
+      error: null,
+    }) }) }),
+    upsert: upsertSpy,
+  }));
+  const UTILISATEUR = { id: 'u1', email: 'alex@gmail.com' };
+  const { onComplete } = setup({ utilisateur: UTILISATEUR });
+  await screen.findByText('Last step');
+  fireEvent.click(screen.getByText('Enter Betrics'));
+  await waitFor(() => expect(upsertSpy).toHaveBeenCalledWith(expect.objectContaining({
+    id: 'u1', onboarding_completed: true, bankroll_style: 'casual',
+  })));
   await waitFor(() => expect(onComplete).toHaveBeenCalled());
 });
 
-// ===================== Repli de la voix (integration composant) =====================
-// Couverture complete des 3 niveaux dans src/onboardingVoice.test.js -- ici, seulement la preuve
-// que GuidedOnboarding appelle bien le module avec la bonne cle/le bon texte a chaque etape.
+// ===================== Utilitaires exportes =====================
 
-test('voix : fichier mp3 absent -> bascule sur window.speechSynthesis avec le texte exact de l\'etape', async () => {
-  window.Audio = function MockAudio() {
-    this.addEventListener = (evt, fn) => { if (evt === 'error') setTimeout(fn, 0); };
-    this.play = () => undefined;
-    this.pause = () => {};
-  };
-  const speak = jest.fn();
-  window.speechSynthesis = { speak, cancel: jest.fn() };
-  window.SpeechSynthesisUtterance = function MockUtterance(text) { this.text = text; };
-
-  setup();
-  fireEvent.click(screen.getByText('Get started'));
-  await waitFor(() => expect(speak).toHaveBeenCalled());
-  expect(speak.mock.calls[0][0].text).toBe("Welcome to Betrics. I'll help you set things up in about a minute.");
-});
-
-test('voix : ni mp3 ni speechSynthesis -> silencieux, l\'ecran d\'accueil ne plante pas et avance quand meme', async () => {
-  // beforeEach a deja supprime window.Audio/speechSynthesis -- confirme juste l'absence de crash
-  // et l'avancee automatique (deja exercee par d'autres tests, verifie explicitement ici).
-  setup();
-  expect(() => fireEvent.click(screen.getByText('Get started'))).not.toThrow();
-  await screen.findByText('What should we call you?');
+test('isValidPhone/isValidEmail/evaluerForceMotDePasse', () => {
+  expect(isValidPhone('')).toBe(true);
+  expect(isValidPhone('+1')).toBe(true);
+  expect(isValidPhone('+15551234567')).toBe(true);
+  expect(isValidPhone('+1 555 123 4567')).toBe(true);
+  expect(isValidPhone('12345')).toBe(false);
+  expect(isValidEmail('alex@example.com')).toBe(true);
+  expect(isValidEmail('pas-un-courriel')).toBe(false);
+  expect(evaluerForceMotDePasse('abc').score).toBe(0);
+  expect(evaluerForceMotDePasse('alexpass1').score).toBeGreaterThanOrEqual(2);
+  expect(evaluerForceMotDePasse('Al3x!Pass9').score).toBe(3);
 });

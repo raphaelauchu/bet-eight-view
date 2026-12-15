@@ -1,19 +1,17 @@
-// ===================== Voix du parcours guide (src/GuidedOnboarding.js, 16 decembre 2026) =======
-// Une phrase ANGLAISE par etape (jamais traduite -- "voix IA en anglais", independante de la
-// langue de l'interface, qui pilote seulement les sous-titres affiches a l'ecran). Textes exacts
-// documentes dans docs/ONBOARDING_VOICE.md (a garder IDENTIQUES ici et la-bas) -- generes en mp3
-// dans public/audio/onboarding/en/{welcome,step-1..5,done}.mp3 quand ils existent.
-//
-// Repli en trois temps, jamais d'erreur visible pour l'utilisateur :
-//   1. Fichier mp3 existe -- joue (new Audio().play()).
-//   2. Fichier absent/injouable (404, decodage impossible...) -- window.speechSynthesis, voix
-//      en-US, meme texte exact.
-//   3. speechSynthesis indisponible non plus (navigateur trop ancien, environnement sans audio) --
-//      reste completement silencieux, ne leve jamais d'exception.
-// `playOnboardingVoice` retourne toujours une fonction `arreter()` a appeler quand l'utilisateur
-// avance d'etape ou quitte le parcours (coupe le son en cours, qu'il vienne du fichier ou de la
-// synthese).
+// ===================== Voix du parcours guide (src/GuidedOnboarding.js) =====================
+// Mise de cote le 16 decembre 2026 (demande explicite : "la VOIX est mise de cote pour le
+// moment") -- ONBOARDING_VOICE_ENABLED=false coupe TOUTE lecture (aucun son ne joue), mais le
+// module reste en place, textes et noms de fichiers inchanges, pret a etre reactive plus tard
+// avec de vrais mp3 (voir docs/ONBOARDING_VOICE.md). Le repli speechSynthesis (voix robotique du
+// navigateur) a ete entierement RETIRE -- plus de pastille de voix ni d'interrupteur son dans le
+// rendu (src/GuidedOnboarding.js) : si ce module est un jour reactive sans fichier mp3 present
+// pour une etape, cette etape reste simplement silencieuse, pas de repli vers une voix robotique.
+export const ONBOARDING_VOICE_ENABLED = false;
 
+// Une phrase ANGLAISE par etape (jamais traduite -- "voix IA en anglais", independante de la
+// langue de l'interface, qui pilote les sous-titres a l'ecran si le drapeau ci-dessus repasse a
+// `true`). Textes exacts documentes dans docs/ONBOARDING_VOICE.md -- a garder IDENTIQUES ici et
+// la-bas. Generes en mp3 dans public/audio/onboarding/en/{welcome,step-1..5,done}.mp3.
 export const VOICE_TEXTS = {
   welcome: "Welcome to Betrics. I'll help you set things up in about a minute.",
   step1: 'First, tell me who you are, and pick a username.',
@@ -35,86 +33,34 @@ const AUDIO_FILES = {
 };
 
 // Point d'extension pour une future musique de fond (desactivee pour l'instant, voir
-// docs/ONBOARDING_VOICE.md) -- src/GuidedOnboarding.js peut lire ce drapeau une fois une piste
-// disponible, sans toucher a la logique de voix ci-dessus.
+// docs/ONBOARDING_VOICE.md).
 export const BACKGROUND_MUSIC_ENABLED = false;
 
-function supportsSpeechSynthesis() {
-  return (
-    typeof window !== 'undefined' &&
-    !!window.speechSynthesis &&
-    typeof window.SpeechSynthesisUtterance === 'function'
-  );
-}
-
-// Exporte separement pour les tests (et un eventuel reglage "lire a nouveau" plus tard) --
-// `onEnd` est appele a la fin de la phrase (jamais a l'erreur/l'annulation, le repli silencieux
-// n'a rien a notifier).
-export function speakWithBrowserVoice(text, { onEnd } = {}) {
-  if (!supportsSpeechSynthesis()) return null;
-  const utterance = new window.SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  if (onEnd) utterance.onend = onEnd;
-  window.speechSynthesis.speak(utterance);
-  return utterance;
-}
-
-export function stopAllVoice() {
-  try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* ignore */ }
-}
-
-// Joue la voix d'une etape ('welcome' | 'step1'..'step5' | 'done'). Ne fait RIEN avant le premier
-// clic de l'utilisateur -- src/GuidedOnboarding.js n'appelle cette fonction qu'apres "Commencer"
-// (politique de lecture automatique des navigateurs + consigne explicite "pas d'autoplay avant le
-// premier clic"). Retourne une fonction `arreter()` idempotente.
+// Joue la voix d'une etape ('welcome' | 'step1'..'step5' | 'done') si ONBOARDING_VOICE_ENABLED
+// est actif ET que le fichier mp3 correspondant existe et est jouable -- sinon NE FAIT RIEN,
+// silencieusement, jamais d'exception. Retourne toujours une fonction `arreter()` idempotente.
 export function playOnboardingVoice(stepKey, { onEnd } = {}) {
+  if (!ONBOARDING_VOICE_ENABLED) return () => {};
   const texte = VOICE_TEXTS[stepKey];
   if (!texte) return () => {};
-
-  let arrete = false;
   const AudioCtor = typeof window !== 'undefined' ? window.Audio : undefined;
+  if (typeof AudioCtor !== 'function') return () => {};
 
-  function lireAvecSynthese() {
-    if (arrete) return;
-    const utterance = speakWithBrowserVoice(texte, { onEnd });
-    if (!utterance && onEnd) onEnd();
+  let audio;
+  try {
+    audio = new AudioCtor(AUDIO_FILES[stepKey]);
+  } catch {
+    return () => {};
   }
-
-  if (typeof AudioCtor === 'function') {
-    let bascule = false;
-    function basculerSurSynthese() {
-      if (arrete || bascule) return;
-      bascule = true;
-      lireAvecSynthese();
-    }
-
-    let audio;
-    try {
-      audio = new AudioCtor(AUDIO_FILES[stepKey]);
-    } catch {
-      lireAvecSynthese();
-      return function arreter() { arrete = true; stopAllVoice(); };
-    }
-    audio.addEventListener('error', basculerSurSynthese);
-    if (onEnd) audio.addEventListener('ended', onEnd, { once: true });
-
-    let resultatLecture;
-    try {
-      resultatLecture = audio.play();
-    } catch {
-      basculerSurSynthese();
-    }
+  if (onEnd) audio.addEventListener('ended', onEnd, { once: true });
+  try {
+    const resultatLecture = audio.play();
     if (resultatLecture && typeof resultatLecture.catch === 'function') {
-      resultatLecture.catch(basculerSurSynthese);
+      resultatLecture.catch(() => { /* fichier absent/injouable -- silencieux */ });
     }
+  } catch { /* ignore */ }
 
-    return function arreter() {
-      arrete = true;
-      try { audio.pause(); } catch { /* ignore */ }
-      stopAllVoice();
-    };
-  }
-
-  lireAvecSynthese();
-  return function arreter() { arrete = true; stopAllVoice(); };
+  return function arreter() {
+    try { audio.pause(); } catch { /* ignore */ }
+  };
 }

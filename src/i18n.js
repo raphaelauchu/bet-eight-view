@@ -98,6 +98,19 @@ const translations = {
     go_consent_label: 'J\'accepte de recevoir des courriels de Betrics',
     go_privacy_prefix: 'Consulte notre',
 
+    // ===================== Refonte premium + creation de compte dans le parcours (16 decembre
+    // 2026) -- prefixe go2_ pour les textes propres a cette refonte =====================
+    go2_continue_google: 'Continuer avec Google',
+    go2_step5_create_title: 'Crée ton compte',
+    go2_step5_create_sub: 'Avec Google, ou courriel et mot de passe.',
+    go2_password_weak: 'Mot de passe trop faible',
+    go2_password_medium: 'Mot de passe correct',
+    go2_password_strong: 'Mot de passe fort',
+    go2_legal_prefix: 'En créant ton compte, tu acceptes nos',
+    go2_create_account_btn: 'Créer mon compte',
+    go2_check_email_title: 'Vérifie ton courriel',
+    go2_check_email_sub: 'Un lien de confirmation a été envoyé à',
+
     profile_country_ca: 'Canada',
     profile_country_us: 'États-Unis',
 
@@ -1998,6 +2011,19 @@ const translations = {
     go_phone_invalid: 'Invalid phone format.',
     go_consent_label: 'I agree to receive emails from Betrics',
     go_privacy_prefix: 'See our',
+
+    // ===================== Premium redesign + account creation inside the flow (December 16,
+    // 2026) -- go2_ prefix for text specific to this redesign =====================
+    go2_continue_google: 'Continue with Google',
+    go2_step5_create_title: 'Create your account',
+    go2_step5_create_sub: 'With Google, or email and password.',
+    go2_password_weak: 'Password too weak',
+    go2_password_medium: 'Decent password',
+    go2_password_strong: 'Strong password',
+    go2_legal_prefix: 'By creating your account, you agree to our',
+    go2_create_account_btn: 'Create my account',
+    go2_check_email_title: 'Check your email',
+    go2_check_email_sub: 'A confirmation link was sent to',
 
     profile_country_ca: 'Canada',
     profile_country_us: 'United States',

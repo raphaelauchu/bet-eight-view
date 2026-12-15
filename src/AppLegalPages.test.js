@@ -47,12 +47,21 @@ function mockSupabaseAnonyme() {
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
 }
 
+const ORIGINAL_ENV = process.env;
+
 beforeEach(() => {
   jest.clearAllMocks();
+  // Ce fichier passe par l'ANCIEN onboarding pre-inscription ("Get started" -> 5 etapes) --
+  // desormais remplace par defaut par src/GuidedOnboarding.js (FEATURE_FLAGS.guidedOnboarding=
+  // true depuis le 16 decembre 2026, voir src/featureFlags.js) : le coupe explicitement ici pour
+  // continuer a exercer le repli existant, intact et toujours fonctionnel.
+  process.env = { ...ORIGINAL_ENV, REACT_APP_FEATURE_GUIDED_ONBOARDING: 'false' };
   supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
   window.history.pushState({}, '', '/');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
+
+afterAll(() => { process.env = ORIGINAL_ENV; });
 
 test.each([
   ['/confidentialite', 'Politique de confidentialité — Betrics'],

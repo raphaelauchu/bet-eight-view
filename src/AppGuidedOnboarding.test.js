@@ -1,20 +1,16 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import App from './App';
 
-// ===================== Parcours guide (guidedOnboarding) -- integration via App() =====================
-// FEATURE_FLAGS.guidedOnboarding est ACTIF par defaut depuis le 16 decembre 2026
-// (src/featureFlags.js) : TOUT nouvel utilisateur (admin ou non) voit desormais
-// src/GuidedOnboarding.js a la place de ProfileSetup+OnboardingFlow, sans badge "Admin preview"
-// (il n'est plus en apercu reserve aux admins). Le drapeau reste coupable instantanement via
+// ===================== Parcours guide -- integration via App() (refonte premium, 16 decembre
+// 2026) =====================
+// FEATURE_FLAGS.guidedOnboarding est ACTIF par defaut (src/featureFlags.js) : "Get started" sur
+// l'accueil public ouvre desormais /commencer (src/GuidedOnboarding.js) SANS creer de compte au
+// prealable, plutot que l'ancien onboarding pre-inscription. Coupable instantanement via
 // REACT_APP_FEATURE_GUIDED_ONBOARDING=false (voir docs/FEATURE_FLAGS.md) -- dans ce cas, TOUT LE
-// MONDE sauf les admins retombe sur l'ancien parcours existant, intact (voir
-// src/AppProfileSetup.test.js pour sa couverture complete) ; un admin continue de voir le
-// parcours guide meme coupe (apercu admin toujours prioritaire, avec le badge cette fois).
-// Un compte DEJA inscrit (profil complet) ne voit JAMAIS ce parcours, quel que soit l'etat du
-// drapeau -- seule la creation d'un nouveau profil en depend.
+// MONDE sauf les admins retombe sur l'ancien parcours existant, intact.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), signUp: jest.fn(), signInWithOAuth: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -42,16 +38,22 @@ jest.mock('./Home', () => ({
 
 const UTILISATEUR = { id: 'u1', email: 'alex@example.com', user_metadata: { given_name: 'Alex', family_name: 'Tremblay' } };
 
-function mockSupabase({ isAdmin, profilesRow = null }) {
+function mockSupabaseNonConnecte() {
+  supabase.auth.getSession.mockResolvedValue({ data: { session: null } });
+  supabase.auth.getUser.mockResolvedValue({ data: { user: null } });
+  supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
+  supabase.rpc.mockResolvedValue({ data: [], error: null });
+  supabase.from.mockImplementation(() => ({ select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) }));
+  supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
+}
+
+function mockSupabaseConnecte({ isAdmin, profilesRow = null }) {
   let row = profilesRow;
   supabase.auth.getSession.mockResolvedValue({ data: { session: { user: UTILISATEUR } } });
   supabase.auth.getUser.mockResolvedValue({ data: { user: UTILISATEUR } });
   supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
   supabase.auth.signOut.mockResolvedValue({ error: null });
   supabase.auth.mfa.getAuthenticatorAssuranceLevel.mockResolvedValue({ data: { currentLevel: 'aal1', nextLevel: 'aal1' }, error: null });
-  // `row` (comme src/AppProfileSetup.test.js:mockSupabase) reflete l'upsert de
-  // GuidedOnboarding.soumettre() -- sans ca, le SELECT declenche par onComplete()
-  // (chargerProfil(), voir src/App.js) reverrait toujours "incomplet" et resterait bloque.
   supabase.rpc.mockImplementation((nom) => Promise.resolve({ data: nom === 'is_admin' ? isAdmin : true, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
@@ -66,6 +68,7 @@ function mockSupabase({ isAdmin, profilesRow = null }) {
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });
+  return { getRow: () => row };
 }
 
 const ORIGINAL_ENV = process.env;
@@ -73,60 +76,56 @@ const ORIGINAL_ENV = process.env;
 beforeEach(() => {
   jest.clearAllMocks();
   process.env = { ...ORIGINAL_ENV };
-  delete window.Audio;
-  delete window.speechSynthesis;
-  delete window.SpeechSynthesisUtterance;
   window.history.pushState({}, '', '/');
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
 
 afterAll(() => { process.env = ORIGINAL_ENV; });
 
-test('drapeau actif par defaut, non-admin : voit le parcours guide (nouveau comportement, 16 decembre 2026), sans badge "Admin preview"', async () => {
-  mockSupabase({ isAdmin: false });
-  render(<App />);
-  await screen.findByText("Let's build your Betrics");
-  expect(screen.queryByText('Admin preview')).not.toBeInTheDocument();
-  expect(screen.queryByText('Complete your profile')).not.toBeInTheDocument();
-});
+// "Get started" existe aussi sur la landing publique elle-meme (en-tete ET hero, voir
+// src/AppOnboarding.test.js pour le meme constat) -- toujours ambigu pour une requete simple,
+// prendre le premier.
+async function cliquerGetStarted() {
+  const boutons = await screen.findAllByText('Get started');
+  fireEvent.click(boutons[0]);
+}
 
-test('drapeau actif par defaut, admin : voit aussi le parcours guide, sans badge non plus (actif pour tout le monde, plus un apercu admin)', async () => {
-  mockSupabase({ isAdmin: true });
-  render(<App />);
-  await screen.findByText("Let's build your Betrics");
-  expect(screen.queryByText('Admin preview')).not.toBeInTheDocument();
-});
+// ===================== Accueil public toujours visible hors connexion =====================
 
-test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false), non-admin : retombe sur le parcours existant (ProfileSetup)', async () => {
-  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
-  mockSupabase({ isAdmin: false });
+test('visiteur non connecte : voit l\'accueil public normal ("Sign in"/"Get started"), jamais le parcours guide d\'emblee', async () => {
+  mockSupabaseNonConnecte();
   render(<App />);
-  await screen.findByText('Complete your profile');
+  await screen.findAllByText('Get started');
+  expect(screen.getAllByText('Sign in').length).toBeGreaterThan(0);
   expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
+  expect(window.location.pathname).toBe('/');
 });
 
-test('drapeau coupe, admin : voit quand meme le parcours guide, CETTE FOIS avec le badge "Admin preview" (apercu admin toujours prioritaire)', async () => {
-  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
-  mockSupabase({ isAdmin: true });
+test('"Get started" ouvre /commencer (parcours guide) SANS creer de compte', async () => {
+  mockSupabaseNonConnecte();
   render(<App />);
+  await cliquerGetStarted();
   await screen.findByText("Let's build your Betrics");
-  expect(screen.getByText('Admin preview')).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/commencer');
+  expect(supabase.auth.signUp).not.toHaveBeenCalled();
+  expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
 });
 
-test('compte DEJA inscrit (profil et onboarding complets) : va directement a l\'app, jamais le parcours guide, meme drapeau actif', async () => {
-  mockSupabase({
-    isAdmin: false,
-    profilesRow: { profile_completed_at: '2026-01-01T00:00:00.000Z', onboarding_completed: true, username: 'alex' },
-  });
+test('"Connexion" ouvre toujours l\'ecran de connexion existant, inchange (pas le parcours guide)', async () => {
+  mockSupabaseNonConnecte();
   render(<App />);
-  await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
-  expect(screen.queryByText('Complete your profile')).not.toBeInTheDocument();
+  await screen.findAllByText('Get started');
+  fireEvent.click(screen.getAllByText('Sign in')[0]);
+  await screen.findByText('Welcome');
+  expect(screen.getByText('Continue with Google')).toBeInTheDocument();
+  expect(screen.getByText('Continue with email')).toBeInTheDocument();
 });
 
-test('parcours guide complet (nouvel utilisateur normal, pas admin) : ecrit sur profiles, marque onboarding_completed, puis atterrit sur l\'app', async () => {
-  mockSupabase({ isAdmin: false });
+test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation du compte (signUp), ecran "Check your email"', async () => {
+  mockSupabaseNonConnecte();
+  supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u9' } }, error: null });
   render(<App />);
+  await cliquerGetStarted();
   await screen.findByText("Let's build your Betrics");
 
   fireEvent.click(screen.getByText('Get started'));
@@ -152,8 +151,73 @@ test('parcours guide complet (nouvel utilisateur normal, pas admin) : ecrit sur 
   await screen.findByText('Odds and leagues');
   fireEvent.click(screen.getByText('Continue'));
 
-  await screen.findByText('Last step');
-  fireEvent.click(screen.getByText('Enter Betrics'));
+  await screen.findByText('Create your account');
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.click(screen.getByText('Create my account'));
 
+  await screen.findByText('Check your email');
+  expect(supabase.auth.signUp).toHaveBeenCalledWith({ email: 'alex@example.com', password: 'alexpass1' });
+});
+
+// ===================== Application des reponses locales a la premiere connexion (confirmation
+// de courriel) =====================
+
+test('reponses locales du parcours guide : appliquees a la premiere connexion (apres confirmation de courriel), jamais re-affiche le parcours', async () => {
+  window.localStorage.setItem('betrics_guided_onboarding_pending_v1', JSON.stringify({
+    firstName: 'Alex', lastName: 'Tremblay', username: 'alextremblay', country: 'CA', region: 'ON',
+    birthDate: '1995-06-15', bankrollStyle: 'casual', oddsFormat: 'decimal', phone: '', marketingConsent: true,
+  }));
+  const mocks = mockSupabaseConnecte({ isAdmin: false, profilesRow: null });
+  render(<App />);
   await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
+  expect(mocks.getRow().onboarding_completed).toBe(true);
+  expect(mocks.getRow().bankroll_style).toBe('casual');
+  expect(window.localStorage.getItem('betrics_guided_onboarding_pending_v1')).toBeNull();
+});
+
+test('reponses locales perimees (compte deja configure) : jamais reappliquees, effacees silencieusement', async () => {
+  window.localStorage.setItem('betrics_guided_onboarding_pending_v1', JSON.stringify({ firstName: 'Quelquun', lastName: 'Dautre', username: 'intrus' }));
+  mockSupabaseConnecte({
+    isAdmin: false,
+    profilesRow: { profile_completed_at: '2026-01-01T00:00:00.000Z', onboarding_completed: true, username: 'alex', first_name: 'Alex', last_name: 'Tremblay' },
+  });
+  render(<App />);
+  await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
+  expect(window.localStorage.getItem('betrics_guided_onboarding_pending_v1')).toBeNull();
+});
+
+// ===================== Drapeau coupe : repli sur l'ancien parcours =====================
+
+test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false) : "Get started" retombe sur l\'ancien parcours existant', async () => {
+  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
+  mockSupabaseNonConnecte();
+  render(<App />);
+  await cliquerGetStarted();
+  await screen.findByText('1 OF 5');
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
+});
+
+test('drapeau coupe, admin deja connecte avec profil incomplet : voit quand meme le parcours guide (apercu admin), des la premiere etape manquante', async () => {
+  process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
+  mockSupabaseConnecte({ isAdmin: true, profilesRow: null });
+  render(<App />);
+  // Deja authentifie -- jamais l'ecran d'accueil du parcours (reserve au pre-compte), reprend
+  // directement a la premiere etape manquante (ici l'etape 1, profil totalement vide).
+  await screen.findByText('What should we call you?');
+  expect(screen.getByText('Admin preview')).toBeInTheDocument();
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
+});
+
+// ===================== Compte deja inscrit : jamais touche =====================
+
+test('compte DEJA inscrit (profil et onboarding complets) : va directement a l\'app, jamais le parcours guide', async () => {
+  mockSupabaseConnecte({
+    isAdmin: false,
+    profilesRow: { profile_completed_at: '2026-01-01T00:00:00.000Z', onboarding_completed: true, username: 'alex' },
+  });
+  render(<App />);
+  await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
 });

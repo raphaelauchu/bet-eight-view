@@ -40,6 +40,23 @@ Le système vit dans `src/featureFlags.js`.
    inscrit** (profil et onboarding déjà complets) ne voit jamais ce parcours, quel que soit
    l'état du drapeau — seule la création d'un nouveau profil en dépend.
 
+   Depuis la refonte du 16 décembre 2026, `guidedOnboarding` fonctionne aussi **avant** la
+   création du compte (route `/commencer`, voir `onOpenAuth` dans `src/App.js` : "Get started"
+   y mène directement dès que le drapeau est actif, au lieu de l'ancien onboarding pré-inscription)
+   — un bon modèle si un futur drapeau doit lui aussi remplacer une étape pré-compte :
+   - Les réponses restent en `localStorage` (`src/guidedOnboardingStorage.js`) tant qu'aucun
+     compte n'existe (Loi 25 — rien envoyé au serveur avant la création réelle du compte), et sont
+     appliquées à `profiles` par `src/App.js:chargerProfil()` à la toute première connexion
+     (après une confirmation de courriel, ou un retour de Google OAuth) — même mécanisme que
+     l'ancien `src/Onboarding.js`, clé `localStorage` différente pour ne jamais les mélanger.
+   - Un utilisateur déjà authentifié avec un profil incomplet (reprise après Google, ou tout
+     autre cas) reprend à la première étape qui lui manque, jamais depuis le début.
+   - L'aperçu du tableau de bord à droite du parcours monte le **vrai** `src/Home.js` et la
+     **vraie** `src/AppNav.js:AppSidebar` (extraite d'`App.js` dans son propre fichier
+     spécifiquement pour éviter un cycle d'import avec `GuidedOnboarding.js`), alimentés par des
+     données d'exemple injectées via une prop dédiée (`exampleData`) plutôt qu'une maquette
+     séparée à maintenir à la main.
+
 2. Dans le composant qui doit cacher/montrer la fonctionnalité, utilise :
    - `isFeatureEnabled('monDrapeau', { isAdmin })` si le composant connaît déjà `isAdmin`
      (ex. `src/App.js:AppInner`, qui l'utilise par ailleurs pour la page `/admin` et le menu de

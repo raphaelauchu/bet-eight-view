@@ -1,14 +1,30 @@
 # Voix du parcours guidé (`guidedOnboarding`)
 
-Le parcours guidé de configuration du compte (`src/GuidedOnboarding.js`, derrière le drapeau
-`guidedOnboarding` dans `src/featureFlags.js`) est accompagné d'une voix IA **en anglais**,
-indépendante de la langue de l'interface (qui pilote seulement les sous-titres affichés à
-l'écran, toujours visibles). Une phrase par étape, jouée à l'entrée de l'étape, coupée dès que
-l'utilisateur avance.
+**Mise de côté depuis le 16 décembre 2026** (`ONBOARDING_VOICE_ENABLED = false` dans
+`src/onboardingVoice.js`) : aucun son ne joue actuellement dans le parcours guidé, et il n'y a
+plus de pastille/interrupteur de son dans l'interface. Le module reste en place, textes et noms
+de fichiers inchangés, prêt à être réactivé une fois de vrais mp3 enregistrés — voir la section
+« Comment réactiver » plus bas.
 
-La logique de lecture (fichier mp3 → repli `speechSynthesis` → silence) vit dans
-`src/onboardingVoice.js`. Ce document existe pour que les textes restent **identiques** entre le
-code (`VOICE_TEXTS`) et les fichiers audio enregistrés — ne modifie jamais l'un sans l'autre.
+Le parcours guidé de configuration du compte (`src/GuidedOnboarding.js`, derrière le drapeau
+`guidedOnboarding` dans `src/featureFlags.js`) est conçu pour être accompagné d'une voix IA **en
+anglais**, indépendante de la langue de l'interface. Une phrase par étape, jouée à l'entrée de
+l'étape, coupée dès que l'utilisateur avance.
+
+La logique de lecture (fichier mp3 → silence si absent) vit dans `src/onboardingVoice.js`. Le
+repli `speechSynthesis` (voix robotique du navigateur) a été **retiré** le 16 décembre 2026 — un
+mp3 manquant rend simplement l'étape silencieuse, plus de voix de repli. Ce document existe pour
+que les textes restent **identiques** entre le code (`VOICE_TEXTS`) et les fichiers audio
+enregistrés — ne modifie jamais l'un sans l'autre.
+
+## Comment réactiver
+
+1. Enregistre les 7 fichiers mp3 (voir les consignes plus bas) dans
+   `public/audio/onboarding/en/`.
+2. Repasse `ONBOARDING_VOICE_ENABLED` à `true` dans `src/onboardingVoice.js`.
+3. Si des sous-titres/un interrupteur de son sont voulus à nouveau dans l'interface, il faut les
+   réintroduire dans `src/GuidedOnboarding.js` (retirés le 16 décembre 2026 avec le repli
+   `speechSynthesis`) — ce ne sont plus seulement un drapeau à activer.
 
 ## Textes exacts
 
@@ -49,9 +65,9 @@ Consignes pour la personne (ou l'outil de synthèse vocale) qui enregistre :
    (autour de -16 LUFS) pour qu'aucune étape ne soit plus forte/discrète qu'une autre.
 6. **Nommage** : respecte exactement les noms de fichiers du tableau ci-dessus
    (`welcome.mp3`, `step-1.mp3` … `step-5.mp3`, `done.mp3`), dans `public/audio/onboarding/en/`.
-   Un fichier manquant n'est PAS une erreur : `src/onboardingVoice.js` bascule automatiquement sur
-   `window.speechSynthesis` (voix robotique du navigateur) pour cette étape précise, puis reste
-   silencieux si aucune des deux n'est disponible — jamais d'erreur visible pour l'utilisateur.
+   Un fichier manquant n'est PAS une erreur : `src/onboardingVoice.js` reste simplement
+   silencieux pour cette étape précise (plus de repli `speechSynthesis`, retiré le 16 décembre
+   2026) — jamais d'erreur visible pour l'utilisateur.
 
 Si tu utilises un service de synthèse vocale IA (ElevenLabs, Play.ht, Azure/Google TTS, etc.),
 choisis un préréglage "narration"/"conversational" plutôt que "advertisement"/"energetic", et

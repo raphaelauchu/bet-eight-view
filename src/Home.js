@@ -878,7 +878,7 @@ function MobileHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPer
 
 // ===================== Composant principal : donnees partagees + choix de mise en page =====================
 
-export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoToBets, onGoToPerformance, onOpenTeamFiche, lang = 'en', pendingDepositAccounts, onDismissDepositPrompt }) {
+export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoToBets, onGoToPerformance, onOpenTeamFiche, lang = 'en', pendingDepositAccounts, onDismissDepositPrompt, exampleData }) {
   const t = getT(lang);
   const isMobile = useIsMobile();
 
@@ -896,9 +896,19 @@ export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoT
   const [dailyIdeas, setDailyIdeas] = useState(null);
   const [ideasLoading, setIdeasLoading] = useState(true);
 
-  // Donnees communes (bankroll / paris / betsAuto / profil) : utilisees par les DEUX mises en
-  // page (mobile inchangee et desktop/tablette), un seul chargement.
+  // ===================== Mode apercu (exampleData, src/GuidedOnboarding.js) =====================
+  // Quand `exampleData` est fourni, AUCUN appel reseau/Supabase n'a lieu (voir les 3 effets
+  // ci-dessous, tous gardes par `if (exampleData) return`) -- les lignes brutes d'exemple
+  // (src/guidedOnboardingExampleData.js, meme forme que de vraies lignes bankroll_accounts/
+  // bankroll_transactions/paris) remplacent directement les sources normalement alimentees par
+  // ces appels, plus bas (accountsSrc/transactionsSrc/parisSrc/betsAutoSrc). Tout le PIPELINE DE
+  // CALCUL (normalizeAllBets, computeGlobalBankroll...) reste inchange -- un futur changement de
+  // calcul se reflete donc automatiquement dans l'apercu, comme pour un vrai compte. `firstName`
+  // est le seul champ qui change en direct (lu directement depuis la prop a chaque rendu, jamais
+  // copie dans un state local -- une frappe au clavier dans le parcours guide doit se repercuter
+  // immediatement ici).
   useEffect(() => {
+    if (exampleData) return;
     if (!utilisateur?.id) return;
     supabase.from('profiles').select('first_name').eq('id', utilisateur.id).single()
       .then(({ data }) => { if (data?.first_name) setFirstName(data.first_name); });
@@ -921,26 +931,33 @@ export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoT
       setBetsAuto(betsAutoRes.data || []);
       setBetsLoading(false);
     }).catch(() => setBetsLoading(false));
-  }, [utilisateur?.id]);
+  }, [utilisateur?.id, exampleData]);
 
   // Calendrier + idees du jour : utilises par les DEUX mises en page desormais (la mobile
   // reutilise les memes cartes que desktop/tablette, voir MobileHomeDashboard plus bas).
   useEffect(() => {
+    if (exampleData) return undefined;
     let annule = false;
     chargerSemaine().then(res => { if (!annule) { setWeek(res); setWeekLoading(false); } });
     return () => { annule = true; };
-  }, []);
+  }, [exampleData]);
 
   useEffect(() => {
+    if (exampleData) return undefined;
     let annule = false;
     chargerIdeesDuJour().then(res => { if (!annule) { setDailyIdeas(res); setIdeasLoading(false); } });
     return () => { annule = true; };
-  }, []);
+  }, [exampleData]);
 
-  const displayName = firstName || 'there';
+  const accountsSrc = exampleData ? exampleData.accounts : accounts;
+  const transactionsSrc = exampleData ? exampleData.transactions : transactions;
+  const parisSrc = exampleData ? exampleData.paris : paris;
+  const betsAutoSrc = exampleData ? exampleData.betsAuto : betsAuto;
+
+  const displayName = exampleData ? (exampleData.firstName || 'there') : (firstName || 'there');
   const recentCombines = [
-    ...paris.map(p => ({ key: `m-${p.id}`, titre: p.match, bookmaker: p.bookmaker, cote: p.cote, statut: p.statut, profit: p.profit, mise: p.mise, date: p.date_pari })),
-    ...betsAuto.map(b => ({ key: `a-${b.id}`, titre: titreBetAuto(b), bookmaker: b.bookmaker, cote: b.cote, statut: b.statut === 'pending' ? 'actif' : b.statut, profit: b.resultat, mise: b.mise, date: b.verified_at || b.created_at })),
+    ...parisSrc.map(p => ({ key: `m-${p.id}`, titre: p.match, bookmaker: p.bookmaker, cote: p.cote, statut: p.statut, profit: p.profit, mise: p.mise, date: p.date_pari })),
+    ...betsAutoSrc.map(b => ({ key: `a-${b.id}`, titre: titreBetAuto(b), bookmaker: b.bookmaker, cote: b.cote, statut: b.statut === 'pending' ? 'actif' : b.statut, profit: b.resultat, mise: b.mise, date: b.verified_at || b.created_at })),
   ].sort((a, b) => {
     const actifA = a.statut === 'actif' ? 0 : 1;
     const actifB = b.statut === 'actif' ? 0 : 1;
@@ -952,35 +969,38 @@ export function HomeDashboard({ utilisateur, onGoToProps, onGoToAnalytics, onGoT
   // -- forme differente de betsGlobal (normalizeAllBets), que BankrollHeroChart/StatsRow
   // utilisent eux pour la courbe et les stats de periode (voir computeBankrollSeries/
   // computePeriodStats dans src/bankrollCalc.js).
-  const betsPourPartage = paris.map(p => ({ date: p.date_pari, profit: Number(p.profit) || 0, mise: Number(p.mise) || 0, statut: p.statut, type: null }))
-    .concat(betsAuto.map(b => ({ date: b.verified_at || b.created_at, profit: Number(b.resultat) || 0, mise: Number(b.mise) || 0, statut: b.statut === 'pending' ? 'actif' : b.statut, type: b.type_bet || null })));
+  const betsPourPartage = parisSrc.map(p => ({ date: p.date_pari, profit: Number(p.profit) || 0, mise: Number(p.mise) || 0, statut: p.statut, type: null }))
+    .concat(betsAutoSrc.map(b => ({ date: b.verified_at || b.created_at, profit: Number(b.resultat) || 0, mise: Number(b.mise) || 0, statut: b.statut === 'pending' ? 'actif' : b.statut, type: b.type_bet || null })));
 
   // Bankroll globale = somme des soldes de tous les comptes non archives (src/bankrollCalc.js,
   // meme calcul que src/Bankroll.js:BankrollOverview -- les deux doivent TOUJOURS afficher le
   // meme total). Aucun compte "Principal"/par defaut : betsGlobal (fusion paris+bets_auto
   // normalisee) EXCLUT les paris sans compte (account_id NULL) -- ils ne comptent dans aucun
   // total tant qu'ils ne sont pas rattaches a un compte reel, voir src/Bankroll.js.
-  const allBets = useMemo(() => normalizeAllBets(paris, betsAuto), [paris, betsAuto]);
-  const accountsNonArchivees = useMemo(() => new Set(accounts.filter(a => !a.archived_at).map(a => a.id)), [accounts]);
-  const accountsWithData = useMemo(() => accounts.map(a => ({
+  const allBets = useMemo(() => normalizeAllBets(parisSrc, betsAutoSrc), [parisSrc, betsAutoSrc]);
+  const accountsNonArchivees = useMemo(() => new Set(accountsSrc.filter(a => !a.archived_at).map(a => a.id)), [accountsSrc]);
+  const accountsWithData = useMemo(() => accountsSrc.map(a => ({
     archivedAt: a.archived_at,
-    transactions: transactions.filter(tx => tx.account_id === a.id),
+    transactions: transactionsSrc.filter(tx => tx.account_id === a.id),
     bets: betsForAccount(allBets, a.id),
-  })), [accounts, transactions, allBets]);
+  })), [accountsSrc, transactionsSrc, allBets]);
   const bankroll = useMemo(() => computeGlobalBankroll(accountsWithData), [accountsWithData]);
   const betsGlobal = useMemo(() => allBets.filter(b => accountsNonArchivees.has(b.accountId)), [allBets, accountsNonArchivees]);
   // Memes comptes non archives que betsGlobal (jamais les transactions d'un compte archive) --
   // utilise par BankrollHeroChart pour reconstruire le solde jour par jour (mode Valeur, voir
   // computeBankrollSeries/computeBalanceHistory dans src/bankrollCalc.js).
-  const transactionsGlobal = useMemo(() => transactions.filter(tx => accountsNonArchivees.has(tx.account_id)), [transactions, accountsNonArchivees]);
-  const bankrollLoading = accountsLoading || betsLoading;
-  const hasAccounts = accounts.length > 0;
+  const transactionsGlobal = useMemo(() => transactionsSrc.filter(tx => accountsNonArchivees.has(tx.account_id)), [transactionsSrc, accountsNonArchivees]);
+  const bankrollLoading = exampleData ? false : (accountsLoading || betsLoading);
+  const hasAccounts = accountsSrc.length > 0;
 
   const sharedData = {
     displayName, bankroll, bankrollLoading, betsGlobal, transactionsGlobal,
-    recentCombines, betsLoading, betsPourPartage,
-    week, weekLoading, selectedDate, setSelectedDate, dailyIdeas, ideasLoading,
-    accounts, hasAccounts, onAccountCreated: (compte) => setAccounts(prev => [...prev, compte]),
+    recentCombines, betsLoading: exampleData ? false : betsLoading, betsPourPartage,
+    week: exampleData ? [] : week, weekLoading: exampleData ? false : weekLoading,
+    selectedDate, setSelectedDate,
+    dailyIdeas: exampleData ? null : dailyIdeas, ideasLoading: exampleData ? false : ideasLoading,
+    accounts: accountsSrc, hasAccounts,
+    onAccountCreated: exampleData ? (() => {}) : (compte => setAccounts(prev => [...prev, compte])),
     pendingDepositAccounts, onDismissDepositPrompt,
   };
 
