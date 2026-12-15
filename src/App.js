@@ -1618,19 +1618,22 @@ function AppInner() {
       );
     }
 
-    // ===================== Navigation principale (refonte du 14 decembre 2026) =====================
+    // ===================== Navigation principale (refonte du 14 decembre 2026, corrigee le
+    // 18 decembre 2026 -- voir le resume de la tache qui a introduit ce correctif) =====================
     // Betrics se concentre sur l'analyse avancee des joueurs et la gestion de bankroll pour la
-    // beta/le lancement (voir src/featureFlags.js) -- les 4 onglets toujours visibles, memes
-    // intitules/ordre sur bureau ET mobile : Accueil, Paris, Bankroll, Analyses. "Recherche" et
-    // "Pool" ne sont plus des onglets de navigation (Recherche reste disponible via son code
-    // existant, showRecherche/RechercheOverlay, simplement sans point d'entree dans cette barre
-    // pour l'instant ; Pool est cache derriere le drapeau `pool`, jamais supprime).
+    // beta/le lancement (voir src/featureFlags.js), mais la navigation elle-meme reste celle
+    // d'avant cette refonte, Pool en moins : Accueil, Recherche, Analyses, Paris, Bankroll, dans
+    // cet ordre, sur bureau ET mobile -- Bets/Bankroll sont desormais directement visibles sur
+    // mobile aussi (plus caches dans "Plus"), Recherche garde son comportement d'avant (ouvre
+    // RechercheOverlay, ne change jamais de page, voir handleSelectTab plus bas). Seul Pool est
+    // cache derriere le drapeau `pool`, jamais supprime.
     const poolVisible = isFeatureEnabled('pool', { isAdmin });
     const tabsPrincipaux = [
       { id: 'home', label: t('nav_tab_home'), Icon: IconHome },
+      { id: 'search', label: t('nav_tab_search'), Icon: IconSearch },
+      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart, badge: savedPicksCount },
       { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
-      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart, badge: savedPicksCount },
     ];
     // 2e groupe (sous un separateur sur la sidebar desktop, dans la feuille "..." sur mobile) --
     // VIDE pour un utilisateur normal (Pool cache) : la sidebar n'affiche alors aucun separateur
@@ -1640,11 +1643,11 @@ function AppInner() {
     const tabsSecondaires = poolVisible
       ? [{ id: 'pooldraft', label: t('nav_tab_pool'), Icon: IconStar, adminPreview: !isFeatureEnabled('pool', { isAdmin: false }) }]
       : [];
-    // Bottom nav mobile : tabsPrincipaux (Accueil/Paris/Bankroll/Analyses) + un dernier onglet
-    // "Plus" (icone hamburger) SEULEMENT s'il y a quelque chose a y montrer (tabsSecondaires non
-    // vide) -- jamais un onglet "Plus" vide pour un utilisateur normal. Id 'more' n'est jamais une
-    // page reelle : intercepte dans handleSelectBottomNavTab avant d'atteindre
-    // handleSelectTab/setPage.
+    // Bottom nav mobile : tabsPrincipaux (Accueil/Recherche/Analyses/Paris/Bankroll) + un dernier
+    // onglet "Plus" (icone hamburger) SEULEMENT s'il y a quelque chose a y montrer (tabsSecondaires
+    // non vide, Pool pour un admin) -- jamais un onglet "Plus" vide pour un utilisateur normal.
+    // Id 'more' n'est jamais une page reelle : intercepte dans handleSelectBottomNavTab avant
+    // d'atteindre handleSelectTab/setPage.
     const tabsMobile = tabsSecondaires.length > 0
       ? [...tabsPrincipaux, { id: 'more', label: t('nav_more_title'), Icon: IconHamburgerMenu }]
       : tabsPrincipaux;

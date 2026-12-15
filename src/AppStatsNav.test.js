@@ -135,23 +135,24 @@ test('plus d\'onglet "Models" dans la navigation principale (fusionne dans Analy
   expect(screen.queryByLabelText('Models')).not.toBeInTheDocument();
 });
 
-// ===================== Navigation principale (refonte du 14 decembre 2026) =====================
+// ===================== Navigation principale (refonte du 14 decembre 2026, corrigee le
+// 18 decembre 2026) =====================
 // Betrics se concentre sur l'analyse avancee des joueurs et la gestion de bankroll pour la
-// beta/le lancement (voir src/featureFlags.js) : Accueil/Paris/Bankroll/Analyses sont desormais
-// les 4 seuls onglets visibles, memes intitules/ordre sur bureau ET mobile -- Recherche n'a plus
-// de point d'entree dans cette barre, Pool est cache (jamais supprime) derriere le drapeau
-// `pool`, visible seulement pour un admin (avec le badge "Admin preview").
+// beta/le lancement (voir src/featureFlags.js), mais la navigation elle-meme reste celle
+// d'avant cette refonte, Pool en moins : Accueil, Recherche, Analyses, Paris, Bankroll, dans cet
+// ordre, memes intitules, sur bureau ET mobile -- Paris/Bankroll sont desormais directement
+// visibles sur mobile aussi (plus caches dans "Plus"). Seul Pool est cache (jamais supprime)
+// derriere le drapeau `pool`, visible seulement pour un admin (avec le badge "Admin preview").
 
-test('sidebar desktop, utilisateur normal : Accueil/Paris/Bankroll/Analyses directement visibles, pas de Pool, pas de separateur ni "Settings" avant son emplacement normal', async () => {
+test('sidebar desktop, utilisateur normal : Accueil/Recherche/Analyses/Paris/Bankroll directement visibles (ordre d\'avant la refonte), pas de Pool, pas de separateur', async () => {
   mockConnecte();
   const { container } = render(<App />);
   await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
 
   expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Search')).not.toBeInTheDocument();
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'Settings']);
 
   // Aucun separateur (tabsSecondaires vide pour un utilisateur normal -- rien a separer).
   expect(container.querySelector('div[style*="width: 28px"]')).not.toBeInTheDocument();
@@ -163,7 +164,7 @@ test('sidebar desktop, ADMIN : Pool reapparait (groupe secondaire, separateur) a
   await waitFor(() => expect(screen.getByLabelText('Pool')).toBeInTheDocument());
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'Pool', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'Pool', 'Settings']);
 
   const separateur = container.querySelector('div[style*="width: 28px"]');
   expect(separateur).toBeInTheDocument();
@@ -177,29 +178,39 @@ test('sidebar desktop, ADMIN : Pool reapparait (groupe secondaire, separateur) a
   expect(boutonPool.closest('.sb-item').querySelector('.sb-tooltip')).toHaveTextContent('Admin preview');
 });
 
-test('bottom nav mobile, utilisateur normal : exactement 4 onglets (Home/Bets/Bankroll/Analyses), pas de "More"', async () => {
+test('bottom nav mobile, utilisateur normal : Accueil/Recherche/Analyses/Paris/Bankroll directement visibles (meme ordre qu\'avant la refonte), pas de "More"', async () => {
   useIsMobile.mockReturnValue(true);
   mockConnecte();
   render(<App />);
   await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics' && l !== 'Settings');
-  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll']);
   expect(screen.queryByLabelText('More')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
-  expect(screen.queryByLabelText('Search')).not.toBeInTheDocument();
 
   expect(screen.getByLabelText('Home')).toHaveAttribute('aria-current', 'page');
 });
 
-test('bottom nav mobile, ADMIN : un 5e onglet "More" reapparait ; son sheet contient Pool avec le badge "Admin preview"', async () => {
+test('bottom nav mobile : l\'icone "Recherche" ouvre toujours l\'overlay de recherche (jamais une page), comme avant la refonte', async () => {
+  useIsMobile.mockReturnValue(true);
+  mockConnecte();
+  render(<App />);
+  await waitFor(() => expect(screen.getByLabelText('Search')).toBeInTheDocument());
+
+  fireEvent.click(screen.getByLabelText('Search'));
+  expect(screen.getByLabelText('Home')).toHaveAttribute('aria-current', 'page'); // page courante inchangee (Accueil)
+  expect(screen.getByLabelText('Search')).not.toHaveAttribute('aria-current'); // jamais "actif" comme un onglet de page
+});
+
+test('bottom nav mobile, ADMIN : un 6e onglet "More" reapparait ; son sheet contient Pool avec le badge "Admin preview"', async () => {
   useIsMobile.mockReturnValue(true);
   mockConnecte({ isAdmin: true });
   render(<App />);
   await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
-  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Bets', 'Bankroll', 'Analyses', 'More'].includes(l));
-  expect(libelles).toEqual(['Home', 'Bets', 'Bankroll', 'Analyses', 'More']);
+  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'More'].includes(l));
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'More']);
   expect(screen.getByLabelText('More').querySelector('svg line')).toBeInTheDocument(); // icone hamburger (3 lignes), pas 3 points
 
   fireEvent.click(screen.getByLabelText('More'));
