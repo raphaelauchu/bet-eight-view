@@ -49,7 +49,11 @@ function mockSupabase({ profilesRow = null, connecteAuDepart = true } = {}) {
   supabase.auth.getUser.mockResolvedValue({ data: { user: UTILISATEUR } });
   supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
   supabase.auth.signOut.mockResolvedValue({ error: null });
-  supabase.rpc.mockResolvedValue({ data: true, error: null });
+  // is_admin() (useIsAdmin) explicitement a part : `data: true` en reponse par defaut sert aussi
+  // is_username_available (voir les tests ci-dessous) -- sans ce cas particulier, un utilisateur
+  // "normal" de ces tests serait vu comme admin et verrait src/GuidedOnboarding.js (apercu admin,
+  // src/featureFlags.js:guidedOnboarding) a la place de ProfileSetup.
+  supabase.rpc.mockImplementation((nom) => Promise.resolve({ data: nom === 'is_admin' ? false : true, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
       return {

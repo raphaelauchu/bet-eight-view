@@ -140,7 +140,10 @@ test('lien discret "Delete my account" accessible depuis ProfileSetup (profil in
   supabase.auth.getSession.mockResolvedValue({ data: { session: { user: UTILISATEUR } } });
   supabase.auth.getUser.mockResolvedValue({ data: { user: UTILISATEUR } });
   supabase.auth.onAuthStateChange.mockImplementation(() => ({ data: { subscription: { unsubscribe: jest.fn() } } }));
-  supabase.rpc.mockResolvedValue({ data: true, error: null });
+  // is_admin() (useIsAdmin) explicitement a part -- sans ce cas particulier, un utilisateur
+  // "normal" de ce test serait vu comme admin et verrait src/GuidedOnboarding.js (apercu admin,
+  // src/featureFlags.js:guidedOnboarding) a la place de ProfileSetup.
+  supabase.rpc.mockImplementation((nom) => Promise.resolve({ data: nom === 'is_admin' ? false : true, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'profiles') {
       return {

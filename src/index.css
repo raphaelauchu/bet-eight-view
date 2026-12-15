@@ -4441,3 +4441,295 @@ body {
     max-width: 100%;
   }
 }
+
+/* ===================== Parcours guide (guidedOnboarding, src/GuidedOnboarding.js, 16 decembre
+   2026) ===================== Prefixe .go-* dedie, independant du reste de l'app -- derriere un
+   drapeau (visible seulement aux admins pour l'instant), fond quasi noir + accent orange, meme
+   famille visuelle que .auth-* (src/Auth.js) et src/ProfileSetup.js. */
+.go-shell {
+  min-height: 100vh;
+  background-color: var(--c-080808);
+  color: var(--c-white);
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+.go-shell-centered {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.go-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+.go-topbar-actions { display: flex; align-items: center; gap: 14px; }
+
+.go-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #f97316;
+}
+.go-welcome-title {
+  margin: 6px 0 2px;
+  font-size: clamp(28px, 7vw, 38px);
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--c-white);
+}
+.go-welcome-sub {
+  margin: 0 0 18px;
+  font-size: 14.5px;
+  color: var(--c-666);
+  line-height: 1.6;
+  max-width: 360px;
+}
+
+.go-btn-primary {
+  padding: 15px 28px;
+  min-height: 52px;
+  box-sizing: border-box;
+  background-color: #f97316;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.go-btn-primary:disabled { cursor: default; opacity: 0.5; }
+.go-btn-large { width: 100%; max-width: 280px; font-size: 16px; }
+.go-btn-ghost {
+  background: none;
+  border: none;
+  color: var(--c-888);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 10px 6px;
+}
+
+.go-sound-toggle {
+  background: none;
+  border: 1px solid #232b3a;
+  border-radius: 999px;
+  color: var(--c-888);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 16px;
+  cursor: pointer;
+  margin-top: 6px;
+}
+.go-sound-toggle-compact { padding: 6px 12px; font-size: 12px; margin-top: 0; }
+.go-logout-link {
+  background: none;
+  border: none;
+  color: var(--c-666);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.go-caption {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--c-ccc);
+  line-height: 1.6;
+  min-height: 1.6em;
+}
+.go-caption-step {
+  max-width: 1100px;
+  margin: 10px auto 0;
+  width: 100%;
+  text-align: center;
+  color: var(--c-666);
+}
+
+.go-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 420px);
+  gap: 32px;
+  align-items: start;
+  justify-content: center;
+  max-width: 1100px;
+  margin: 18px auto;
+  width: 100%;
+}
+.go-split-mobile { grid-template-columns: 1fr; max-width: 480px; }
+.go-form-col { width: 100%; }
+.go-preview-desktop-wrap { position: sticky; top: 24px; }
+.go-preview-mobile-wrap { margin-bottom: 18px; }
+
+.go-step-title {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 5vw, 27px);
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: var(--c-white);
+}
+.go-step-sub { margin: 0 0 20px; font-size: 13.5px; color: var(--c-666); line-height: 1.6; }
+
+.go-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.go-choice-grid-2 { grid-template-columns: 1fr 1fr; }
+.go-choice-card {
+  padding: 16px 14px;
+  border-radius: 14px;
+  background-color: #121824;
+  border: 1px solid #232b3a;
+  color: var(--c-ccc);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.go-choice-card-active { border-color: #f97316; background-color: rgba(249,115,22,0.1); color: var(--c-white); }
+
+.go-league-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.go-league-pill {
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid #232b3a;
+  color: var(--c-666);
+}
+.go-league-pill-active { border-color: #f97316; background-color: rgba(249,115,22,0.12); color: #f97316; }
+.go-league-pill-soon { opacity: 0.55; }
+
+.go-consent-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid #232b3a;
+  background-color: #121824;
+  cursor: pointer;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--c-ccc);
+  line-height: 1.5;
+}
+.go-field-hint { margin: 6px 0 0; font-size: 12px; color: var(--c-666); line-height: 1.5; }
+.go-field-error { margin: 6px 0 0; font-size: 12.5px; color: #ef4444; font-weight: 600; }
+.go-inline-link { background: none; border: none; color: #f97316; text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0; }
+.go-responsible-note { margin: 14px 0 0; font-size: 12px; color: var(--c-666); }
+
+.go-footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+  position: sticky;
+  bottom: 0;
+  padding-top: 10px;
+}
+.go-progress-track { height: 4px; border-radius: 999px; background-color: #1a2030; overflow: hidden; }
+.go-progress-fill { height: 100%; background-color: #f97316; transition: width 0.25s ease; }
+.go-footer-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0 4px; gap: 12px; }
+.go-progress-label { font-size: 12px; color: var(--c-555); font-weight: 600; }
+
+/* ----- Apercu du dashboard (donnees d'exemple, src/GuidedOnboarding.js:PreviewDashboard) ----- */
+.go-preview {
+  background-color: #0d1017;
+  border: 1px solid #1c2433;
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+}
+.go-preview-badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: rgba(249,115,22,0.15);
+  border: 1px solid rgba(249,115,22,0.3);
+  color: #f97316;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.go-preview-topbar { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.go-preview-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-color: #f97316;
+  color: white;
+  font-weight: 900;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.go-preview-username { font-size: 12.5px; color: var(--c-888); font-weight: 600; }
+.go-preview-greeting-label { margin: 0 0 2px; font-size: 11.5px; color: var(--c-444); }
+.go-preview-greeting-name { margin: 0 0 18px; font-size: 21px; font-weight: 800; letter-spacing: -0.5px; color: var(--c-white); word-break: break-word; }
+.go-preview-bankroll-card { background-color: #121824; border: 1px solid #232b3a; border-radius: 14px; padding: 14px; }
+.go-preview-bankroll-label { margin: 0; font-size: 11px; color: var(--c-555); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.go-preview-balance { margin: 4px 0 10px; font-size: 24px; font-weight: 800; color: var(--c-white); }
+.go-preview-chart { width: 100%; height: 44px; display: block; }
+.go-preview-note { margin: 14px 0 0; font-size: 11.5px; color: var(--c-666); }
+.go-preview-odds-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--c-ccc); font-weight: 700; }
+.go-preview-league-pill { padding: 3px 10px; border-radius: 999px; background-color: rgba(249,115,22,0.12); color: #f97316; font-size: 11.5px; }
+
+/* ----- Orbe anime (ecran d'accueil/transition finale) -- pas de visage, pas de ressemblance avec
+   un produit existant. Immobile par defaut (reduced-motion), pulse doucement sinon -- meme
+   principe que .auth-anim-* plus haut dans ce fichier. ----- */
+.go-orb-wrap {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+.go-orb-halo {
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(249,115,22,0.35) 0%, rgba(249,115,22,0) 70%);
+}
+.go-orb-core {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fdba74 0%, #f97316 45%, #c2410c 100%);
+  box-shadow: 0 0 40px rgba(249,115,22,0.4);
+}
+@keyframes go-orb-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+@keyframes go-orb-halo-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .go-orb-speaking .go-orb-core { animation: go-orb-pulse 1.6s ease-in-out infinite; }
+  .go-orb-speaking .go-orb-halo { animation: go-orb-halo-pulse 1.6s ease-in-out infinite; }
+}
+
+@media (max-width: 860px) {
+  .go-split { grid-template-columns: 1fr; }
+  .go-preview-desktop-wrap { position: static; }
+}

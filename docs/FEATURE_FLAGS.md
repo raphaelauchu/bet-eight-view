@@ -19,9 +19,17 @@ Le système vit dans `src/featureFlags.js`.
      pool: false,
      poolTools: false,
      newsFeed: false,
+     guidedOnboarding: false,
      // nfl: false,
    };
    ```
+
+   `guidedOnboarding` (src/GuidedOnboarding.js, 16 décembre 2026) est un bon exemple d'un drapeau
+   qui remplace entièrement un parcours existant (ProfileSetup + l'onboarding, voir
+   `src/App.js`) plutôt que de cacher un simple bouton/une page : le composant écrit lui-même
+   TOUS les champs que les deux étapes existantes auraient écrits, pour que l'état
+   `profileCompleted`/`onboardingCompleted` lu par `src/App.js` reste cohérent une fois le
+   drapeau désactivé à nouveau ou pour un utilisateur qui n'est pas admin.
 
 2. Dans le composant qui doit cacher/montrer la fonctionnalité, utilise :
    - `isFeatureEnabled('monDrapeau', { isAdmin })` si le composant connaît déjà `isAdmin`

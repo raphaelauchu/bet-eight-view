@@ -20,6 +20,11 @@ export const FEATURE_FLAGS = {
   poolTools: false,
   // Fil d'actualite -- pas encore construit, drapeau reserve.
   newsFeed: false,
+  // Parcours guide de configuration du compte (ecran d'accueil anime + 5 etapes, apercu en direct
+  // du dashboard, voix IA en anglais) -- src/GuidedOnboarding.js, remplace ProfileSetup +
+  // l'onboarding actuel UNIQUEMENT quand ce drapeau est actif (voir src/App.js). Pas encore
+  // offert : encore en validation (contenu, voix, design) avant un lancement progressif.
+  guidedOnboarding: false,
   // Futurs sports (pas encore construits -- un drapeau par sport le moment venu) :
   // nfl: false,
   // mlb: false,

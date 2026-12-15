@@ -21,6 +21,7 @@ import LegalPage, { legalPageMeta } from './LegalPage';
 import { useDocumentMeta } from './useDocumentMeta';
 import ProfileSetup from './ProfileSetup';
 import { PROFILE_SETUP_ENABLED } from './profileConfig';
+import GuidedOnboarding from './GuidedOnboarding';
 import DeleteAccountModal from './DeleteAccountModal';
 import { PreferencesProvider, usePreferences } from './PreferencesContext';
 import { SettingsPage } from './SettingsPage';
@@ -1572,6 +1573,28 @@ function AppInner() {
     // encore completes.
     if ((PROFILE_SETUP_ENABLED || ONBOARDING_ENABLED) && !profilCharge) {
       return <div style={{ minHeight: '100vh', backgroundColor: 'var(--c-080808)' }} />;
+    }
+
+    // ===================== Parcours guide (guidedOnboarding, admins uniquement, 16 decembre 2026)
+    // ===================== Remplace ProfileSetup + l'onboarding ci-dessous EN UN SEUL ecran pour
+    // un admin ayant le drapeau actif (src/featureFlags.js, voir docs/FEATURE_FLAGS.md) -- un
+    // non-admin (ou un admin drapeau desactive) garde EXACTEMENT le parcours existant plus bas,
+    // inchange. N'intervient que si le profil et/ou l'onboarding ne sont pas deja completes (un
+    // compte deja configure n'y repasse jamais, meme pour un admin) -- `onComplete` re-execute
+    // chargerProfil() (meme technique que ProfileSetup.onComplete juste en dessous) pour que
+    // profileCompleted/onboardingCompleted refletent correctement ce que GuidedOnboarding vient
+    // d'ecrire, avant de retomber sur la navigation normale de l'app.
+    if (isFeatureEnabled('guidedOnboarding', { isAdmin }) && (profileCompleted === false || onboardingCompleted === false)) {
+      return (
+        <GuidedOnboarding
+          utilisateur={utilisateur}
+          lang={lang}
+          onComplete={() => { chargerProfil(); setPage('home'); }}
+          onLogout={handleDeconnexion}
+          onOpenLegal={openLegalRoute}
+          showAdminPreviewBadge={!isFeatureEnabled('guidedOnboarding', { isAdmin: false })}
+        />
+      );
     }
 
     // ===================== Porte d'entree "Complete ton profil" (src/ProfileSetup.js) =====
