@@ -65,6 +65,15 @@ VARIABLES = {
 }
 NOMS_VAR = ["const"] + list(VARIABLES)
 
+# Variables candidates : ajoutées à un modèle SEULEMENT si elles prédisent mieux les matchs de la saison en cours
+# (test automatique chaque jour : modèle calibré sur les saisons passées, évalué sur la saison en cours).
+VARIABLES_PLUS = {
+    "gax60": "j_gax60",          # buts au-dessus des attendus par 60 min (talent de finition)
+    "buts_rec10": "buts_rec10",  # buts par match sur les 10 derniers matchs (forme récente)
+}
+TOUTES_VARIABLES = {**VARIABLES, **VARIABLES_PLUS}
+MIN_LIGNES_TEST = 3000   # en dessous (début de saison), on garde le modèle de base
+
 RESULTATS = {
     # résultat : (colonne réelle, loi, seuils affichés)
     "tirs": ("r_tirs", "binomiale_negative", [2, 3, 4]),
@@ -113,7 +122,10 @@ def table_modele(analyse):
     """Lignes utilisables pour la régression : toutes les variables et tous les résultats connus."""
     t = analyse.copy()
     t["is_d"] = (t["position"] == "D").astype(float)
-    cols = list(VARIABLES.values()) + [c for c, _, _ in RESULTATS.values()]
+    # forme récente : moyenne de buts des 10 matchs PRÉCÉDENTS (match de la ligne exclu), continuité entre saisons
+    t = t.sort_values(["playerId", "date", "gameId"])
+    t["buts_rec10"] = t.groupby("playerId")["r_buts"].transform(lambda s: s.shift(1).rolling(10, min_periods=1).mean())
+    cols = list(TOUTES_VARIABLES.values()) + [c for c, _, _ in RESULTATS.values()]
     t = t.dropna(subset=cols)
     return t
 
@@ -121,8 +133,23 @@ def table_modele(analyse):
 # ---------------------------------------------------------------------------
 # 3. Régressions (lien log)
 # ---------------------------------------------------------------------------
-def matrice(t):
-    return np.column_stack([np.ones(len(t))] + [t[c].to_numpy(float) for c in VARIABLES.values()])
+def matrice(t, noms=None):
+    noms = noms or list(VARIABLES)
+    return np.column_stack([np.ones(len(t))] + [t[TOUTES_VARIABLES[n]].to_numpy(float) for n in noms])
+
+
+def log_vraisemblance(X, y, b, loi, r=None):
+    mu = np.exp(X @ b)
+    if loi == "binomiale_negative":
+        return float((gammaln(y + r) - gammaln(r) - gammaln(y + 1) + r * np.log(r / (r + mu)) + y * np.log(mu / (r + mu))).sum())
+    return float((y * np.log(mu) - mu - gammaln(y + 1)).sum())
+
+
+def ajuster(X, y, loi):
+    if loi == "binomiale_negative":
+        return ajuster_binomiale_negative(X, y)
+    b, se = ajuster_poisson(X, y)
+    return b, se, None
 
 
 def irls(X, y, poids_mu, b0=None, iters=100):
@@ -168,22 +195,42 @@ def ajuster_binomiale_negative(X, y):
     return b, se, r
 
 
-def calibrer(t):
-    X = matrice(t)
+def choisir_variables(t, col, loi, saison_test):
+    """Compare le modèle de base et le modèle + GAx/forme récente sur la saison en cours (jamais vue à l'entraînement)."""
+    base, plus = list(VARIABLES), list(VARIABLES) + list(VARIABLES_PLUS)
+    test = (t["periode"] == saison_test).to_numpy()
+    if test.sum() < MIN_LIGNES_TEST or (~test).sum() < MIN_LIGNES_TEST:
+        return base, {"choix": "base", "raison": f"pas assez de lignes pour tester ({int(test.sum())})"}
+    y = t[col].to_numpy(float)
+    scores = {}
+    for lab, noms in (("base", base), ("plus", plus)):
+        X = matrice(t, noms)
+        b, _, r = ajuster(X[~test], y[~test], loi)
+        scores[lab] = log_vraisemblance(X[test], y[test], b, loi, r)
+    choix = "plus" if scores["plus"] > scores["base"] else "base"
+    return (plus if choix == "plus" else base), {
+        "choix": choix, "lignes_test": int(test.sum()),
+        "logvrais_base": round(scores["base"], 2), "logvrais_plus": round(scores["plus"], 2),
+    }
+
+
+def calibrer(t, saison_test):
     modeles = {}
     for nom, (col, loi, _) in RESULTATS.items():
+        noms, test = choisir_variables(t, col, loi, saison_test)
+        X = matrice(t, noms)
         y = t[col].to_numpy(float)
-        if loi == "binomiale_negative":
-            b, se, r = ajuster_binomiale_negative(X, y)
-        else:
-            (b, se), r = ajuster_poisson(X, y), None
-        m = {"loi": loi,
-             "coef": {n: round(float(v), 6) for n, v in zip(NOMS_VAR, b)},
-             "se": {n: round(float(v), 6) for n, v in zip(NOMS_VAR, se)}}
+        b, se, r = ajuster(X, y, loi)
+        tous = ["const"] + noms
+        m = {"loi": loi, "variables": noms, "test": test,
+             "coef": {n: round(float(v), 6) for n, v in zip(tous, b)},
+             "se": {n: round(float(v), 6) for n, v in zip(tous, se)}}
         if r is not None:
             m["r"] = round(float(r), 4)
         modeles[nom] = m
-        print(f"  {nom:10s} " + " ".join(f"{n}={v:+.4f}" for n, v in m["coef"].items()) + (f" r={r:.2f}" if r else ""))
+        gain = (f" | test saison en cours : base {test['logvrais_base']} vs +GAx/forme {test['logvrais_plus']} -> {test['choix']}"
+                if "logvrais_base" in test else f" | {test['raison']}")
+        print(f"  {nom:10s} " + " ".join(f"{n}={v:+.4f}" for n, v in m["coef"].items()) + (f" r={r:.2f}" if r else "") + gain)
     return modeles
 
 
@@ -200,7 +247,11 @@ def appliquer_garde_fou(nouveaux, n_lignes):
     gardes = {}
     for nom, m in nouveaux.items():
         vieux = ancien.get("resultats", {}).get(nom)
-        suspect = vieux and any(abs(m["coef"][v] - vieux["coef"][v]) > GARDE_FOU_T * m["se"][v] for v in NOMS_VAR)
+        if vieux and vieux.get("variables", list(VARIABLES)) != m["variables"]:
+            alertes.append(f"{nom} : nouvel ensemble de variables ({m['test']['choix']}), garde-fou non appliqué aujourd'hui")
+            gardes[nom] = m
+            continue
+        suspect = vieux and any(abs(m["coef"][v] - vieux["coef"][v]) > GARDE_FOU_T * m["se"][v] for v in m["coef"])
         if suspect:
             alertes.append(f"{nom} : changement anormal des coefficients, ceux d'hier sont conservés")
             gardes[nom] = vieux
@@ -216,7 +267,8 @@ def etat_joueurs(j):
     j = j.sort_values(["playerId", "date", "gameId"])
     s = j.groupby("playerId").agg(
         nb=("gameId", "count"),
-        toi_all=("TOI_sec_all", "sum"), ixg_all=("ixG_all", "sum"),
+        toi_all=("TOI_sec_all", "sum"), ixg_all=("ixG_all", "sum"), buts_all=("buts_all", "sum"),
+        buts_rec10=("buts_all", lambda s: s.tail(10).mean()),
         passes_all=("passes_all", "sum"), tirs_all=("tirs_all", "sum"),
         toi_an=("TOI_sec_5on4", "sum"), points_an=("points_5on4", "sum"),
         name=("name", "last"), position=("position", "last"), team=("team", "last"),
@@ -233,6 +285,8 @@ def etat_joueurs(j):
         "pp_toi": s["toi_an"] / s["nb"] / 60,
         "pp_pts_pg": s["points_an"] / s["nb"],
         "is_d": (s["position"] == "D").astype(float),
+        "gax60": (s["buts_all"] - s["ixg_all"]) / toi * 3600,
+        "buts_rec10": s["buts_rec10"],
     })
 
 
@@ -277,11 +331,11 @@ def joueurs_equipe(team, joueurs, date_ref):
 
 
 def probabilites(modeles, x):
-    vec = np.array([1.0] + [x[v] for v in VARIABLES])
     attendus, probs = {}, {}
     for nom, (_, loi, seuils) in RESULTATS.items():
         m = modeles[nom]
-        lam = float(math.exp(vec @ np.array([m["coef"][v] for v in NOMS_VAR])))
+        noms = m.get("variables", list(VARIABLES))
+        lam = float(math.exp(m["coef"]["const"] + sum(m["coef"][v] * x[v] for v in noms)))
         attendus[nom] = round(lam, 3)
         if loi == "binomiale_negative":
             r = m["r"]
@@ -301,7 +355,7 @@ def predire(matchs, joueurs, equipes, modeles, date_str):
             adv = equipes.loc[opp]
             for pid in joueurs_equipe(team, joueurs, date_str):
                 p = joueurs.loc[pid]
-                x = {v: (adv[v] if v.startswith("opp_") else p[v]) for v in VARIABLES}
+                x = {v: (adv[v] if v.startswith("opp_") else p[v]) for v in TOUTES_VARIABLES}
                 if any(pd.isna(val) for val in x.values()):
                     continue
                 attendus, probs = probabilites(modeles, x)
@@ -341,14 +395,14 @@ def main():
     print(f"  {len(t)} lignes joueur-match utilisables jusqu'au {pd.to_datetime(j['date']).max().date()}")
 
     print("\nCalibration des 5 modèles sur tous les matchs disputés à ce jour...")
-    modeles, alertes = appliquer_garde_fou(calibrer(t), len(t))
+    modeles, alertes = appliquer_garde_fou(calibrer(t, f"{saison}-{saison + 1}"), len(t))
     for a in alertes:
         print(f"  ATTENTION : {a}")
     genere = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ecrire_json(FICHIER_COEFS, {
         "version": date_str, "genere_le": genere, "n_lignes": int(len(t)),
         "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date()),
-        "modele": LIBELLE_MODELE, "variables": VARIABLES, "alertes": alertes, "resultats": modeles,
+        "modele": LIBELLE_MODELE, "variables": TOUTES_VARIABLES, "alertes": alertes, "resultats": modeles,
     })
 
     print(f"\nMatchs du {date_str}...")
