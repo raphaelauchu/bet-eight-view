@@ -4,7 +4,7 @@
   "team": "NSH",
   "position": "D",
   "season": 2027,
-  "lastUpdated": "2026-12-16T04:39:11.140693",
+  "lastUpdated": "2026-12-16T19:46:36.856482",
   "reg": {
     "totalGames": 34,
     "szn": {
@@ -12,28 +12,28 @@
         "shotsOnGoal": 6,
         "goals": 2,
         "shootingPctg": 0.3333,
-        "sogPercentile": 0.9751,
-        "goalsPercentile": 0.9893
+        "sogPercentile": 0.9715,
+        "goalsPercentile": 0.9858
       },
       "crease": {
         "shotsOnGoal": 1,
         "goals": 0,
         "shootingPctg": 0.0,
         "sogPercentile": 0.9715,
-        "goalsPercentile": 0.968
+        "goalsPercentile": 0.9644
       },
       "highSlot": {
-        "shotsOnGoal": 12,
+        "shotsOnGoal": 13,
         "goals": 2,
-        "shootingPctg": 0.1667,
-        "sogPercentile": 0.9786,
+        "shootingPctg": 0.1538,
+        "sogPercentile": 0.9858,
         "goalsPercentile": 0.9786
       },
       "lCircle": {
         "shotsOnGoal": 7,
         "goals": 2,
         "shootingPctg": 0.2857,
-        "sogPercentile": 0.9502,
+        "sogPercentile": 0.9466,
         "goalsPercentile": 0.9964
       },
       "rCircle": {
@@ -41,14 +41,14 @@
         "goals": 0,
         "shootingPctg": 0.0,
         "sogPercentile": 1.0,
-        "goalsPercentile": 0.8577
+        "goalsPercentile": 0.8541
       },
       "lNetSide": {
         "shotsOnGoal": 1,
         "goals": 0,
         "shootingPctg": 0.0,
         "sogPercentile": 0.9359,
-        "goalsPercentile": 0.9609
+        "goalsPercentile": 0.9573
       },
       "lCorner": {
         "shotsOnGoal": 0,
@@ -72,24 +72,24 @@
         "goalsPercentile": 1.0
       },
       "lPoint": {
-        "shotsOnGoal": 10,
+        "shotsOnGoal": 11,
         "goals": 0,
         "shootingPctg": 0.0,
-        "sogPercentile": 0.8719,
+        "sogPercentile": 0.8897,
         "goalsPercentile": 0.8719
       },
       "rPoint": {
-        "shotsOnGoal": 4,
+        "shotsOnGoal": 5,
         "goals": 0,
         "shootingPctg": 0.0,
-        "sogPercentile": 0.6584,
+        "sogPercentile": 0.7082,
         "goalsPercentile": 0.9004
       },
       "centerPoint": {
-        "shotsOnGoal": 15,
+        "shotsOnGoal": 16,
         "goals": 1,
-        "shootingPctg": 0.0667,
-        "sogPercentile": 0.9359,
+        "shootingPctg": 0.0625,
+        "sogPercentile": 0.9466,
         "goalsPercentile": 0.9537
       },
       "outsideL": {
@@ -100,10 +100,10 @@
         "goalsPercentile": 0.9609
       },
       "outsideR": {
-        "shotsOnGoal": 5,
+        "shotsOnGoal": 6,
         "goals": 1,
-        "shootingPctg": 0.2,
-        "sogPercentile": 0.9146,
+        "shootingPctg": 0.1667,
+        "sogPercentile": 0.9609,
         "goalsPercentile": 1.0
       },
       "offNeutralZone": {
@@ -121,46 +121,46 @@
         "goalsPercentile": 0.9929
       },
       "total": {
-        "shotsOnGoal": 91,
+        "shotsOnGoal": 96,
         "goals": 8,
-        "shootingPctg": 0.0879
+        "shootingPctg": 0.0833
       },
       "totals": {
         "all": {
-          "shotsOnGoal": 94,
+          "shotsOnGoal": 99,
           "goals": 8,
-          "shootingPctg": 0.0851,
+          "shootingPctg": 0.0808,
           "sogPercentile": 0.9929,
           "goalsPercentile": 0.9786,
-          "sogLeagueAvg": 29.0142,
-          "goalsLeagueAvg": 1.8861
+          "sogLeagueAvg": 29.6619,
+          "goalsLeagueAvg": 1.9324
         },
         "high": {
           "shotsOnGoal": 7,
           "goals": 2,
           "shootingPctg": 0.2857,
-          "sogPercentile": 0.9751,
-          "goalsPercentile": 0.9822,
-          "sogLeagueAvg": 1.7509,
-          "goalsLeagueAvg": 0.3416
+          "sogPercentile": 0.9715,
+          "goalsPercentile": 0.9751,
+          "sogLeagueAvg": 1.8149,
+          "goalsLeagueAvg": 0.363
         },
         "long": {
-          "shotsOnGoal": 29,
+          "shotsOnGoal": 32,
           "goals": 1,
-          "shootingPctg": 0.0345,
-          "sogPercentile": 0.8897,
+          "shootingPctg": 0.0313,
+          "sogPercentile": 0.9039,
           "goalsPercentile": 0.879,
-          "sogLeagueAvg": 14.5267,
+          "sogLeagueAvg": 14.8719,
           "goalsLeagueAvg": 0.5623
         },
         "mid": {
-          "shotsOnGoal": 36,
+          "shotsOnGoal": 37,
           "goals": 4,
-          "shootingPctg": 0.1111,
-          "sogPercentile": 0.9929,
+          "shootingPctg": 0.1081,
+          "sogPercentile": 0.9964,
           "goalsPercentile": 0.9893,
-          "sogLeagueAvg": 6.5801,
-          "goalsLeagueAvg": 0.7509
+          "sogLeagueAvg": 6.7046,
+          "goalsLeagueAvg": 0.7722
         }
       }
     },
