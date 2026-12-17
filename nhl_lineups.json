@@ -1,5 +1,5 @@
 {
-  "last_updated": "2026-12-16 23:53",
+  "last_updated": "2026-12-17 21:54",
   "teams": {
     "anaheim-ducks": {
       "name": "Anaheim Ducks",
@@ -66,20 +66,20 @@
         "L1": {
           "LW": "Casey Mittelstadt",
           "C": "Pavel Zacha",
-          "RW": "Marat Khusnutdinov"
+          "RW": "David Pastrnak"
         },
         "L2": {
           "LW": "JJ Peterka",
+          "C": "Fraser Minten",
+          "RW": "Marat Khusnutdinov"
+        },
+        "L3": {
+          "LW": "James Hagens",
           "C": "Matthew Poitras",
           "RW": "Morgan Geekie"
         },
-        "L3": {
-          "LW": "Tanner Jeannot",
-          "C": "Fraser Minten",
-          "RW": "James Hagens"
-        },
         "L4": {
-          "LW": "Alexander Steeves",
+          "LW": "Tanner Jeannot",
           "C": "Sean Kuraly",
           "RW": "Mark Kastelic"
         }
@@ -100,18 +100,18 @@
       },
       "pp_units": {
         "PP1": [
-          "Morgan Geekie",
-          "Pavel Zacha",
-          "Casey Mittelstadt",
           "JJ Peterka",
+          "Pavel Zacha",
+          "Morgan Geekie",
+          "David Pastrnak",
           "Charlie McAvoy"
         ],
         "PP2": [
           "Matthew Poitras",
           "Fraser Minten",
-          "James Hagens",
-          "Alexander Steeves",
-          "Frederic Brunet"
+          "Casey Mittelstadt",
+          "Frederic Brunet",
+          "James Hagens"
         ]
       },
       "goalies": [
@@ -174,8 +174,8 @@
         ]
       },
       "goalies": [
-        "Ukko-Pekka Luukkonen",
-        "Colten Ellis"
+        "Colten Ellis",
+        "Ukko-Pekka Luukkonen"
       ]
     },
     "calgary-flames": {
@@ -208,7 +208,7 @@
           "RD": "Zach Whitecloud"
         },
         "D2": {
-          "LD": "Joel Hanley",
+          "LD": "Andreas Englund",
           "RD": "Simon Nemec"
         },
         "D3": {
@@ -233,8 +233,8 @@
         ]
       },
       "goalies": [
-        "Dustin Wolf",
-        "Devin Cooley"
+        "Devin Cooley",
+        "Dustin Wolf"
       ]
     },
     "carolina-hurricanes": {
@@ -371,12 +371,12 @@
         "L3": {
           "LW": "Jaden Schwartz",
           "C": "Fedor Svechkov",
-          "RW": "Nicolas Roy"
+          "RW": "Parker Kelly"
         },
         "L4": {
-          "LW": "Zachary L'Heureux",
-          "C": "Parker Kelly",
-          "RW": "Matthew DiMarsico"
+          "LW": "Matthew DiMarsico",
+          "C": "Nicolas Roy",
+          "RW": "Zachary L'Heureux"
         }
       },
       "defence": {
@@ -389,7 +389,7 @@
           "RD": "Sam Malinski"
         },
         "D3": {
-          "LD": "Mike Reilly",
+          "LD": "Noah Juulsen",
           "RD": "Brent Burns"
         }
       },
@@ -410,32 +410,32 @@
         ]
       },
       "goalies": [
-        "Ilya Nabokov",
-        "Scott Wedgewood"
+        "Scott Wedgewood",
+        "Ilya Nabokov"
       ]
     },
     "columbus-blue-jackets": {
       "name": "Columbus Blue Jackets",
       "forwards": {
         "L1": {
-          "LW": "Dmitri Voronkov",
-          "C": "Adam Fantilli",
-          "RW": "Valeri Nichushkin"
-        },
-        "L2": {
           "LW": "Matthew Knies",
           "C": "Luca Del Bel Belluz",
           "RW": "Kent Johnson"
         },
+        "L2": {
+          "LW": "Cole Sillinger",
+          "C": "Adam Fantilli",
+          "RW": "Dmitri Voronkov"
+        },
         "L3": {
           "LW": "Sean Monahan",
           "C": "Charlie Coyle",
-          "RW": "Conor Garland"
+          "RW": "Valeri Nichushkin"
         },
         "L4": {
-          "LW": "Isac Lundestrom",
-          "C": "Jack Williams",
-          "RW": "Cole Sillinger"
+          "LW": "Mikael Pyyhtia",
+          "C": "Isac Lundestrom",
+          "RW": "Jack Williams"
         }
       },
       "defence": {
@@ -449,7 +449,7 @@
         },
         "D3": {
           "LD": "Jake Christiansen",
-          "RD": "Erik Gudbranson"
+          "RD": "Dante Fabbro"
         }
       },
       "pp_units": {
@@ -463,14 +463,14 @@
         "PP2": [
           "Valeri Nichushkin",
           "Adam Fantilli",
-          "Sean Monahan",
+          "Dmitri Voronkov",
           "Ivan Provorov",
-          "Conor Garland"
+          "Sean Monahan"
         ]
       },
       "goalies": [
-        "Jet Greaves",
-        "Cam Talbot"
+        "Cam Talbot",
+        "Jet Greaves"
       ]
     },
     "dallas-stars": {
@@ -494,7 +494,7 @@
         "L4": {
           "LW": "Joel Kiviranta",
           "C": "Oskar Back",
-          "RW": "David Perron"
+          "RW": "Colin Blackwell"
         }
       },
       "defence": {
@@ -521,10 +521,10 @@
         ],
         "PP2": [
           "Jamie Benn",
-          "Justin Hryckowian",
+          "Sam Steel",
           "Tyler Seguin",
           "Thomas Harley",
-          "David Perron"
+          "Esa Lindell"
         ]
       },
       "goalies": [
@@ -730,20 +730,20 @@
         "L4": {
           "LW": "Andre Lee",
           "C": "Scott Laughton",
-          "RW": "Corey Perry"
+          "RW": "Alex Turcotte"
         }
       },
       "defence": {
         "D1": {
-          "LD": "Mikey Anderson",
-          "RD": "Drew Doughty"
-        },
-        "D2": {
           "LD": "Erik Gustafsson",
           "RD": "Brandt Clarke"
         },
-        "D3": {
+        "D2": {
           "LD": "Joel Edmundson",
+          "RD": "Drew Doughty"
+        },
+        "D3": {
+          "LD": "Mikey Anderson",
           "RD": "Brian Dumoulin"
         }
       },
@@ -757,7 +757,7 @@
         ],
         "PP2": [
           "Kevin Fiala",
-          "Corey Perry",
+          "Alex Turcotte",
           "Mats Zuccarello",
           "Erik Gustafsson",
           "Drew Doughty"
@@ -964,9 +964,9 @@
           "RW": "Jesper Bratt"
         },
         "L4": {
-          "LW": "Ben Steeves",
+          "LW": "Jesper Boqvist",
           "C": "Amadeus Lombardi",
-          "RW": "Jesper Boqvist"
+          "RW": "Lenni Hameenaho"
         }
       },
       "defence": {
@@ -1020,10 +1020,10 @@
         "L3": {
           "LW": "Ondrej Palat",
           "C": "Jean-Gabriel Pageau",
-          "RW": "Matias Maccelli"
+          "RW": "Quinn Finley"
         },
         "L4": {
-          "LW": "Quinn Finley",
+          "LW": "Matias Maccelli",
           "C": "Casey Cizikas",
           "RW": "Mitchell Chaffee"
         }
@@ -1035,7 +1035,7 @@
         },
         "D2": {
           "LD": "Adam Pelech",
-          "RD": "Tony DeAngelo"
+          "RD": "Matthew Kessel"
         },
         "D3": {
           "LD": "Ben Hutton",
@@ -1055,12 +1055,12 @@
           "Brayden Schenn",
           "Emil Heineman",
           "Quinn Finley",
-          "Tony DeAngelo"
+          "Matthew Kessel"
         ]
       },
       "goalies": [
-        "Semyon Varlamov",
-        "Ilya Sorokin"
+        "Ilya Sorokin",
+        "Semyon Varlamov"
       ]
     },
     "new-york-rangers": {
@@ -1084,7 +1084,7 @@
         "L4": {
           "LW": "Taylor Raddysh",
           "C": "Noah Laba",
-          "RW": "Matt Rempe"
+          "RW": "Anton Blidh"
         }
       },
       "defence": {
@@ -1112,9 +1112,9 @@
         "PP2": [
           "Will Cuylle",
           "Ryan McLeod",
-          "Taylor Raddysh",
+          "Tye Kartye",
           "Vladislav Gavrikov",
-          "Scott Morrow"
+          "Sean Durzi"
         ]
       },
       "goalies": [
@@ -1162,18 +1162,18 @@
       },
       "pp_units": {
         "PP1": [
-          "Dylan Cozens",
-          "Stephen Halliday",
+          "Ridly Greig",
           "Tim Stützle",
           "Drake Batherson",
+          "Andre Burakovsky",
           "Jake Sanderson"
         ],
         "PP2": [
-          "Michael Amadio",
+          "Stephen Halliday",
           "Shane Pinto",
-          "Andre Burakovsky",
-          "Thomas Chabot",
-          "Claude Giroux"
+          "Claude Giroux",
+          "Dylan Cozens",
+          "Thomas Chabot"
         ]
       },
       "goalies": [
@@ -1185,7 +1185,7 @@
       "name": "Philadelphia Flyers",
       "forwards": {
         "L1": {
-          "LW": "Travis Konecny",
+          "LW": "Michael Bunting",
           "C": "Noah Cates",
           "RW": "Matvei Michkov"
         },
@@ -1195,12 +1195,12 @@
           "RW": "Owen Tippett"
         },
         "L3": {
-          "LW": "Cole Knuble",
+          "LW": "Tyson Foerster",
           "C": "Denver Barkey",
-          "RW": "Tyson Foerster"
+          "RW": "Cole Knuble"
         },
         "L4": {
-          "LW": "Michael Bunting",
+          "LW": "Travis Konecny",
           "C": "Sean Couturier",
           "RW": "Porter Martone"
         }
@@ -1221,7 +1221,7 @@
       },
       "pp_units": {
         "PP1": [
-          "Travis Konecny",
+          "Porter Martone",
           "Denver Barkey",
           "Matvei Michkov",
           "Trevor Zegras",
@@ -1229,9 +1229,9 @@
         ],
         "PP2": [
           "Owen Tippett",
-          "Christian Dvorak",
-          "Porter Martone",
-          "Cam York",
+          "Noah Cates",
+          "Travis Konecny",
+          "Travis Sanheim",
           "Tyson Foerster"
         ]
       },
@@ -1259,9 +1259,9 @@
           "RW": "Ville Koivunen"
         },
         "L4": {
-          "LW": "Connor Dewar",
-          "C": "Blake Lizotte",
-          "RW": "Nicholas Robertson"
+          "LW": "Nicholas Robertson",
+          "C": "Connor Dewar",
+          "RW": "Atley Calvert"
         }
       },
       "defence": {
@@ -1295,8 +1295,8 @@
         ]
       },
       "goalies": [
-        "Arturs Silovs",
-        "Sergei Murashov"
+        "Sergei Murashov",
+        "Arturs Silovs"
       ]
     },
     "san-jose-sharks": {
@@ -1482,7 +1482,7 @@
         "L1": {
           "LW": "Jake Guentzel",
           "C": "Brayden Point",
-          "RW": "Ilya Mikheyev"
+          "RW": "Nikita Kucherov"
         },
         "L2": {
           "LW": "Anthony Cirelli",
@@ -1492,12 +1492,7 @@
         "L3": {
           "LW": "Yanni Gourde",
           "C": "Zemgus Girgensons",
-          "RW": "Victor Hedman"
-        },
-        "L4": {
-          "LW": "Jeffrey Viel",
-          "C": "Lucas Mercuri",
-          "RW": "Scott Sabourin"
+          "RW": "Ilya Mikheyev"
         }
       },
       "defence": {
@@ -1511,28 +1506,28 @@
         },
         "D3": {
           "LD": "J.J. Moser",
-          "RD": "Maxwell Crozier"
+          "RD": "Victor Hedman"
         }
       },
       "pp_units": {
         "PP1": [
           "Jake Guentzel",
           "Anthony Cirelli",
-          "Gage Goncalves",
+          "Nikita Kucherov",
           "Brayden Point",
           "John Carlson"
         ],
         "PP2": [
-          "Ilya Mikheyev",
-          "Sam O'Reilly",
           "Yanni Gourde",
+          "Sam O'Reilly",
+          "Gage Goncalves",
           "Charle-Edouard D'Astous",
           "Victor Hedman"
         ]
       },
       "goalies": [
-        "Andrei Vasilevskiy",
-        "Dennis Hildeby"
+        "Dennis Hildeby",
+        "Mads Sogaard"
       ]
     },
     "toronto-maple-leafs": {
@@ -1615,21 +1610,21 @@
         "L4": {
           "LW": "Yegor Borikov",
           "C": "Kevin Stenlund",
-          "RW": "Kailer Yamamoto"
+          "RW": "Liam O'Brien"
         }
       },
       "defence": {
         "D1": {
-          "LD": "Dmitri Simashev",
+          "LD": "Mikhail Sergachev",
           "RD": "MacKenzie Weegar"
         },
         "D2": {
-          "LD": "Nate Schmidt",
-          "RD": "John Marino"
+          "LD": "Dmitri Simashev",
+          "RD": "Andrew Peeke"
         },
         "D3": {
-          "LD": "Zac Jones",
-          "RD": "Andrew Peeke"
+          "LD": "Nate Schmidt",
+          "RD": "John Marino"
         }
       },
       "pp_units": {
@@ -1637,15 +1632,15 @@
           "Dylan Guenther",
           "Logan Cooley",
           "Nick Schmaltz",
-          "Clayton Keller",
-          "Dmitri Simashev"
+          "Mikhail Sergachev",
+          "Clayton Keller"
         ],
         "PP2": [
-          "Kailer Yamamoto",
-          "Barrett Hayton",
           "Anders Lee",
-          "Zac Jones",
-          "Vincent Trocheck"
+          "Barrett Hayton",
+          "Vincent Trocheck",
+          "John Marino",
+          "Dmitri Simashev"
         ]
       },
       "goalies": [
@@ -1684,7 +1679,7 @@
         },
         "D2": {
           "LD": "Jamie Oleksiak",
-          "RD": "Tom Willander"
+          "RD": "Cameron Crotty"
         },
         "D3": {
           "LD": "Kirill Kudryavtsev",
@@ -1726,9 +1721,9 @@
           "RW": "Mitch Marner"
         },
         "L3": {
-          "LW": "Braeden Bowman",
+          "LW": "Raphael Lavoie",
           "C": "Tomas Hertl",
-          "RW": "Raphael Lavoie"
+          "RW": "Braeden Bowman"
         },
         "L4": {
           "LW": "Jonas Rondbjerg",
@@ -1752,18 +1747,18 @@
       },
       "pp_units": {
         "PP1": [
-          "Tomas Hertl",
-          "Jack Eichel",
           "Mark Stone",
-          "Mitch Marner",
-          "Shea Theodore"
+          "Tomas Hertl",
+          "Trevor Connelly",
+          "Jack Eichel",
+          "Mitch Marner"
         ],
         "PP2": [
           "Ivan Barbashev",
+          "William Karlsson",
           "Braeden Bowman",
-          "Trevor Connelly",
           "Rasmus Andersson",
-          "Noah Hanifin"
+          "Shea Theodore"
         ]
       },
       "goalies": [
@@ -1791,8 +1786,8 @@
         },
         "L4": {
           "LW": "Ethen Frank",
-          "C": "Boone Jenner",
-          "RW": "Justin Sourdif"
+          "C": "Justin Sourdif",
+          "RW": "Jordan Kyrou"
         }
       },
       "defence": {
@@ -1819,8 +1814,8 @@
         ],
         "PP2": [
           "Tom Wilson",
-          "Justin Sourdif",
           "Dylan Strome",
+          "Jordan Kyrou",
           "Alex Ovechkin",
           "Rasmus Sandin"
         ]
