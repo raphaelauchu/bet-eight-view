@@ -342,6 +342,21 @@ function trouverJoueurParNomDF(joueurs, nomDF) {
   return null;
 }
 
+// Patineurs presents dans l'alignement Daily Faceoff de l'equipe (trios + paires de defenseurs).
+// Retourne null si l'alignement n'est pas disponible ou si trop peu de noms ont ete reconnus :
+// on affiche alors tout le roster, comme avant.
+function patineursAlignesDF(joueurs, abbrev, lineupDF) {
+  const dfData = lineupDF?.[NHL_ABBREV_TO_SLUG[abbrev]];
+  if (!dfData?.forwards && !dfData?.defence) return null;
+  const noms = [
+    ...Object.values(dfData.forwards || {}).flatMap(l => [l.LW, l.C, l.RW]),
+    ...Object.values(dfData.defence || {}).flatMap(p => [p.LD, p.RD]),
+  ].filter(Boolean);
+  const patineurs = joueurs.filter(j => j.position !== 'G');
+  const ids = new Set(noms.map(n => trouverJoueurParNomDF(patineurs, n)?.id).filter(Boolean));
+  return ids.size >= 10 ? patineurs.filter(j => ids.has(j.id)) : null;
+}
+
 // Determine le gardien partant a partir des lineups Daily Faceoff (si disponibles), sinon
 // retombe sur le premier gardien du roster/boxscore.
 function trouverGardienPartant(joueurs, abbrev, lineupDF) {
@@ -449,14 +464,17 @@ function CarteLigneMaison({ joueur, ligneMaison, couleurCategorie, onSelect, isM
 // Lignes calculees maison (Tirs/Buts/Passes/Points), en deux colonnes (une par equipe). A partir du
 // vrai game log de chaque joueur (getGameLogJoueur), calcule une ligne de reference par categorie et
 // la met en cache par categorie pour eviter de refetcher a chaque changement d'onglet.
-function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, onSelect, isMobile }) {
+function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, onSelect, isMobile, lineupDF, filtrerAlignement }) {
   const seasonId = useSaisonCourante();
   const [categorieActive, setCategorieActive] = useState('SOG');
   const [cache, setCache] = useState({});
   const [enChargement, setEnChargement] = useState({});
 
-  const patineurs1 = roster1.filter(j => j.position !== 'G');
-  const patineurs2 = roster2.filter(j => j.position !== 'G');
+  // Avant le match : seulement les joueurs de l'alignement Daily Faceoff (blesses et reservistes exclus).
+  const alignes1 = filtrerAlignement ? patineursAlignesDF(roster1, abbrev1, lineupDF) : null;
+  const alignes2 = filtrerAlignement ? patineursAlignesDF(roster2, abbrev2, lineupDF) : null;
+  const patineurs1 = alignes1 || roster1.filter(j => j.position !== 'G');
+  const patineurs2 = alignes2 || roster2.filter(j => j.position !== 'G');
 
   useEffect(() => {
     if (cache[categorieActive] || enChargement[categorieActive]) return;
@@ -512,7 +530,12 @@ function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, o
           <button key={cat.cle} onClick={() => setCategorieActive(cat.cle)} style={{ padding: '7px 14px', borderRadius: '8px', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', backgroundColor: categorieActive === cat.cle ? cat.couleur : 'var(--c-0d0d0d)', color: categorieActive === cat.cle ? 'white' : 'var(--c-666)', fontSize: '11px', fontWeight: '700' }}>{cat.label}</button>
         ))}
       </div>
-      <div style={{ fontSize: '10px', color: 'var(--c-555)', marginBottom: '14px' }}>Lignes maison calculées à partir de la moyenne des 10 derniers matchs (données réelles, pas des cotes de bookmaker).</div>
+      <div style={{ fontSize: '10px', color: 'var(--c-555)', marginBottom: '14px' }}>
+        Lignes maison calculées à partir de la moyenne des 10 derniers matchs (données réelles, pas des cotes de bookmaker).
+        {filtrerAlignement && (alignes1 && alignes2
+          ? ' Joueurs de l\'alignement prévu (Daily Faceoff).'
+          : ' Alignement non confirmé pour une équipe : tout son roster est affiché.')}
+      </div>
       {chargementCategorie ? (
         <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '20px 0' }}>Calcul des tendances...</p>
       ) : (
@@ -618,7 +641,7 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
       {chargement ? (
         <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '20px 0' }}>Chargement des alignements...</p>
       ) : (
-        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} />
+        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} lineupDF={lineupDF} />
       )}
     </div>
   );
