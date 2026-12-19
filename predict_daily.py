@@ -352,10 +352,11 @@ def probabilites(modeles, x):
 
 
 VARS_ADVERSAIRE = ("opp_sa60", "opp_xga60", "opp_pk_pct")
-STATS_MATCHUP = ("tirs", "buts", "passes", "points")
+STATS_MATCHUP = ("tirs", "buts", "passes", "points")           # affichées par match dans la carte
+COMPOSANTES_MATCHUP = ("tirs", "points")                       # composantes indépendantes du score (volume, production)
 STATS_H2H = {"tirs": "tirs_all", "buts": "buts_all", "passes": "passes_all", "points": "points_all"}
-ECHELLE_MATCHUP = 0.25   # +25 % de production attendue = score 100 ; -25 % = score 0 ; 0 % = 50
-K_H2H = 6.0              # crédibilité : à 6 événements attendus contre l'adversaire, l'historique compte pour 50 %
+K_MIN, K_MAX = 5.0, 500.0      # bornes de la crédibilité estimée (en événements attendus)
+ECHELLE_MIN = 0.03             # écart minimal (3 %) pour aller de 50 à 0 ou 100
 
 
 def tables_h2h(j):
@@ -370,45 +371,109 @@ def tables_h2h(j):
     return par_adv, total
 
 
-def qualite_matchup(modeles, adv, neutre, pid, opp, h2h):
-    """Analyse INDIVIDUELLE : production du joueur contre CET adversaire ÷ sa production contre les autres équipes.
+def paires_h2h(h2h):
+    """Une ligne par (joueur, adversaire) : produit réel (O_) et attendu à son rythme contre les autres équipes (E_)."""
+    par_adv, total = h2h
+    p = par_adv.reset_index().merge(total.reset_index(), on="playerId", suffixes=("", "_tot"))
+    toi_autres = p["TOI_sec_all_tot"] - p["TOI_sec_all"]
+    p = p[toi_autres > 0].copy()
+    toi_autres = toi_autres[toi_autres > 0]
+    for nom, col in STATS_H2H.items():
+        p[f"O_{nom}"] = p[col]
+        p[f"E_{nom}"] = (p[f"{col}_tot"] - p[col]) / toi_autres * p["TOI_sec_all"]
+    return p
 
-    Pour chaque stat, on compare ce qu'il a réellement produit contre l'adversaire (obs) à ce qu'il aurait
-    produit à son rythme habituel contre les autres équipes pendant le même temps de glace (attendu).
-    Comme l'historique face à face est petit (quelques matchs par saison), le ratio est rétréci vers
-    l'effet défensif de l'adversaire donné par le modèle (prior) :
-        ratio = (obs + K × prior) / (attendu + K)
-    Peu de matchs -> proche de l'effet défensif de l'équipe ; beaucoup de matchs -> l'historique du joueur domine.
+
+def priors_defense(modeles, equipes, neutre):
+    """Effet défensif de chaque équipe (modèle de régression) : production attendue ÷ contre un adversaire moyen."""
+    eq = equipes[list(VARS_ADVERSAIRE)].astype(float)      # opp_pk_pct peut arriver en dtype object
+    ne = neutre[list(VARS_ADVERSAIRE)].astype(float)
+    out = {}
+    for nom in COMPOSANTES_MATCHUP:
+        c = modeles[nom]["coef"]
+        out[nom] = np.exp(sum(c[v] * (eq[v] - ne[v]) for v in VARS_ADVERSAIRE if v in c))
+    return pd.DataFrame(out, index=eq.index)
+
+
+def estimer_K(p, modeles):
+    """Empirique bayésien (méthode des moments) : quelle part des écarts face à face est RÉELLE et non du hasard ?
+    var(O-E) = bruit (Poisson / binomiale négative) + tau² × E²  ->  tau² = Σ[(O-E)² - bruit] / ΣE²  ->  K = 1 / tau².
+    Grand K = l'historique face à face prédit peu (surtout du hasard) ; petit K = il compte vraiment."""
+    K = {}
+    for nom in COMPOSANTES_MATCHUP:
+        m = p[f"E_{nom}"] > 0
+        O, E, nb = p.loc[m, f"O_{nom}"], p.loc[m, f"E_{nom}"], p.loc[m, "nb"]
+        r = modeles[nom].get("r")
+        bruit = E * (1 + (E / nb) / r) if r else E
+        tau2 = float(((O - E) ** 2 - bruit).sum() / (E ** 2).sum())
+        K[nom] = K_MAX if tau2 <= 1 / K_MAX else float(np.clip(1 / tau2, K_MIN, K_MAX))
+    return K
+
+
+def echelle_matchup(p, priors, K):
+    """Écart d'effet qui correspond à un score de 0 ou 100 : 2 écarts-types des effets de toutes les paires
+    joueur-adversaire observées -> les scores se répartissent réellement entre 0 et 100 (≈ 95 % entre les deux)."""
+    p = p[p["opp"].isin(priors.index)]
+    effets = []
+    for nom in COMPOSANTES_MATCHUP:
+        pr = priors[nom].reindex(p["opp"]).to_numpy()
+        effets.append((p[f"O_{nom}"].to_numpy() + K[nom] * pr) / (p[f"E_{nom}"].to_numpy() + K[nom]))
+    e = np.mean(effets, axis=0) - 1
+    return max(ECHELLE_MIN, 2 * float(np.std(e)))
+
+
+def parametres_matchup(modeles, equipes, neutre, h2h):
+    p = paires_h2h(h2h)
+    priors = priors_defense(modeles, equipes, neutre)
+    K = estimer_K(p, modeles)
+    echelle = echelle_matchup(p, priors, K)
+    print("  Matchup : K " + " ".join(f"{n}={v:.1f}" for n, v in K.items()) + f" | échelle ±{echelle * 100:.1f} %")
+    return {"K": K, "echelle": echelle}
+
+
+def qualite_matchup(modeles, adv, neutre, pid, opp, h2h, params):
+    """Analyse INDIVIDUELLE : production du joueur contre CET adversaire ÷ sa production contre les autres équipes,
+    rétrécie vers l'effet défensif de l'adversaire (prior) :  ratio = (réel + K × prior) / (attendu + K).
+    K est estimé chaque jour sur toutes les paires joueur-adversaire (estimer_K) : peu de matchs -> proche de
+    l'effet défensif ; beaucoup de matchs ET un écart répété -> l'historique du joueur compte.
+    Deux composantes indépendantes : tirs (volume) et points (production ; buts et passes y sont déjà inclus).
     N'affecte pas les probabilités (déjà calculées contre l'adversaire réel)."""
     par_adv, total = h2h
+    K, echelle = params["K"], params["echelle"]
     vs = par_adv.loc[(pid, opp)] if (pid, opp) in par_adv.index else None
     tot = total.loc[pid] if pid in total.index else None
     nb_vs = int(vs["nb"]) if vs is not None else 0
     nb_autres = int(tot["nb"]) - nb_vs if tot is not None else 0
+    toi_autres = float(tot["TOI_sec_all"] - vs["TOI_sec_all"]) if (vs is not None and tot is not None) else 0.0
 
-    effets, effets_def, poids, par_match = {}, {}, {}, {}
+    par_match = {}
     for nom in STATS_MATCHUP:
+        col = STATS_H2H[nom]
+        par_match[nom] = {
+            "vs": round(float(vs[col]) / nb_vs, 3) if nb_vs else None,
+            "autres": round(float(tot[col] - (vs[col] if vs is not None else 0)) / nb_autres, 3) if nb_autres else None,
+        }
+
+    effets, effets_def, poids = {}, {}, {}
+    for nom in COMPOSANTES_MATCHUP:
         c = modeles[nom]["coef"]
         prior = math.exp(sum(c[v] * (adv[v] - neutre[v]) for v in VARS_ADVERSAIRE if v in c))
         col = STATS_H2H[nom]
         obs = attendu = 0.0
-        if vs is not None and tot is not None:
-            toi_autres = float(tot["TOI_sec_all"] - vs["TOI_sec_all"])
-            if toi_autres > 0:
-                obs = float(vs[col])
-                attendu = float((tot[col] - vs[col]) / toi_autres * vs["TOI_sec_all"])
-        effets[nom] = (obs + K_H2H * prior) / (attendu + K_H2H)
+        if toi_autres > 0:
+            obs = float(vs[col])
+            attendu = float((tot[col] - vs[col]) / toi_autres * vs["TOI_sec_all"])
+        effets[nom] = (obs + K[nom] * prior) / (attendu + K[nom])
         effets_def[nom] = prior
-        poids[nom] = attendu / (attendu + K_H2H)
-        par_match[nom] = {
-            "vs": round(obs / nb_vs, 3) if nb_vs else None,
-            "autres": round(float(tot[col] - (vs[col] if vs is not None else 0)) / nb_autres, 3) if nb_autres else None,
-        }
+        poids[nom] = attendu / (attendu + K[nom])
 
     effet = sum(effets.values()) / len(effets)
-    score = max(0.0, min(100.0, 50 + (effet - 1) / ECHELLE_MATCHUP * 50))
+    effet_def = sum(effets_def.values()) / len(effets_def)
+    score = max(0.0, min(100.0, 50 + (effet - 1) / echelle * 50))
     return {
         "score": int(round(score)), "effet": round(effet - 1, 4),
+        "effet_defense": round(effet_def - 1, 4),
+        "effet_historique": round(effet - effet_def, 4),
         "effets": {k: round(v - 1, 4) for k, v in effets.items()},
         "effets_defense": {k: round(v - 1, 4) for k, v in effets_def.items()},
         "historique": {
@@ -417,6 +482,7 @@ def qualite_matchup(modeles, adv, neutre, pid, opp, h2h):
             "par_match": par_match,
             "poids": round(sum(poids.values()) / len(poids), 3),
         },
+        "parametres": {"K": {k: round(v, 1) for k, v in K.items()}, "echelle": round(echelle, 4)},
         "adversaire": {v: round(float(adv[v]), 3) for v in VARS_ADVERSAIRE},
         "ligue": {v: round(float(neutre[v]), 3) for v in VARS_ADVERSAIRE},
     }
@@ -425,6 +491,7 @@ def qualite_matchup(modeles, adv, neutre, pid, opp, h2h):
 def predire(matchs, joueurs, equipes, modeles, date_str, h2h):
     sortie = []
     neutre = equipes[list(VARS_ADVERSAIRE)].mean()   # adversaire moyen de la ligue
+    params = parametres_matchup(modeles, equipes.dropna(subset=list(VARS_ADVERSAIRE)), neutre, h2h)
     for g in matchs:
         for team, opp, lieu in ((g["home"], g["away"], "Domicile"), (g["away"], g["home"], "Visiteur")):
             if opp not in equipes.index or equipes.loc[opp].isna().any():
@@ -436,7 +503,7 @@ def predire(matchs, joueurs, equipes, modeles, date_str, h2h):
                 x = {v: (adv[v] if v.startswith("opp_") else p[v]) for v in TOUTES_VARIABLES}
                 if any(pd.isna(val) for val in x.values()):
                     continue
-                matchup = qualite_matchup(modeles, adv, neutre, pid, opp, h2h)
+                matchup = qualite_matchup(modeles, adv, neutre, pid, opp, h2h, params)
                 attendus, probs = probabilites(modeles, x)
                 sortie.append({
                     "playerId": int(pid), "name": p["name"], "position": p["position"],

@@ -3415,13 +3415,20 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
                       );
                     })}
                   </div>
-                  <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '10px' }}>
-                    Historique face à face pondéré à {Math.round(matchupModele.historique.poids * 100)} % (le reste : style défensif de {adversaireAbbrev}) · depuis 2025-2026
+                  {matchupModele.effet_defense != null && (
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '12px', fontSize: '11px', color: '#888' }}>
+                      <span>Défense {adversaireAbbrev} : <b style={{ color: 'white' }}>{matchupModele.effet_defense >= 0 ? '+' : ''}{Math.round(matchupModele.effet_defense * 100)} %</b></span>
+                      <span>Historique : <b style={{ color: 'white' }}>{matchupModele.effet_historique >= 0 ? '+' : ''}{Math.round(matchupModele.effet_historique * 100)} %</b></span>
+                    </div>
+                  )}
+                  <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '6px' }}>
+                    Score basé sur les tirs et les points · historique face à face pondéré à {Math.round(matchupModele.historique.poids * 100)} % · depuis 2025-2026
                   </div>
                 </>
               ) : (
                 <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '10px' }}>
-                  Aucun match contre {adversaireAbbrev} depuis 2025-2026 : basé sur le style défensif de l'équipe.
+                  Aucun match contre {adversaireAbbrev} depuis 2025-2026 : basé seulement sur la défense de l'équipe
+                  {matchupModele.effet_defense != null ? ` (${matchupModele.effet_defense >= 0 ? '+' : ''}${Math.round(matchupModele.effet_defense * 100)} %)` : ''}.
                 </div>
               )
             )}
