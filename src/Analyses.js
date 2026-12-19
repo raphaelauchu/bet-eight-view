@@ -3392,7 +3392,39 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
               {' : '}
               <b style={{ color: 'white' }}>{matchupModele.effet >= 0 ? '+' : ''}{Math.round(matchupModele.effet * 100)} %</b> de production attendue
             </div>
-            <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '4px' }}>par rapport à un adversaire moyen de la ligue</div>
+            <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '4px' }}>
+              {matchupModele.historique ? `par rapport à ses matchs contre les autres équipes` : `par rapport à un adversaire moyen de la ligue`}
+            </div>
+            {matchupModele.historique && (
+              matchupModele.historique.matchs_vs > 0 ? (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '4px 14px', marginTop: '14px', fontSize: '11px', alignItems: 'center' }}>
+                    <div style={{ color: '#555', fontSize: '9px', fontWeight: 'bold', letterSpacing: '1px' }}>PAR MATCH</div>
+                    <div style={{ color: '#555', fontSize: '9px', fontWeight: 'bold', textAlign: 'right' }}>VS {adversaireAbbrev} ({matchupModele.historique.matchs_vs})</div>
+                    <div style={{ color: '#555', fontSize: '9px', fontWeight: 'bold', textAlign: 'right' }}>AUTRES ({matchupModele.historique.matchs_autres})</div>
+                    {[['tirs', 'Tirs'], ['buts', 'Buts'], ['passes', 'Passes'], ['points', 'Points']].map(([cle, libelle]) => {
+                      const pm = matchupModele.historique.par_match?.[cle] || {};
+                      const vs = pm.vs, autres = pm.autres;
+                      const couleur = vs == null || autres == null ? '#aaa' : vs > autres * 1.05 ? '#22c55e' : vs < autres * 0.95 ? '#f97316' : '#aaa';
+                      return (
+                        <React.Fragment key={cle}>
+                          <div style={{ color: '#888' }}>{libelle}</div>
+                          <div style={{ color: couleur, fontWeight: '800', textAlign: 'right' }}>{vs == null ? '—' : vs.toFixed(2)}</div>
+                          <div style={{ color: '#aaa', textAlign: 'right' }}>{autres == null ? '—' : autres.toFixed(2)}</div>
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
+                  <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '10px' }}>
+                    Historique face à face pondéré à {Math.round(matchupModele.historique.poids * 100)} % (le reste : style défensif de {adversaireAbbrev}) · depuis 2025-2026
+                  </div>
+                </>
+              ) : (
+                <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '10px' }}>
+                  Aucun match contre {adversaireAbbrev} depuis 2025-2026 : basé sur le style défensif de l'équipe.
+                </div>
+              )
+            )}
           </>
         ) : (
           <p style={{ color: '#666', fontSize: '12px', margin: 0 }}>La qualité du matchup est calculée le matin du match.</p>
