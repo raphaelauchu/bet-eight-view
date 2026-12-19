@@ -30,7 +30,7 @@ test('desktop : pastilles de ligue (LNH active, NFL grisee "bientot", non cliqua
 
   fireEvent.click(screen.getByText('Se connecter'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('login');
-  fireEvent.click(screen.getByText('Commencer'));
+  fireEvent.click(screen.getByText('Accéder en avant-première'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('signup');
 });
 
@@ -42,7 +42,7 @@ test('mobile : logo a gauche, "Commencer" a droite, "Se connecter" en petit lien
   expect(screen.queryByText('LNH')).not.toBeInTheDocument();
   expect(screen.getByText('Betrics')).toBeInTheDocument();
 
-  fireEvent.click(screen.getByText('Commencer'));
+  fireEvent.click(screen.getByText('Accéder en avant-première'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('signup');
 
   const lien = screen.getByText('Se connecter');
@@ -50,11 +50,11 @@ test('mobile : logo a gauche, "Commencer" a droite, "Se connecter" en petit lien
   expect(lien).toHaveClass('landing2-link');
 });
 
-test('anglais : libelles traduits (Get started / Sign in / Coming soon)', () => {
+test('anglais : libelles traduits (Get early access / Sign in / Coming soon)', () => {
   setViewportWidth(1024);
   render(<LandingHeaderV2 lang="en" onOpenAuth={() => {}} />);
   expect(screen.getByText('NHL')).toBeInTheDocument();
   expect(screen.getByText('Coming soon')).toBeInTheDocument();
   expect(screen.getByText('Sign in')).toBeInTheDocument();
-  expect(screen.getByText('Get started')).toBeInTheDocument();
+  expect(screen.getByText('Get early access')).toBeInTheDocument();
 });

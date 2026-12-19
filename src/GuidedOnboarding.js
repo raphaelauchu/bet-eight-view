@@ -66,7 +66,7 @@ export function evaluerForceMotDePasse(motDePasse) {
 // au premier espace : le premier mot (ou groupe avant le premier espace) reste en emphase, le
 // reste en tete. Pas de nouvelle cle i18n par titre (contrairement a src/LandingHeroV2.js) --
 // chaque titre de ce parcours est une phrase complete deja traduite, pas des lignes separees.
-function titreDeuxTons(texte) {
+export function titreDeuxTons(texte) {
   const espace = (texte || '').indexOf(' ');
   if (espace === -1) return texte;
   return (
@@ -303,8 +303,25 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   const [password, setPassword] = useState('');
   const [erreur, setErreur] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [emailConfirmPending, setEmailConfirmPending] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  // ===================== Verification du courriel par code (19 decembre 2026, mode liste
+  // d'attente) =====================
+  // Remplace l'ancien ecran "Check your email" (lien de confirmation) -- Google reste SANS code
+  // (courriel deja verifie par Google, ce chemin ne passe jamais par `otpPending`).
+  const [otpPending, setOtpPending] = useState(false);
+  const [codeOtp, setCodeOtp] = useState('');
+  const [erreurOtp, setErreurOtp] = useState('');
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [resendInfo, setResendInfo] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return undefined;
+    const minuteur = setInterval(() => setResendCooldown(s => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(minuteur);
+  }, [resendCooldown]);
 
   // ===================== Initialisation / reprise =====================
   // Pre-compte (utilisateur=null) : reprend depuis localStorage seul, aucune requete reseau.
@@ -417,10 +434,23 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     onComplete();
   }
 
+  // Ecrit le profil + termine -- chemin commun a une session immediate (rare, confirmation
+  // courriel desactivee cote Supabase) ET a une verification de code reussie (verifierCodeOtp
+  // juste en dessous). Un seul endroit qui applique les reponses locales (bookmakers inclus).
+  // Retourne le message d'erreur (ou null si succes) plutot que d'ecrire directement un etat --
+  // l'appelant choisit le bon etat d'erreur selon l'ecran ou il se trouve (`erreur` du formulaire
+  // de creation, `erreurOtp` de l'ecran de code).
+  async function terminerAvecNouvelleSession(userId) {
+    const { error: erreurProfil } = await ecrireProfilEtTerminerOnboarding(supabase, userId, reponses);
+    if (erreurProfil) return mapErreurEcritureProfil(erreurProfil, t);
+    clearGuidedOnboardingAnswers();
+    onComplete();
+    return null;
+  }
+
   // Pas encore de compte : courriel + mot de passe. Si Supabase exige une confirmation de
-  // courriel (pas de session immediate dans la reponse), les reponses restent en localStorage --
-  // src/App.js les applique a la premiere connexion reelle (meme mecanisme que l'ancien
-  // src/Onboarding.js pour ce cas, voir ecrireProfilEtTerminerOnboarding).
+  // courriel (pas de session immediate dans la reponse), passe a l'ecran "Entre le code" --
+  // les reponses restent en localStorage le temps de la verification (Loi 25).
   const peutCreerCompte = emailValide && forceMotDePasse.score >= 2 && phoneValide && !submitting;
   async function creerCompteEmail(e) {
     e.preventDefault();
@@ -435,15 +465,44 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
       return;
     }
     if (data?.session && data?.user) {
-      const { error: erreurProfil } = await ecrireProfilEtTerminerOnboarding(supabase, data.user.id, reponses);
+      const messageErreur = await terminerAvecNouvelleSession(data.user.id);
       setSubmitting(false);
-      if (erreurProfil) { setErreur(mapErreurEcritureProfil(erreurProfil, t)); return; }
-      clearGuidedOnboardingAnswers();
-      onComplete();
+      if (messageErreur) setErreur(messageErreur);
       return;
     }
     setSubmitting(false);
-    setEmailConfirmPending(true);
+    setOtpPending(true);
+    setResendCooldown(60);
+  }
+
+  // ===================== Verification du code a 6 chiffres =====================
+  const peutVerifierCode = /^\d{6}$/.test(codeOtp) && !verifyingOtp;
+  async function verifierCodeOtp(e) {
+    e.preventDefault();
+    if (!peutVerifierCode) return;
+    setVerifyingOtp(true);
+    setErreurOtp('');
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: codeOtp, type: 'signup' });
+    if (error) {
+      setErreurOtp(t('go2_otp_error_invalid'));
+      setVerifyingOtp(false);
+      return;
+    }
+    const messageErreur = await terminerAvecNouvelleSession(data?.user?.id);
+    setVerifyingOtp(false);
+    if (messageErreur) setErreurOtp(messageErreur);
+  }
+
+  async function renvoyerCode() {
+    if (resendCooldown > 0 || resending) return;
+    setResending(true);
+    setResendInfo('');
+    setErreurOtp('');
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    setResending(false);
+    if (error) { setErreurOtp(t('auth_error_generic')); return; }
+    setResendInfo(t('go2_otp_resent_confirmation'));
+    setResendCooldown(60);
   }
 
   // ===================== Entree = Continuer (accessibilite clavier) =====================
@@ -473,21 +532,52 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     ? <PreviewMobileReal t={t} lang={lang} reponses={reponses} />
     : <PreviewDesktopReal t={t} lang={lang} reponses={reponses} />;
 
-  // ===================== Ecran "Verifie ton courriel" (inscription par courriel, confirmation
-  // requise) =====================
-  if (emailConfirmPending) {
+  // ===================== Ecran "Entre le code" (verification du courriel par code, 19 decembre
+  // 2026) -- Google ne passe jamais ici (courriel deja verifie par Google, voir handleGoogle). ===
+  if (otpPending) {
     return (
       <div className="go2-shell" data-go2-step="5">
         <div className="go2-bg" />
         <div className="go2-content">
           <div className="go2-welcome go2-step-anim">
-            <div className="go2-panel" style={{ textAlign: 'center' }}>
+            <form className="go2-panel" style={{ textAlign: 'center' }} onSubmit={verifierCodeOtp}>
               <div style={{ fontSize: '42px', marginBottom: '14px' }}>📧</div>
-              <h1 className="go2-title">{t('go2_check_email_title')}</h1>
-              <p className="go2-sub" style={{ marginBottom: 0 }}>
-                {t('go2_check_email_sub')} <strong style={{ color: 'var(--c-white)' }}>{email}</strong>.
+              <h1 className="go2-title">{t('go2_otp_title')}</h1>
+              <p className="go2-sub">
+                {t('go2_otp_sub')} <strong style={{ color: 'var(--c-white)' }}>{email}</strong>.
               </p>
-            </div>
+              <div className="go2-field" style={{ textAlign: 'left' }}>
+                <label className="go2-label" htmlFor="go2-otp-code">{t('go2_otp_label')}</label>
+                <input
+                  id="go2-otp-code"
+                  className="go2-input"
+                  style={{ textAlign: 'center', fontSize: '22px', letterSpacing: '6px' }}
+                  value={codeOtp}
+                  onChange={e => setCodeOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder={t('go2_otp_placeholder')}
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                  maxLength={6}
+                  autoFocus
+                />
+              </div>
+              {erreurOtp && <div className="go2-error-box"><p role="alert">{erreurOtp}</p></div>}
+              <button type="submit" disabled={!peutVerifierCode} className="go2-btn-primary" style={{ marginTop: '6px' }}>
+                {verifyingOtp ? t('saving_text') : t('go2_otp_verify_btn')}
+              </button>
+              <p className="go2-hint" style={{ marginTop: '16px' }}>
+                {t('go2_otp_resend_prefix')}{' '}
+                {resendCooldown > 0 ? (
+                  <span>{t('go2_otp_resend_in').replace('{s}', resendCooldown)}</span>
+                ) : (
+                  <button type="button" onClick={renvoyerCode} disabled={resending} className="go2-inline-link">
+                    {resending ? t('saving_text') : t('go2_otp_resend_btn')}
+                  </button>
+                )}
+              </p>
+              {resendInfo && <p className="go2-hint" role="status">{resendInfo}</p>}
+            </form>
           </div>
         </div>
       </div>

@@ -30,10 +30,10 @@ test('rendu EN : libelles traduits', () => {
   expect(screen.getByText('See how often it hits')).toBeInTheDocument();
 });
 
-test('bande CTA finale : "Commencer" et "Se connecter" appellent onOpenAuth avec le bon mode', () => {
+test('bande CTA finale : "Accéder en avant-première" et "Se connecter" appellent onOpenAuth avec le bon mode', () => {
   const { onOpenAuth } = setup('fr');
-  const boutons = screen.getAllByText('Commencer');
-  fireEvent.click(boutons[boutons.length - 1]); // bande CTA = dernier "Commencer" du DOM
+  const boutons = screen.getAllByText('Accéder en avant-première');
+  fireEvent.click(boutons[boutons.length - 1]); // bande CTA = dernier "Accéder en avant-première" du DOM
   expect(onOpenAuth).toHaveBeenLastCalledWith('signup');
   fireEvent.click(screen.getByText('Se connecter'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('login');

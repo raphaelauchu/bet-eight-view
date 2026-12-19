@@ -66,9 +66,9 @@ test('bascule de langue : le contenu passe integralement au francais ou a l\'ang
 test('boutons d\'inscription : hero V2 et bande CTA de la section Fonctions ouvrent tous les deux Auth en mode inscription', () => {
   const { onOpenAuth } = setup('fr');
 
-  // "Commencer" existe dans le hero (src/LandingHeroV2.js) ET dans la bande CTA de la section
+  // "Acceder en avant-premiere" existe dans le hero (src/LandingHeroV2.js) ET dans la bande CTA de la section
   // Fonctions (src/LandingFeaturesV2.js) -- meme reutilisation de nav_signup, DOM order garanti.
-  const boutons = screen.getAllByText('Commencer');
+  const boutons = screen.getAllByText('Accéder en avant-première');
   expect(boutons.length).toBe(2);
 
   fireEvent.click(boutons[0]); // hero

@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import GuidedOnboarding, { isValidPhone, isValidEmail, evaluerForceMotDePasse } from './GuidedOnboarding';
 import { readGuidedOnboardingAnswers } from './guidedOnboardingStorage';
 
@@ -12,7 +12,7 @@ jest.mock('./supabase', () => ({
   supabase: {
     rpc: jest.fn(),
     from: jest.fn(),
-    auth: { signUp: jest.fn(), signInWithOAuth: jest.fn() },
+    auth: { signUp: jest.fn(), signInWithOAuth: jest.fn(), verifyOtp: jest.fn(), resend: jest.fn() },
   },
 }));
 const { supabase } = require('./supabase');
@@ -245,20 +245,85 @@ test('donnees locales : effacees des que le profil est enregistre (compte cree a
   expect(readGuidedOnboardingAnswers()).toBeNull();
 });
 
-// ===================== Retour de confirmation courriel =====================
+// ===================== Verification du courriel par code (19 decembre 2026) =====================
 
-test('confirmation de courriel requise (pas de session immediate) : affiche "Check your email", garde les reponses locales', async () => {
+async function creerCompteEtArriverAuCode() {
   supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u1' } }, error: null });
   setup();
   await allerAEtape5();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
   fireEvent.click(screen.getByText('Create my account'));
-  await screen.findByText('Check your email');
+  await screen.findByText('Enter the code');
+}
+
+test('creation de compte sans session immediate : affiche l\'ecran "Entre le code", garde les reponses locales', async () => {
+  await creerCompteEtArriverAuCode();
   expect(screen.getByText('alex@example.com')).toBeInTheDocument();
   // Reponses de profil toujours en localStorage -- src/App.js les applique a la premiere connexion.
   expect(readGuidedOnboardingAnswers()).not.toBeNull();
   expect(readGuidedOnboardingAnswers().firstName).toBe('Alex');
+});
+
+test('code correct : verifyOtp(type signup) puis ecrit le profil et termine, efface le localStorage', async () => {
+  await creerCompteEtArriverAuCode();
+  supabase.auth.verifyOtp.mockResolvedValue({ data: { session: {}, user: { id: 'u1' } }, error: null });
+  fireEvent.change(screen.getByLabelText('Verification code'), { target: { value: '123456' } });
+  fireEvent.click(screen.getByText('Verify'));
+  await waitFor(() => expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({ email: 'alex@example.com', token: '123456', type: 'signup' }));
+  await waitFor(() => expect(readGuidedOnboardingAnswers()).toBeNull());
+});
+
+test('code incorrect : message d\'erreur clair, reste sur l\'ecran de code', async () => {
+  await creerCompteEtArriverAuCode();
+  supabase.auth.verifyOtp.mockResolvedValue({ data: null, error: { message: 'Token has expired or is invalid' } });
+  fireEvent.change(screen.getByPlaceholderText('123456'), { target: { value: '000000' } });
+  fireEvent.click(screen.getByText('Verify'));
+  await screen.findByText('Incorrect or expired code.');
+  expect(screen.getByText('Enter the code')).toBeInTheDocument();
+});
+
+test('renvoi du code : bloque pendant le delai de 60s (bouton absent)', async () => {
+  await creerCompteEtArriverAuCode();
+  expect(screen.getByText('Resend in 60s')).toBeInTheDocument();
+  expect(screen.queryByText('Resend code')).not.toBeInTheDocument();
+});
+
+test('renvoi du code : une fois le delai ecoule, appelle resend(type signup) et relance le compte a rebours', async () => {
+  // Reprend deja a l'etape 5 (reponses locales completes) : evite le debounce reel de
+  // useUsernameAvailability sur l'etape 1, pour pouvoir passer en horloge simulee des le debut
+  // du test sans melanger timers reels/simules sur un AUTRE minuteur que celui du renvoi.
+  window.localStorage.setItem('betrics_guided_onboarding_pending_v1', JSON.stringify({
+    firstName: 'Alex', lastName: 'Tremblay', username: 'alextremblay', country: 'CA', region: 'ON',
+    birthDate: '1995-06-15', bookmakers: [], oddsFormat: 'decimal', phone: '', marketingConsent: false,
+  }));
+  supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u1' } }, error: null });
+  jest.useFakeTimers();
+  setup();
+  await screen.findByText('Create your account');
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.click(screen.getByText('Create my account'));
+  await screen.findByText('Enter the code');
+
+  act(() => { jest.advanceTimersByTime(60000); });
+  expect(screen.getByText('Resend code')).toBeInTheDocument();
+  jest.useRealTimers();
+
+  supabase.auth.resend.mockResolvedValue({ error: null });
+  fireEvent.click(screen.getByText('Resend code'));
+  await waitFor(() => expect(supabase.auth.resend).toHaveBeenCalledWith({ type: 'signup', email: 'alex@example.com' }));
+  await screen.findByText('New code sent.');
+  expect(screen.getByText('Resend in 60s')).toBeInTheDocument();
+});
+
+test('saisie du code : filtre les caracteres non numeriques, plafonne a 6 chiffres', async () => {
+  await creerCompteEtArriverAuCode();
+  const champ = screen.getByPlaceholderText('123456');
+  fireEvent.change(champ, { target: { value: 'ab12cd34ef' } });
+  expect(champ.value).toBe('1234');
+  expect(champ).toHaveAttribute('autoComplete', 'one-time-code');
+  expect(champ).toHaveAttribute('inputMode', 'numeric');
 });
 
 // ===================== Chemin Google : deja authentifie, SANS etape mot de passe =====================

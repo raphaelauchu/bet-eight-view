@@ -30,6 +30,10 @@ import { ProfilePage } from './ProfilePage';
 import { RankPage } from './RankPage';
 import { TwoFactorChallenge } from './TwoFactorChallenge';
 import { Header as SettingsHeader, carteStyle, titreCarteStyle } from './settingsShared';
+import { isWaitlistModeEnabled } from './securityConfig';
+import WaitlistPage from './WaitlistPage';
+import RewardsTermsPage from './RewardsTermsPage';
+import { readStoredReferralCode, clearStoredReferralCode } from './referralConfig';
 // useIsAdmin vit dans son propre fichier (18 decembre 2026) pour que src/featureFlags.js:
 // useFeature() puisse l'utiliser sans creer de cycle d'import avec App.js -- re-exporte plus bas
 // pour que les imports existants (`import { useIsAdmin } from './App'`) continuent de fonctionner.
@@ -80,17 +84,56 @@ function AdminPage({ lang = 'fr', onBack }) {
   const [overview, setOverview] = useState(null);
   const [etat, setEtat] = useState('chargement'); // chargement | ok | erreur
 
-  useEffect(() => {
-    let annule = false;
+  // ===================== Gestion de la liste d'attente (19 decembre 2026) =====================
+  const [emailAApprouver, setEmailAApprouver] = useState('');
+  const [approving, setApproving] = useState(false);
+  const [approveMessage, setApproveMessage] = useState(null); // { type: 'ok'|'erreur', texte }
+  const [confirmationToutApprouver, setConfirmationToutApprouver] = useState(false);
+  const [approvingTout, setApprovingTout] = useState(false);
+
+  function rechargerOverview(isAnnule = () => false) {
     setEtat('chargement');
     supabase.rpc('admin_overview').then(({ data, error }) => {
-      if (annule) return;
+      if (isAnnule()) return;
       if (error || !data) { setEtat('erreur'); return; }
       setOverview(data);
       setEtat('ok');
-    }).catch(() => { if (!annule) setEtat('erreur'); });
+    }).catch(() => { if (!isAnnule()) setEtat('erreur'); });
+  }
+
+  useEffect(() => {
+    let annule = false;
+    rechargerOverview(() => annule);
     return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function approuverUnCompte(e) {
+    e.preventDefault();
+    const courriel = emailAApprouver.trim();
+    if (!courriel || approving) return;
+    setApproving(true);
+    setApproveMessage(null);
+    const { error } = await supabase.rpc('admin_approve_user', { p_email: courriel });
+    setApproving(false);
+    if (error) {
+      setApproveMessage({ type: 'erreur', texte: error.message?.includes('not_found') ? t('admin_approve_email_error_not_found') : t('admin_approve_email_error_generic') });
+      return;
+    }
+    setApproveMessage({ type: 'ok', texte: t('admin_approve_email_success') });
+    setEmailAApprouver('');
+    rechargerOverview();
+  }
+
+  async function approuverToutLaListe() {
+    setApprovingTout(true);
+    const { data, error } = await supabase.rpc('admin_approve_all_waitlist');
+    setApprovingTout(false);
+    setConfirmationToutApprouver(false);
+    if (error) { setApproveMessage({ type: 'erreur', texte: t('admin_approve_email_error_generic') }); return; }
+    setApproveMessage({ type: 'ok', texte: t('admin_approve_all_success').replace('{count}', data?.approved_count ?? 0) });
+    rechargerOverview();
+  }
 
   const cartes = overview ? [
     [t('admin_overview_users'), overview.total_users],
@@ -100,6 +143,8 @@ function AdminPage({ lang = 'fr', onBack }) {
     [t('admin_overview_bets_7d'), overview.bets_7d],
     [t('admin_overview_pools'), overview.total_pools],
     [t('admin_overview_rank_opted_in'), overview.rank_opted_in_users],
+    [t('admin_overview_waitlist'), overview.waitlist_count],
+    [t('admin_overview_approved'), overview.approved_count],
   ] : [];
 
   return (
@@ -121,6 +166,47 @@ function AdminPage({ lang = 'fr', onBack }) {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      <div style={{ ...carteStyle, marginTop: '16px' }}>
+        <p style={titreCarteStyle}>{t('admin_approve_section_title')}</p>
+
+        <form onSubmit={approuverUnCompte} style={{ display: 'flex', gap: '10px', marginTop: '12px', flexWrap: 'wrap' }}>
+          <input
+            type="email" value={emailAApprouver} onChange={e => setEmailAApprouver(e.target.value)}
+            placeholder={t('admin_approve_email_placeholder')} aria-label={t('admin_approve_email_label')}
+            style={{ flex: '1 1 220px', padding: '10px 14px', borderRadius: '10px', border: '1px solid var(--c-222)', backgroundColor: 'var(--c-0d0d0d)', color: 'var(--c-white)', fontSize: '14px' }}
+          />
+          <button type="submit" disabled={!emailAApprouver.trim() || approving} style={{ padding: '10px 20px', borderRadius: '10px', border: 'none', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', fontWeight: '700', fontSize: '14px', cursor: 'pointer', opacity: (!emailAApprouver.trim() || approving) ? 0.5 : 1 }}>
+            {approving ? t('saving_text') : t('admin_approve_email_btn')}
+          </button>
+        </form>
+
+        <div style={{ height: '1px', backgroundColor: 'var(--c-1e1e1e)', margin: '18px 0' }} />
+
+        {!confirmationToutApprouver ? (
+          <button type="button" onClick={() => setConfirmationToutApprouver(true)} style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid rgba(239,68,68,0.4)', backgroundColor: 'rgba(239,68,68,0.1)', color: '#ef4444', fontWeight: '700', fontSize: '14px', cursor: 'pointer' }}>
+            {t('admin_approve_all_btn')}
+          </button>
+        ) : (
+          <div>
+            <p style={{ fontSize: '13px', color: 'var(--c-white)', marginBottom: '10px' }}>{t('admin_approve_all_confirm_prompt')}</p>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button type="button" onClick={() => setConfirmationToutApprouver(false)} style={{ padding: '10px 20px', borderRadius: '10px', border: '1px solid var(--c-333)', backgroundColor: 'transparent', color: 'var(--c-888)', fontSize: '14px', cursor: 'pointer' }}>
+                {t('admin_approve_all_cancel_btn')}
+              </button>
+              <button type="button" onClick={approuverToutLaListe} disabled={approvingTout} style={{ padding: '10px 20px', borderRadius: '10px', border: 'none', backgroundColor: '#ef4444', color: 'white', fontWeight: '700', fontSize: '14px', cursor: 'pointer', opacity: approvingTout ? 0.6 : 1 }}>
+                {approvingTout ? t('saving_text') : t('admin_approve_all_confirm_btn')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {approveMessage && (
+          <p style={{ marginTop: '14px', fontSize: '13px', color: approveMessage.type === 'ok' ? '#4ade80' : '#ef4444' }} role="status">
+            {approveMessage.texte}
+          </p>
         )}
       </div>
 
@@ -645,6 +731,14 @@ function AppInner() {
   // showOnboarding plus bas, qui attend explicitement profilCharge avant de decider (jamais de
   // flash du dashboard normal avant de basculer sur l'onboarding pour un nouvel utilisateur).
   const [onboardingCompleted, setOnboardingCompleted] = useState(null);
+  // ===================== Mode liste d'attente (19 decembre 2026, src/securityConfig.js) =========
+  // `null` tant que get_my_access() n'a pas repondu -- jamais de dashboard affiche furtivement
+  // avant de savoir si ce compte est reellement approuve (meme precaution que `profilCharge` plus
+  // bas, voir le portier dans le rendu de AppInner). `referralCode` vient de la meme ligne
+  // `profiles` que le reste du profil (voir chargerProfil, colonne ajoutee a son select).
+  const [accessStatus, setAccessStatus] = useState(null);
+  const [referralCode, setReferralCode] = useState(null);
+  const [rewardsTermsOpen, setRewardsTermsOpen] = useState(false);
   // MODE APERCU (?onboarding=preview) : lu une seule fois a l'etat initial (pas recalcule a
   // chaque rendu depuis window.location.search) -- a la fin de l'apercu, on le repasse a `false`
   // explicitement (voir handleOnboardingComplete plus bas). Necessaire : `page` vaut deja 'home'
@@ -742,7 +836,7 @@ function AppInner() {
   // le profil comme l'exige l'ordre fixe profil -> onboarding -> app.
   async function chargerProfil(isAnnule = () => false) {
     const { data } = await supabase.from('profiles')
-      .select('avatar_url, username, first_name, last_name, onboarding_completed, profile_completed_at')
+      .select('avatar_url, username, first_name, last_name, onboarding_completed, profile_completed_at, referral_code')
       .eq('id', utilisateur.id).single();
     if (isAnnule()) return;
 
@@ -775,11 +869,24 @@ function AppInner() {
       }
     }
 
+    // ===================== Reclamation du code de parrainage (19 decembre 2026) =====================
+    // Meilleur effort, une seule fois : le code memorise cote client (src/referralConfig.js, capture
+    // ?ref= sur l'accueil public) est toujours efface apres cette tentative, qu'elle reussisse ou
+    // non (code invalide/deja reclame/auto-parrainage -- toutes des issues definitives, jamais a
+    // reessayer). claim_referral() (supabase/migrations/20261219_waitlist.sql) fait deja toutes les
+    // verifications cote serveur ; rien a faire ici si elle echoue.
+    const codeParrainageEnAttente = readStoredReferralCode();
+    if (codeParrainageEnAttente) {
+      try { await supabase.rpc('claim_referral', { p_code: codeParrainageEnAttente }); } catch { /* best effort */ }
+      clearStoredReferralCode();
+    }
+
     setAvatarUrl(data?.avatar_url || null);
     const nomComplet = data?.username || [data?.first_name, data?.last_name].filter(Boolean).join(' ').trim();
     setDisplayName(nomComplet || '');
     setUsername(data?.username || '');
     setFirstName(data?.first_name || '');
+    setReferralCode(data?.referral_code || null);
     // `data` absent (profil introuvable) : AUCUNE ligne `profiles` n'existe encore pour ce
     // compte -- cas normal d'un tout nouveau compte Google (voir le commentaire de profileCompleted
     // plus haut) -- toujours interprete comme "profil non complete", jamais l'inverse.
@@ -857,6 +964,23 @@ function AppInner() {
         setProfilCharge(true);
       }
     });
+    return () => { annule = true; };
+  }, [utilisateur?.id]);
+
+  // ===================== Statut d'acces (liste d'attente, 19 decembre 2026) =====================
+  // `null` tant que non resolu -- jamais de dashboard affiche avant de savoir. Contrairement a
+  // chargerProfil ci-dessus (qui laisse volontairement passer un compte existant sur erreur
+  // reseau), ICI une erreur retombe sur 'waitlist' (repli FERME) : avant le lancement, une panne
+  // transitoire de get_my_access() ne doit jamais accidentellement montrer le dashboard a un
+  // compte pas encore approuve. Un admin n'est de toute facon jamais bloque par ce statut (voir le
+  // portier plus bas, qui verifie `isAdmin` separement).
+  useEffect(() => {
+    if (!utilisateur?.id || !isWaitlistModeEnabled()) { setAccessStatus(null); return undefined; }
+    let annule = false;
+    supabase.rpc('get_my_access').then(({ data, error }) => {
+      if (annule) return;
+      setAccessStatus(error || !data ? 'waitlist' : (data.access_status || 'waitlist'));
+    }).catch(() => { if (!annule) setAccessStatus('waitlist'); });
     return () => { annule = true; };
   }, [utilisateur?.id]);
 
@@ -1249,6 +1373,34 @@ function AppInner() {
             }
             setPage('home');
           }}
+        />
+      );
+    }
+
+    // ===================== Portier liste d'attente (19 decembre 2026, src/securityConfig.js:
+    // WAITLIST_MODE) =====================
+    // Arrive ICI seulement une fois profil+onboarding reellement complets (toutes les branches
+    // au-dessus sont deja passees) -- un nouvel inscrit traverse donc bien le parcours guide/la
+    // verification de code AVANT de tomber sur la liste d'attente, jamais a la place. Les admins
+    // ET les comptes `approved` passent directement a la navigation normale juste en dessous,
+    // sans aucune autre condition. `accessStatus === null` : get_my_access() n'a pas encore
+    // repondu -- meme ecran de chargement neutre que les autres portes plus haut, jamais de
+    // dashboard affiche avant de savoir (et jamais la liste d'attente affichee a tort non plus).
+    if (isWaitlistModeEnabled() && accessStatus === null) {
+      return <div style={{ minHeight: '100vh', backgroundColor: 'var(--c-080808)' }} />;
+    }
+    if (isWaitlistModeEnabled() && !isAdmin && accessStatus !== 'approved') {
+      if (rewardsTermsOpen) {
+        return <RewardsTermsPage lang={lang} onBack={() => setRewardsTermsOpen(false)} />;
+      }
+      return (
+        <WaitlistPage
+          utilisateur={utilisateur}
+          referralCode={referralCode}
+          lang={lang}
+          onLogout={handleDeconnexion}
+          onOpenRewardsTerms={() => setRewardsTermsOpen(true)}
+          onOpenLegal={openLegalRoute}
         />
       );
     }

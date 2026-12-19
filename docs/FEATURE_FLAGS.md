@@ -151,3 +151,44 @@ compatible avec le code qui tourne encore côté client sans elle** :
 - Une migration qui ajoute une table/colonne doit toujours utiliser `if not exists` /
   `add column if not exists` (voir n'importe quelle migration du dossier `supabase/migrations/`
   pour la convention) — une migration doit pouvoir être rejouée sans erreur.
+
+## Mode liste d'attente (`WAITLIST_MODE`, 19 décembre 2026)
+
+Avant le lancement public, tout nouvel inscrit crée un vrai compte vérifié mais n'a **pas** accès
+au dashboard : il voit `src/WaitlistPage.js` à la place. Les comptes déjà inscrits **avant** ce
+mode sont traités exactement pareil — aucun grandfathering, voir la migration
+`supabase/migrations/20261219_waitlist.sql` qui repasse explicitement tous les profils existants à
+`'waitlist'`. Seuls les admins (`is_admin()`) accèdent normalement tant que le mode est actif.
+
+- Vit dans `src/securityConfig.js:isWaitlistModeEnabled()` — **volontairement une fonction**, pas
+  une constante précalculée comme `TWO_FACTOR_TOTP_ENABLED` du même fichier : elle relit
+  `process.env` à chaque appel (même raison que `isFeatureEnabled` dans `src/featureFlags.js`) pour
+  qu'un test puisse la faire basculer dans son propre `beforeEach` sans réimporter le module. Coupée
+  via `REACT_APP_WAITLIST_MODE=false` — **sans** le préfixe `FEATURE_` des autres drapeaux
+  (`REACT_APP_FEATURE_...`) : volontairement **en dehors** du système `FEATURE_FLAGS`/
+  `isFeatureEnabled`, dont la sémantique ("un admin voit toujours la fonctionnalité cachée") serait
+  inversée ici — un admin doit au contraire toujours **contourner** la liste d'attente, jamais la
+  "prévisualiser" comme une fonctionnalité à tester. Le contournement admin est vérifié séparément
+  côté appelant (`src/App.js`, `!isAdmin && accessStatus !== 'approved'`).
+- `src/setupTests.js` désactive ce drapeau par défaut pour **toute** la suite de tests (la quasi-
+  totalité des tests existants simulent un utilisateur déjà approuvé) ; `src/AppWaitlist.test.js`
+  le réactive explicitement dans son propre `beforeEach`.
+- Statut d'accès : `profiles.access_status` (`'waitlist'` | `'approved'`), lu via le RPC
+  `get_my_access()`. Un client ne peut jamais se l'attribuer lui-même — RLS "update own profile"
+  existante le permettrait sinon (même risque que `profiles.is_admin` avant sa sécurisation, voir
+  `supabase/migrations/20261119_2_profiles_is_admin.sql`) — protégé par un trigger
+  (`protect_waitlist_columns()`) qui n'autorise le changement que si l'appelant est admin ou si
+  `auth.uid()` est NULL (migration/éditeur SQL). Un admin passe `'approved'` via
+  `admin_approve_user(email)` / `admin_approve_all_waitlist()` (page `/admin`, avec confirmation
+  explicite pour la seconde).
+- Parrainage : `profiles.referral_code` (généré, immuable) / `profiles.referred_by` (positionné
+  une seule fois, uniquement via le RPC `claim_referral(code)` — jamais en écriture directe,
+  protégé par un drapeau de transaction locale dans le même trigger). Paliers de récompense
+  (`src/referralConfig.js`, un seul fichier à modifier) comptés uniquement sur les amis au courriel
+  **vérifié** (`get_my_referrals()`, anti-abus). Le code `?ref=` est mémorisé en `localStorage` dès
+  l'accueil public (`src/PublicSite.js`) et réclamé une seule fois à la toute première connexion
+  (`src/App.js:chargerProfil()`), même mécanisme "appliqué une fois puis effacé" que les réponses
+  du parcours guidé.
+- La vérification du courriel par code (étape 5 du parcours guidé, `src/GuidedOnboarding.js`)
+  utilise `supabase.auth.verifyOtp({ type: 'signup' })` — remplace l'ancien écran "Check your
+  email" (lien de confirmation). Google reste sans code (courriel déjà vérifié par Google).

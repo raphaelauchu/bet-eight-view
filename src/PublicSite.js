@@ -10,6 +10,7 @@ import PoolShowcase, { poolPageMeta } from './PoolShowcase';
 import PricingPage, { pricingPageMeta } from './PricingPage';
 import SimplePage, { toolPageMeta, guidePageMeta } from './SimplePage';
 import { useFeature } from './featureFlags';
+import { captureReferralCodeFromUrl } from './referralConfig';
 
 // ===================== Orchestrateur du site public (visiteur non connecte) =====================
 // Resout le chemin courant en page + meta SEO (titre/description/canonical/OG, voir
@@ -58,6 +59,13 @@ export default function PublicSite({ lang, setLang, onOpenAuth, onOpenLegal }) {
   useEffect(() => {
     if (route.key === 'outil' && !meta) navigate('/');
   }, [route.key, meta, navigate]);
+
+  // Mode liste d'attente (src/securityConfig.js:WAITLIST_MODE) : ?ref=CODE memorise des la
+  // premiere visite publique (voir src/referralConfig.js -- jamais ecrase par une visite
+  // ulterieure sans ?ref=), reclame plus tard a la toute premiere connexion (src/App.js).
+  useEffect(() => {
+    captureReferralCodeFromUrl(window.location.search);
+  }, []);
 
   useDocumentMeta({ title: meta?.title, description: meta?.description, path });
 

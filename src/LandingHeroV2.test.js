@@ -29,10 +29,10 @@ test('rendu EN : titre et sous-titre traduits', () => {
   expect(screen.getByText('Live · NHL')).toBeInTheDocument();
 });
 
-test('clic "Commencer" declenche onOpenAuth("signup"), "Voir comment ca marche" ne le declenche pas', () => {
+test('clic "Accéder en avant-première" declenche onOpenAuth("signup"), "Voir comment ca marche" ne le declenche pas', () => {
   const onOpenAuth = jest.fn();
   render(<LandingHeroV2 lang="fr" onOpenAuth={onOpenAuth} />);
-  fireEvent.click(screen.getByText('Commencer'));
+  fireEvent.click(screen.getByText('Accéder en avant-première'));
   expect(onOpenAuth).toHaveBeenCalledWith('signup');
   fireEvent.click(screen.getByText('Voir comment ça marche'));
   expect(onOpenAuth).toHaveBeenCalledTimes(1);
@@ -55,7 +55,7 @@ test('accessibilite : mockup de telephones expose un alt/aria-label descriptif (
 
 test('boutons focusables au clavier (role button natif)', () => {
   render(<LandingHeroV2 lang="fr" onOpenAuth={() => {}} />);
-  const boutonCommencer = screen.getByText('Commencer');
+  const boutonCommencer = screen.getByText('Accéder en avant-première');
   expect(boutonCommencer.tagName).toBe('BUTTON');
   boutonCommencer.focus();
   expect(document.activeElement).toBe(boutonCommencer);

@@ -76,7 +76,7 @@ test('ouvrir "Se connecter" puis retour du navigateur = accueil', async () => {
 
   simulateBack();
   await waitFor(() => expect(screen.queryByText('Sign in to continue.')).not.toBeInTheDocument());
-  expect(await screen.findAllByText('Get started')).not.toHaveLength(0);
+  expect(await screen.findAllByText('Get early access')).not.toHaveLength(0);
   expect(window.location.search).toBe('');
 });
 
@@ -84,7 +84,7 @@ test('ouvrir inscription, avancer de 3 etapes, retour trois fois = accueil', asy
   mockSupabaseAnonyme();
   render(<App />);
 
-  const boutons = await screen.findAllByText('Get started');
+  const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
   await screen.findByText('1 OF 5');
   expect(window.location.search).toBe('?onboarding=1&step=1');
@@ -107,7 +107,7 @@ test('ouvrir inscription, avancer de 3 etapes, retour trois fois = accueil', asy
   await screen.findByText('1 OF 5');
   simulateBack();
   await waitFor(() => expect(screen.queryByText('1 OF 5')).not.toBeInTheDocument());
-  expect(await screen.findAllByText('Get started')).not.toHaveLength(0);
+  expect(await screen.findAllByText('Get early access')).not.toHaveLength(0);
   expect(window.location.search).toBe('');
 });
 
@@ -121,20 +121,20 @@ test('rechargement de page sur une etape (?onboarding=1&step=3) : retombe direct
 test('etape 1 : nouvelle fleche retour "accueil" (showBackAtStep1) ramene a l\'accueil', async () => {
   mockSupabaseAnonyme();
   render(<App />);
-  const boutons = await screen.findAllByText('Get started');
+  const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
   await screen.findByText('1 OF 5');
 
   fireEvent.click(screen.getByLabelText('Back to home'));
   await waitFor(() => expect(screen.queryByText('1 OF 5')).not.toBeInTheDocument());
-  expect(await screen.findAllByText('Get started')).not.toHaveLength(0);
+  expect(await screen.findAllByText('Get early access')).not.toHaveLength(0);
   expect(window.location.search).toBe('');
 });
 
 test('depuis l\'etape 3, la fleche retour standard recule d\'une etape (history.back) en conservant les reponses', async () => {
   mockSupabaseAnonyme();
   render(<App />);
-  const boutons = await screen.findAllByText('Get started');
+  const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
   await screen.findByText('1 OF 5');
   fireEvent.click(screen.getByText('BET99'));

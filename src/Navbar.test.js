@@ -2,7 +2,7 @@ import { render, screen, fireEvent, within } from '@testing-library/react';
 import Navbar from './Navbar';
 
 // ===================== Navigation publique (src/Navbar.js) =====================
-// Logo + Outils (mega menu) + Pool + Tarifs + Ressources, FR/EN, Se connecter/Commencer,
+// Logo + Outils (mega menu) + Pool + Tarifs + Ressources, FR/EN, Se connecter/Acceder en avant-premiere,
 // menu mobile plein ecran accessible. jsdom n'a pas de vrai layout (pas de media query
 // appliquee visuellement) : on teste la presence/etat du DOM, pas le CSS responsive lui-meme.
 
@@ -93,11 +93,11 @@ test('liens Pool et Tarifs naviguent vers leur page dediee', () => {
 
 // ===================== Connexion / inscription / langue =====================
 
-test('Se connecter et Commencer ouvrent Auth dans le bon mode', () => {
+test('Se connecter et Acceder en avant-premiere ouvrent Auth dans le bon mode', () => {
   const { onOpenAuth } = setup('fr');
   fireEvent.click(screen.getByText('Se connecter'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('login');
-  fireEvent.click(screen.getByText('Commencer'));
+  fireEvent.click(screen.getByText('Accéder en avant-première'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('signup');
 });
 
@@ -129,11 +129,11 @@ test('menu mobile : s\'ouvre en plein ecran, accordeon par groupe, ferme a Echap
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 
-test('menu mobile : le bouton Commencer ouvre Auth en inscription et referme le menu', () => {
+test('menu mobile : le bouton Acceder en avant-premiere ouvre Auth en inscription et referme le menu', () => {
   const { onOpenAuth } = setup('fr');
   fireEvent.click(screen.getByLabelText('Ouvrir le menu'));
   const dialog = screen.getByRole('dialog');
-  fireEvent.click(within(dialog).getByText('Commencer'));
+  fireEvent.click(within(dialog).getByText('Accéder en avant-première'));
   expect(onOpenAuth).toHaveBeenLastCalledWith('signup');
   expect(dialog).not.toBeInTheDocument();
 });

@@ -74,19 +74,19 @@ test.each([
   render(<App />);
   await waitFor(() => expect(document.title).toBe(titreAttendu));
   expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-  expect(screen.queryByText('Get started')).not.toBeInTheDocument();
+  expect(screen.queryByText('Get early access')).not.toBeInTheDocument();
   expect(screen.queryByText('HOME_STUB')).not.toBeInTheDocument();
 });
 
 test('bouton retour du navigateur depuis une page legale ouverte via le pied de page revient a l\'accueil', async () => {
   mockSupabaseAnonyme();
   render(<App />);
-  await screen.findAllByText('Get started');
+  await screen.findAllByText('Get early access');
   fireEvent.click(screen.getByText('Terms of use'));
   await waitFor(() => expect(document.title).toBe('Terms of use — Betrics'));
 
   simulateBack();
-  await waitFor(() => expect(screen.getAllByText('Get started').length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.getAllByText('Get early access').length).toBeGreaterThan(0));
 });
 
 test('lien "Retour à l\'accueil" sur la page legale ramene a l\'accueil (sans dependre de l\'historique reel)', async () => {
@@ -95,7 +95,7 @@ test('lien "Retour à l\'accueil" sur la page legale ramene a l\'accueil (sans d
   render(<App />);
   await screen.findByRole('heading', { level: 1 });
   fireEvent.click(screen.getByText('← Back to home'));
-  await waitFor(() => expect(screen.getAllByText('Get started').length).toBeGreaterThan(0));
+  await waitFor(() => expect(screen.getAllByText('Get early access').length).toBeGreaterThan(0));
   expect(window.location.pathname).toBe('/');
 });
 
@@ -116,7 +116,7 @@ test('ecran de connexion : les liens "Terms of use"/"Privacy policy" menent aux 
 test('onboarding (etape 5) : les liens legaux menent aux bonnes pages', async () => {
   mockSupabaseAnonyme();
   render(<App />);
-  const boutons = await screen.findAllByText('Get started');
+  const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
   await screen.findByText('1 OF 5');
   fireEvent.click(screen.getByText('BET99'));

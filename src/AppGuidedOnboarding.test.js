@@ -3,14 +3,14 @@ import App from './App';
 
 // ===================== Parcours guide -- integration via App() (refonte premium, 16 decembre
 // 2026) =====================
-// FEATURE_FLAGS.guidedOnboarding est ACTIF par defaut (src/featureFlags.js) : "Get started" sur
+// FEATURE_FLAGS.guidedOnboarding est ACTIF par defaut (src/featureFlags.js) : "Get early access" sur
 // l'accueil public ouvre desormais /commencer (src/GuidedOnboarding.js) SANS creer de compte au
 // prealable, plutot que l'ancien onboarding pre-inscription. Coupable instantanement via
 // REACT_APP_FEATURE_GUIDED_ONBOARDING=false (voir docs/FEATURE_FLAGS.md) -- dans ce cas, TOUT LE
 // MONDE sauf les admins retombe sur l'ancien parcours existant, intact.
 jest.mock('./supabase', () => ({
   supabase: {
-    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), signUp: jest.fn(), signInWithOAuth: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
+    auth: { getSession: jest.fn(), getUser: jest.fn(), onAuthStateChange: jest.fn(), signOut: jest.fn(), signUp: jest.fn(), signInWithOAuth: jest.fn(), verifyOtp: jest.fn(), resend: jest.fn(), mfa: { getAuthenticatorAssuranceLevel: jest.fn() } },
     from: jest.fn(),
     rpc: jest.fn(),
     channel: jest.fn(),
@@ -85,26 +85,28 @@ beforeEach(() => {
 
 afterAll(() => { process.env = ORIGINAL_ENV; });
 
-// "Get started" existe aussi sur la landing publique elle-meme (en-tete ET hero, voir
+// "Get early access" existe aussi sur la landing publique elle-meme (en-tete ET hero, voir
 // src/AppOnboarding.test.js pour le meme constat) -- toujours ambigu pour une requete simple,
-// prendre le premier.
+// prendre le premier. Renomme depuis "Get started" le 19 decembre 2026 (mode liste d'attente,
+// voir src/securityConfig.js:WAITLIST_MODE) -- ne pas confondre avec le bouton "Get started" DE
+// L'ECRAN D'ACCUEIL DU PARCOURS LUI-MEME (go_start_btn, inchange, voir plus bas dans ce fichier).
 async function cliquerGetStarted() {
-  const boutons = await screen.findAllByText('Get started');
+  const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
 }
 
 // ===================== Accueil public toujours visible hors connexion =====================
 
-test('visiteur non connecte : voit l\'accueil public normal ("Sign in"/"Get started"), jamais le parcours guide d\'emblee', async () => {
+test('visiteur non connecte : voit l\'accueil public normal ("Sign in"/"Get early access"), jamais le parcours guide d\'emblee', async () => {
   mockSupabaseNonConnecte();
   render(<App />);
-  await screen.findAllByText('Get started');
+  await screen.findAllByText('Get early access');
   expect(screen.getAllByText('Sign in').length).toBeGreaterThan(0);
   expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/');
 });
 
-test('"Get started" ouvre /commencer (parcours guide) SANS creer de compte', async () => {
+test('"Get early access" ouvre /commencer (parcours guide) SANS creer de compte', async () => {
   mockSupabaseNonConnecte();
   render(<App />);
   await cliquerGetStarted();
@@ -117,14 +119,14 @@ test('"Get started" ouvre /commencer (parcours guide) SANS creer de compte', asy
 test('"Connexion" ouvre toujours l\'ecran de connexion existant, inchange (pas le parcours guide)', async () => {
   mockSupabaseNonConnecte();
   render(<App />);
-  await screen.findAllByText('Get started');
+  await screen.findAllByText('Get early access');
   fireEvent.click(screen.getAllByText('Sign in')[0]);
   await screen.findByText('Welcome');
   expect(screen.getByText('Continue with Google')).toBeInTheDocument();
   expect(screen.getByText('Continue with email')).toBeInTheDocument();
 });
 
-test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation du compte (signUp), ecran "Check your email"', async () => {
+test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation du compte (signUp), ecran "Entre le code"', async () => {
   mockSupabaseNonConnecte();
   supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u9' } }, error: null });
   render(<App />);
@@ -158,7 +160,7 @@ test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation 
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
   fireEvent.click(screen.getByText('Create my account'));
 
-  await screen.findByText('Check your email');
+  await screen.findByText('Enter the code');
   expect(supabase.auth.signUp).toHaveBeenCalledWith({ email: 'alex@example.com', password: 'alexpass1' });
 });
 
@@ -192,7 +194,7 @@ test('reponses locales perimees (compte deja configure) : jamais reappliquees, e
 
 // ===================== Drapeau coupe : repli sur l'ancien parcours =====================
 
-test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false) : "Get started" retombe sur l\'ancien parcours existant', async () => {
+test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false) : "Get early access" retombe sur l\'ancien parcours existant', async () => {
   process.env.REACT_APP_FEATURE_GUIDED_ONBOARDING = 'false';
   mockSupabaseNonConnecte();
   render(<App />);
