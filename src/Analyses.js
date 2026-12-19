@@ -134,6 +134,30 @@ const ABBREV_TO_TEAM_ID = {
   'STL': 19, 'TBL': 14, 'TOR': 10, 'UTA': 68, 'VAN': 23, 'VGK': 54, 'WSH': 15, 'WPG': 52,
 };
 
+// Couleur principale de chaque equipe (approximative, usage decoratif uniquement -- barres de
+// comparaison du panneau matchup), memes 32 abbreviations que ABBREV_TO_TEAM_ID ci-dessus.
+const COULEURS_EQUIPES = {
+  'ANA': '#F47A38', 'BOS': '#FFB81C', 'BUF': '#002654', 'CGY': '#D2001C', 'CAR': '#CC0000',
+  'CHI': '#CF0A2C', 'COL': '#6F263D', 'CBJ': '#002654', 'DAL': '#006847', 'DET': '#CE1126',
+  'EDM': '#FF4C00', 'FLA': '#C8102E', 'LAK': '#A2AAAD', 'MIN': '#154734', 'MTL': '#AF1E2D',
+  'NSH': '#FFB81C', 'NJD': '#CE1126', 'NYI': '#00539B', 'NYR': '#0038A8', 'OTT': '#C52032',
+  'PHI': '#F74902', 'PIT': '#FCB514', 'SJS': '#006D75', 'SEA': '#99D9D9', 'STL': '#002F87',
+  'TBL': '#002868', 'TOR': '#00205B', 'UTA': '#71AFE5', 'VAN': '#00205B', 'VGK': '#B4975A',
+  'WSH': '#C8102E', 'WPG': '#041E42',
+};
+
+function couleurEquipe(abbrev, repli) {
+  return COULEURS_EQUIPES[abbrev] || repli;
+}
+
+// Statuts de blessure Daily Faceoff (voir lineups.py / scrape_team_injuries) : IR, DTD, OUT, GTD.
+const STATUT_BLESSURE_CLES = { IR: 'analyse_injury_status_ir', DTD: 'analyse_injury_status_dtd', OUT: 'analyse_injury_status_out', GTD: 'analyse_injury_status_gtd' };
+function libelleStatutBlessure(t, code) {
+  if (!code) return '';
+  const cle = STATUT_BLESSURE_CLES[code];
+  return cle ? t(cle) : code;
+}
+
 function getStatsRestUrl(fullUrl) {
   const estEnProduction = window.location.hostname !== 'localhost' && !window.location.hostname.includes('github.dev');
   if (estEnProduction) return `/api/nhl?path=${encodeURIComponent(fullUrl)}`;
@@ -5361,9 +5385,69 @@ function formeSequence(games, abbrev, n = 5) {
 
 const TENDANCE_PERIODES = ['L5', 'L10', 'SZN'];
 
+// Stats "avancees" (AN%/DN%/tirs) : calculees match par match via l'API NHL
+// (gamecenter/{gameId}/right-rail, categories teamGameStats "sog" et "powerPlay" -- cette
+// derniere au format "buts/occasions"), car club-schedule-season ne fournit que les scores.
+// Pour le DN% d'une equipe, on utilise le powerPlay de son ADVERSAIRE dans chaque match (ses
+// propres occasions d'etre en desavantage). cache : { [gameId]: { sogAway, sogHome,
+// ppAway: [buts, occasions]|null, ppHome: [buts, occasions]|null } }, rempli par lots de 5.
+function aggregerAvanceesEquipe(games, abbrev, periode, cache) {
+  if (!games || games.length === 0) return null;
+  const subset = periode === 'L5' ? games.slice(-5) : periode === 'L10' ? games.slice(-10) : games;
+  let sogPour = 0, nSogPour = 0, sogContre = 0, nSogContre = 0;
+  let ppButs = 0, ppOcc = 0, dnButsAccordes = 0, dnOcc = 0;
+  subset.forEach(g => {
+    const entry = cache[g.id];
+    if (!entry) return;
+    const dom = g.homeTeam?.abbrev === abbrev;
+    const pour = dom ? entry.sogHome : entry.sogAway;
+    const contre = dom ? entry.sogAway : entry.sogHome;
+    if (typeof pour === 'number') { sogPour += pour; nSogPour++; }
+    if (typeof contre === 'number') { sogContre += contre; nSogContre++; }
+    const ppPropre = dom ? entry.ppHome : entry.ppAway;
+    const ppAdverse = dom ? entry.ppAway : entry.ppHome;
+    if (ppPropre) { ppButs += ppPropre[0]; ppOcc += ppPropre[1]; }
+    if (ppAdverse) { dnButsAccordes += ppAdverse[0]; dnOcc += ppAdverse[1]; }
+  });
+  return {
+    sogMoy: nSogPour > 0 ? sogPour / nSogPour : null,
+    sogContreMoy: nSogContre > 0 ? sogContre / nSogContre : null,
+    ppPct: ppOcc > 0 ? (ppButs / ppOcc) * 100 : null,
+    dnPct: dnOcc > 0 ? (1 - dnButsAccordes / dnOcc) * 100 : null,
+  };
+}
+
+// Une ligne de comparaison TRENDS : valeur de l'equipe de gauche, libelle centre, valeur de
+// l'equipe de droite, puis deux barres proportionnelles (largeur gauche = a / (a + b)).
+// "meilleur" = 'max' ou 'min' decide quelle valeur est mise en evidence (blanc gras) ; l'autre
+// reste grise. Valeur manquante -> "–" (ou "…" pendant le chargement), barres grisees 50/50.
+function LigneComparaison({ label, valA, valB, decimales, suffixe, meilleur, colorA, colorB, chargement }) {
+  const aOk = typeof valA === 'number' && !Number.isNaN(valA);
+  const bOk = typeof valB === 'number' && !Number.isNaN(valB);
+  const aGagne = aOk && bOk && (meilleur === 'max' ? valA >= valB : valA <= valB);
+  const bGagne = aOk && bOk && (meilleur === 'max' ? valB >= valA : valB <= valA);
+  const total = aOk && bOk ? valA + valB : 0;
+  const pctA = aOk && bOk && total > 0 ? (valA / total) * 100 : 50;
+  const texte = (v) => v.toFixed(decimales) + (suffixe || '');
+  const texteVide = chargement ? '…' : '–';
+  return (
+    <div style={{ marginBottom: '14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+        <span style={{ fontSize: '14px', fontWeight: aGagne ? '800' : '600', color: aGagne ? 'var(--c-white)' : 'var(--c-888)' }}>{aOk ? texte(valA) : texteVide}</span>
+        <span style={{ fontSize: '10px', color: 'var(--c-666)', fontWeight: 'bold', letterSpacing: '0.5px', textTransform: 'uppercase', textAlign: 'center', whiteSpace: 'nowrap' }}>{label}</span>
+        <span style={{ fontSize: '14px', fontWeight: bGagne ? '800' : '600', color: bGagne ? 'var(--c-white)' : 'var(--c-888)' }}>{bOk ? texte(valB) : texteVide}</span>
+      </div>
+      <div style={{ display: 'flex', gap: '2px', height: '5px', borderRadius: '3px', overflow: 'hidden', marginTop: '5px' }}>
+        <div style={{ flexGrow: pctA, flexBasis: 0, backgroundColor: colorA, opacity: aOk && bOk ? 1 : 0.25 }} />
+        <div style={{ flexGrow: 100 - pctA, flexBasis: 0, backgroundColor: colorB, opacity: aOk && bOk ? 1 : 0.25 }} />
+      </div>
+    </div>
+  );
+}
+
 // Panneau "matchup" (onglet de type 'match') : face-a-face, tendances par periode, historique
-// face-a-face saison, domicile/exterieur, blesses (etat vide -- aucune source de donnees), puis
-// le contenu existant (gardiens/lignes maison) via ApercuMatchup, reutilise tel quel.
+// face-a-face saison, domicile/exterieur, blesses (Daily Faceoff, voir lineups.py), puis le
+// contenu existant (gardiens/lignes maison) via ApercuMatchup, reutilise tel quel.
 function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick }) {
   const isMobile = useIsMobile();
   const match = matchTab.match;
@@ -5377,7 +5461,10 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
   const [gamesAway, setGamesAway] = useState(null); // null = pas encore charge, [] = charge mais vide
   const [gamesHome, setGamesHome] = useState(null);
   const [periode, setPeriode] = useState('L10');
-  const [statsSzn, setStatsSzn] = useState(null); // { [abbrev]: { powerPlayPct, penaltyKillPct } }
+  const [statsMatchCache, setStatsMatchCache] = useState({}); // { [gameId]: {...} }, voir aggregerAvanceesEquipe
+  const [chargementAvancees, setChargementAvancees] = useState(false);
+  const statsMatchCacheRef = useRef(statsMatchCache);
+  statsMatchCacheRef.current = statsMatchCache;
 
   useEffect(() => {
     if (!seasonId) return;
@@ -5397,26 +5484,60 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
     return () => { annule = true; };
   }, [awayAbbrev, homeAbbrev, seasonId]);
 
-  // PP%/PK% : stat cumulative de saison, pas divisible par periode -- chargee une seule fois,
-  // affichee uniquement dans l'onglet Saison.
+  // AN%/DN%/tirs (voir aggregerAvanceesEquipe) : un appel reseau par match de la periode
+  // affichee, charge par lots de 5 pour ne pas saturer le proxy NHL. Le cache est conserve
+  // d'une periode a l'autre (un match deja charge en L10 n'est pas re-fetch en SZN).
   useEffect(() => {
-    if (periode !== 'SZN' || statsSzn || !seasonId) return;
+    if (!gamesAway || !gamesHome) return;
+    const subset = (games) => periode === 'L5' ? games.slice(-5) : periode === 'L10' ? games.slice(-10) : games;
+    const idsNecessaires = Array.from(new Set([...subset(gamesAway), ...subset(gamesHome)].map(g => g.id)))
+      .filter(id => !(id in statsMatchCacheRef.current));
+    if (idsNecessaires.length === 0) return;
     let annule = false;
     (async () => {
-      try {
-        const cayenne = encodeURIComponent(`seasonId=${seasonId} and gameTypeId=2`);
-        const res = await fetch(getStatsRestUrl(`https://api.nhle.com/stats/rest/en/team/summary?cayenneExp=${cayenne}`));
-        const data = await res.json();
-        const find = (nom) => (data.data || []).find(tm => tm.teamFullName?.toLowerCase().includes(nom.split(' ').pop().toLowerCase()));
+      setChargementAvancees(true);
+      for (let i = 0; i < idsNecessaires.length; i += 5) {
         if (annule) return;
-        setStatsSzn({ [awayAbbrev]: find(awayNom) || {}, [homeAbbrev]: find(homeNom) || {} });
-      } catch { if (!annule) setStatsSzn({ [awayAbbrev]: {}, [homeAbbrev]: {} }); }
+        const batch = idsNecessaires.slice(i, i + 5);
+        const resultats = await Promise.all(batch.map(async (gameId) => {
+          try {
+            const res = await fetch(getUrl(`gamecenter/${gameId}/right-rail`));
+            const data = await res.json();
+            const stats = data.teamGameStats || [];
+            const sog = stats.find(s => s.category === 'sog');
+            const pp = stats.find(s => s.category === 'powerPlay');
+            const parsePP = (v) => {
+              if (typeof v !== 'string' || !v.includes('/')) return null;
+              const [buts, occasions] = v.split('/').map(Number);
+              return Number.isNaN(buts) || Number.isNaN(occasions) ? null : [buts, occasions];
+            };
+            return [gameId, {
+              sogAway: typeof sog?.awayValue === 'number' ? sog.awayValue : null,
+              sogHome: typeof sog?.homeValue === 'number' ? sog.homeValue : null,
+              ppAway: parsePP(pp?.awayValue),
+              ppHome: parsePP(pp?.homeValue),
+            }];
+          } catch { return [gameId, null]; }
+        }));
+        if (annule) return;
+        setStatsMatchCache(prev => {
+          const suivant = { ...prev };
+          resultats.forEach(([id, val]) => { suivant[id] = val; });
+          return suivant;
+        });
+      }
+      if (!annule) setChargementAvancees(false);
     })();
     return () => { annule = true; };
-  }, [periode, seasonId, awayAbbrev, homeAbbrev, awayNom, homeNom, statsSzn]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gamesAway, gamesHome, periode]);
 
   const tendanceAway = gamesAway ? aggregerTendanceEquipe(gamesAway, awayAbbrev, periode) : null;
   const tendanceHome = gamesHome ? aggregerTendanceEquipe(gamesHome, homeAbbrev, periode) : null;
+  const avanceesAway = gamesAway ? aggregerAvanceesEquipe(gamesAway, awayAbbrev, periode, statsMatchCache) : null;
+  const avanceesHome = gamesHome ? aggregerAvanceesEquipe(gamesHome, homeAbbrev, periode, statsMatchCache) : null;
+  const formeAway = gamesAway ? formeSequence(gamesAway, awayAbbrev, 5) : [];
+  const formeHome = gamesHome ? formeSequence(gamesHome, homeAbbrev, 5) : [];
   const h2h = gamesAway ? filtrerFaceAFace(gamesAway, homeAbbrev) : null;
   const h2hVictoiresAway = (h2h || []).filter(g => {
     const dom = g.homeTeam?.abbrev === awayAbbrev;
@@ -5455,36 +5576,25 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
     );
   }
 
-  function tendanceColonne(abbrev, nom, tendance) {
-    if (!tendance) return <div style={{ color: 'var(--c-555)', fontSize: '12px', textAlign: 'center', padding: '20px 0' }}>{t('analyse_loading')}</div>;
-    const ppPct = statsSzn?.[abbrev]?.powerPlayPct != null ? (statsSzn[abbrev].powerPlayPct * 100).toFixed(1) + '%' : null;
-    const seq = (abbrev === awayAbbrev ? gamesAway : gamesHome);
-    const forme = seq ? formeSequence(seq, abbrev, 5) : [];
+  // En-tete compact d'une equipe en haut de la carte TRENDS : nom, fiche, differentiel,
+  // pastille de forme W/L. aDroite inverse l'alignement (equipe locale, a droite comme partout
+  // ailleurs dans la vue).
+  function enTeteTendanceCompact(abbrev, nom, tendance, forme, aDroite) {
+    if (!tendance) {
+      return <div style={{ color: 'var(--c-555)', fontSize: '12px', textAlign: aDroite ? 'right' : 'left' }}>{t('analyse_loading')}</div>;
+    }
     return (
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
-          <TeamAbbrevText teamAbbrev={abbrev} style={{ fontSize: '10px' }} />
-          <span style={{ fontSize: '12px', fontWeight: '700', color: 'var(--c-white)' }}>{nom}</span>
+      <div style={{ display: 'flex', flexDirection: aDroite ? 'row-reverse' : 'row', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <TeamAbbrevText teamAbbrev={abbrev} style={{ fontSize: '16px' }} />
+        <div style={{ textAlign: aDroite ? 'right' : 'left' }}>
+          <div style={{ fontSize: '12px', fontWeight: '800', color: 'var(--c-white)' }}>{nom}</div>
+          <div style={{ fontSize: '10px', color: 'var(--c-666)' }}>
+            {t('analyse_tendance_record')} {tendance.victoires}-{tendance.defaites} · {tendance.diff > 0 ? `+${tendance.diff}` : `${tendance.diff}`}
+          </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px', marginBottom: '8px' }}>
-          {[
-            [t('analyse_tendance_record'), `${tendance.victoires}-${tendance.defaites}`],
-            [t('analyse_tendance_diff'), tendance.diff > 0 ? `+${tendance.diff}` : `${tendance.diff}`],
-            [t('analyse_tendance_gf'), tendance.bpMoy.toFixed(2)],
-            [t('analyse_tendance_ga'), tendance.bcMoy.toFixed(2)],
-          ].map(([label, val]) => (
-            <div key={label} style={{ backgroundColor: 'var(--c-111)', borderRadius: '8px', padding: '8px', textAlign: 'center' }}>
-              <div style={{ fontSize: '13px', fontWeight: '900', color: 'var(--c-white)' }}>{val}</div>
-              <div style={{ fontSize: '8px', color: 'var(--c-555)', marginTop: '2px' }}>{label}</div>
-            </div>
-          ))}
-        </div>
-        {periode === 'SZN' && (
-          <div style={{ fontSize: '11px', color: 'var(--c-666)', marginBottom: '6px' }}>{t('analyse_tendance_pp')}: {ppPct ?? t('analyse_loading')}</div>
-        )}
         {forme.length > 0 && (
-          <div style={{ display: 'flex', gap: '3px' }}>
-            {forme.map((r, i) => <span key={i} style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: r === 'W' ? '#22c55e' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '9px', fontWeight: '800', color: 'white' }}>{r}</span>)}
+          <div style={{ display: 'flex', gap: '2px', flexDirection: aDroite ? 'row-reverse' : 'row' }}>
+            {forme.map((r, i) => <span key={i} style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: r === 'W' ? '#22c55e' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', fontWeight: '800', color: 'white' }}>{r}</span>)}
           </div>
         )}
       </div>
@@ -5493,6 +5603,21 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
 
   const totalPredit = tendanceAway && tendanceHome ? (tendanceAway.bpMoy + tendanceAway.bcMoy + tendanceHome.bpMoy + tendanceHome.bcMoy) / 2 : null;
   const overUnder = totalPredit != null ? (totalPredit > 5.5 ? 'OVER' : 'UNDER') : null;
+  const couleurAway = couleurEquipe(awayAbbrev, '#f97316');
+  const couleurHome = couleurEquipe(homeAbbrev, '#9ca3af');
+  const lignesComparaison = [
+    { cle: 'gf', label: t('analyse_tendance_gf'), valA: tendanceAway?.bpMoy, valB: tendanceHome?.bpMoy, decimales: 2, meilleur: 'max', chargement: false },
+    { cle: 'ga', label: t('analyse_tendance_ga'), valA: tendanceAway?.bcMoy, valB: tendanceHome?.bcMoy, decimales: 2, meilleur: 'min', chargement: false },
+    { cle: 'pp', label: t('analyse_cmp_pp'), valA: avanceesAway?.ppPct, valB: avanceesHome?.ppPct, decimales: 1, suffixe: '%', meilleur: 'max', chargement: chargementAvancees },
+    { cle: 'pk', label: t('analyse_cmp_pk'), valA: avanceesAway?.dnPct, valB: avanceesHome?.dnPct, decimales: 1, suffixe: '%', meilleur: 'max', chargement: chargementAvancees },
+    { cle: 'sog', label: t('analyse_cmp_sog'), valA: avanceesAway?.sogMoy, valB: avanceesHome?.sogMoy, decimales: 2, meilleur: 'max', chargement: chargementAvancees },
+    { cle: 'sogA', label: t('analyse_cmp_sog_against'), valA: avanceesAway?.sogContreMoy, valB: avanceesHome?.sogContreMoy, decimales: 2, meilleur: 'min', chargement: chargementAvancees },
+  ];
+
+  const slugAway = NHL_ABBREV_TO_SLUG[awayAbbrev];
+  const slugHome = NHL_ABBREV_TO_SLUG[homeAbbrev];
+  const blessesAway = lineupDF?.[slugAway]?.injuries;
+  const blessesHome = lineupDF?.[slugHome]?.injuries;
 
   return (
     <div>
@@ -5513,9 +5638,14 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
             ))}
           </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '16px', marginBottom: totalPredit != null ? '12px' : 0 }}>
-          {tendanceColonne(awayAbbrev, awayNom, tendanceAway)}
-          {tendanceColonne(homeAbbrev, homeNom, tendanceHome)}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+          {enTeteTendanceCompact(awayAbbrev, awayNom, tendanceAway, formeAway, false)}
+          {enTeteTendanceCompact(homeAbbrev, homeNom, tendanceHome, formeHome, true)}
+        </div>
+        <div>
+          {lignesComparaison.map(ligne => (
+            <LigneComparaison key={ligne.cle} label={ligne.label} valA={ligne.valA} valB={ligne.valB} decimales={ligne.decimales} suffixe={ligne.suffixe} meilleur={ligne.meilleur} colorA={couleurAway} colorB={couleurHome} chargement={ligne.chargement} />
+          ))}
         </div>
         {totalPredit != null && (
           <div style={{ borderTop: '1px solid var(--c-1a1a1a)', paddingTop: '10px', display: 'flex', justifyContent: 'center', gap: '16px' }}>
@@ -5553,7 +5683,32 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
 
       <div style={cardStyleLocal}>
         <div style={sectionTitleLocal}>{t('analyse_injuries_title')}</div>
-        <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '6px 0' }}>{t('analyse_injuries_empty')}</div>
+        {!lineupDF ? (
+          <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '6px 0' }}>{t('analyse_loading')}</div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
+            {[[awayAbbrev, awayNom, blessesAway], [homeAbbrev, homeNom, blessesHome]].map(([abbrev, nom, blesses]) => (
+              <div key={abbrev}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
+                  <TeamAbbrevText teamAbbrev={abbrev} style={{ fontSize: '10px' }} />
+                  <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--c-white)' }}>{nom}</span>
+                </div>
+                {!blesses || blesses.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: 'var(--c-555)' }}>{t('analyse_injuries_none')}</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    {blesses.map((b, i) => (
+                      <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+                        <span style={{ fontSize: '12px', color: 'var(--c-ccc)' }}>{b.name}</span>
+                        <span style={{ fontSize: '10px', fontWeight: '700', color: '#ef4444', whiteSpace: 'nowrap' }}>{libelleStatutBlessure(t, b.status)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <ApercuMatchup match={match} lineupDF={lineupDF} onSelectJoueur={onSelectJoueur} onBack={onBack} />

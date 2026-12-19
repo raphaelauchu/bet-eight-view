@@ -100,6 +100,32 @@ def find_section_by_title(soup, *keywords):
     return [], None
 
 
+def scrape_team_injuries(soup):
+    """La page line-combinations de Daily Faceoff inclut une section "Injuries" (cartes
+    joueur avec une pastille de statut IR/DTD/OUT/GTD). On la repere par son titre (span dont
+    le texte exact est "Injuries"), puis on lit le conteneur suivant (liste des cartes)."""
+    header = next((sp for sp in soup.find_all("span") if sp.get_text(strip=True) == "Injuries"), None)
+    if header is None:
+        return []
+    titre_div = header.find_parent("div")
+    liste_div = titre_div.find_next_sibling("div") if titre_div else None
+    if liste_div is None:
+        return []
+    injuries = []
+    for a in liste_div.find_all("a", href=re.compile(r"/players/news/")):
+        span = a.find("span")
+        if not span:
+            continue
+        name = span.get_text(strip=True)
+        if not name:
+            continue
+        carte = a.find_parent("div", class_="relative flex flex-col items-center")
+        badge = carte.find("span", class_="bg-red-500") if carte else None
+        status = badge.get_text(strip=True).upper() if badge else None
+        injuries.append({"name": name, "status": status})
+    return injuries
+
+
 def scrape_team_lineup(team_slug):
     url = f"{BASE_URL}/teams/{team_slug}/line-combinations/"
     try:
@@ -113,6 +139,7 @@ def scrape_team_lineup(team_slug):
         "defence":  {},
         "pp_units": {},
         "goalies":  [],
+        "injuries": scrape_team_injuries(soup),
     }
 
     title_patterns = {
@@ -364,6 +391,7 @@ def main():
             "defence":  team_data["defence"]  if team_data else {},
             "pp_units": team_data["pp_units"] if team_data else {},
             "goalies":  team_data["goalies"]  if team_data else [],
+            "injuries": team_data["injuries"] if team_data else [],
         }
 
     wb.save("nhl_lineups.xlsx")
