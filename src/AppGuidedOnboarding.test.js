@@ -157,11 +157,11 @@ test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation 
 
   await screen.findByText('Create your account');
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   fireEvent.click(screen.getByText('Create my account'));
 
   await screen.findByText('Enter the code');
-  expect(supabase.auth.signUp).toHaveBeenCalledWith({ email: 'alex@example.com', password: 'alexpass1' });
+  expect(supabase.auth.signUp).toHaveBeenCalledWith({ email: 'alex@example.com', password: 'tigre9chat' });
 });
 
 // ===================== Application des reponses locales a la premiere connexion (confirmation

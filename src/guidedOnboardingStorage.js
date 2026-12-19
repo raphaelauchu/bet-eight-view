@@ -7,6 +7,8 @@
 // readLocalOnboardingAnswers/saveLocalOnboardingAnswers/clearLocalOnboardingAnswers), cle
 // DIFFERENTE (forme des reponses incompatible avec l'ancien parcours) pour ne jamais melanger
 // les deux pendant la periode de transition.
+import { validatePhone } from './phoneUtils';
+
 export const GUIDED_ONBOARDING_LOCAL_KEY = 'betrics_guided_onboarding_pending_v1';
 
 export function readGuidedOnboardingAnswers() {
@@ -83,7 +85,11 @@ export function premiereEtapeIncomplete(reponses) {
 // docs/FEATURE_FLAGS.md) -- la colonne `profiles.bankroll_style` reste en place mais inutilisee.
 export async function ecrireProfilEtTerminerOnboarding(supabase, userId, reponses) {
   const maintenant = new Date().toISOString();
-  const telephone = (reponses.phone || '').replace(/\s+/g, '');
+  // SEUL format jamais enregistre : E.164 (voir src/phoneUtils.js). Le champ est deja valide a ce
+  // stade (gate cote UI, src/GuidedOnboarding.js) -- `e164` vaut `null` si le champ etait vide ou,
+  // par securite, si une valeur invalide avait quand meme atteint cette fonction (ex. reponses
+  // locales perimees d'un essai precedent).
+  const { e164: telephone } = validatePhone(reponses.phone, reponses.country);
   const { error } = await supabase.from('profiles').upsert({
     id: userId,
     first_name: (reponses.firstName || '').trim(),
@@ -94,7 +100,7 @@ export async function ecrireProfilEtTerminerOnboarding(supabase, userId, reponse
     birth_date: reponses.birthDate,
     odds_format: reponses.oddsFormat,
     currency: reponses.country === 'US' ? 'USD' : 'CAD',
-    phone: (telephone === '' || telephone === '+1') ? null : telephone,
+    phone: telephone,
     marketing_consent: !!reponses.marketingConsent,
     marketing_consent_at: reponses.marketingConsent ? maintenant : null,
     profile_completed_at: maintenant,

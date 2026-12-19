@@ -18,6 +18,8 @@ import {
   readGuidedOnboardingAnswers, saveGuidedOnboardingAnswers, clearGuidedOnboardingAnswers,
   reponsesVides, fusionnerReponses, premiereEtapeIncomplete, ecrireProfilEtTerminerOnboarding,
 } from './guidedOnboardingStorage';
+import { formatPhoneAsYouType, validatePhone } from './phoneUtils';
+import { evaluerForceMotDePasse } from './passwordStrength';
 
 // ===================== Parcours guide de configuration du compte (refonte du 16 decembre 2026) ====
 // Fonctionne AVANT meme la creation du compte (utilisateur=null) -- remplace entierement l'ancien
@@ -30,36 +32,14 @@ import {
 // PreviewDesktopReal plus bas. Voix mise de cote (src/onboardingVoice.js:ONBOARDING_VOICE_ENABLED
 // =false) : aucun son, aucune pastille/interrupteur de son dans ce rendu.
 
-const PHONE_E164_REGEX = /^\+[1-9]\d{6,14}$/;
-export function normalizePhone(valeur) {
-  return (valeur || '').replace(/\s+/g, '');
-}
-export function isValidPhone(valeur) {
-  const v = normalizePhone(valeur);
-  return v === '' || v === '+1' || PHONE_E164_REGEX.test(v);
-}
-
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function isValidEmail(valeur) {
   return EMAIL_REGEX.test((valeur || '').trim());
 }
 
-// Force du mot de passe -- longueur >=8 ET au moins 2 classes de caracteres (minuscule/
-// majuscule/chiffre/symbole) pour etre accepte ('medium'/'strong'). Purement cote client, aucune
-// liste de mots de passe compromis (hors scope) -- meme regle minimale (6 caracteres) que
-// src/ProfileSetup.js reste le plancher absolu cote Supabase, celle-ci est plus stricte par-dessus.
-export function evaluerForceMotDePasse(motDePasse) {
-  const v = motDePasse || '';
-  if (v.length < 8) return { score: 0, label: 'weak' };
-  let classes = 0;
-  if (/[a-z]/.test(v)) classes++;
-  if (/[A-Z]/.test(v)) classes++;
-  if (/[0-9]/.test(v)) classes++;
-  if (/[^a-zA-Z0-9]/.test(v)) classes++;
-  if (classes <= 1) return { score: 1, label: 'weak' };
-  if (classes === 2) return { score: 2, label: 'medium' };
-  return { score: 3, label: 'strong' };
-}
+// Couleurs de la barre de robustesse (rouge -> vert), 5 niveaux -- memes indices que
+// src/passwordStrength.js:evaluerForceMotDePasse (0=very_weak .. 4=very_strong).
+export const COULEURS_FORCE_MOT_DE_PASSE = ['#ef4444', '#f97316', '#eab308', '#84cc16', '#22c55e'];
 
 // Deux tons sur un titre (blanc pur + blanc a 60%, voir .go2-title-strong/.go2-title-muted dans
 // src/index.css) -- mobile UNIQUEMENT (le bureau garde un titre plein, voir chaque appel). Coupe
@@ -301,6 +281,11 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  // N'affiche l'erreur de format telephone qu'apres avoir quitte le champ (blur) ou tente de
+  // soumettre -- jamais pendant la frappe (demande explicite, evite un message rouge agressif a
+  // chaque caractere).
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [erreur, setErreur] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -372,9 +357,13 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   const age = useMemo(() => computeAge(reponses.birthDate), [reponses.birthDate]);
   const ageMinimum = minimumAgeFor(reponses.country, reponses.region);
   const sousAgeMinimum = !!(reponses.birthDate && reponses.region && age != null && age < ageMinimum);
-  const phoneValide = isValidPhone(reponses.phone);
+  const phoneValidation = useMemo(() => validatePhone(reponses.phone, reponses.country), [reponses.phone, reponses.country]);
+  const phoneValide = phoneValidation.valid;
   const emailValide = isValidEmail(email);
-  const forceMotDePasse = useMemo(() => evaluerForceMotDePasse(password), [password]);
+  const forceMotDePasse = useMemo(
+    () => evaluerForceMotDePasse(password, { email, firstName: reponses.firstName, username: reponses.username }),
+    [password, email, reponses.firstName, reponses.username]
+  );
 
   function majReponse(champ, valeur) {
     setReponses(r => ({ ...r, [champ]: valeur }));
@@ -424,6 +413,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   // Deja authentifie (Google qui vient de revenir, ou reprise d'un compte existant) : AUCUN mot de
   // passe/courriel a demander -- juste confirmer contact + consentement, puis ecrire directement.
   async function terminerAuthentifie() {
+    setPhoneTouched(true);
     if (!phoneValide) return;
     setSubmitting(true);
     setErreur('');
@@ -454,6 +444,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
   const peutCreerCompte = emailValide && forceMotDePasse.score >= 2 && phoneValide && !submitting;
   async function creerCompteEmail(e) {
     e.preventDefault();
+    setPhoneTouched(true);
     if (!peutCreerCompte) return;
     setSubmitting(true);
     setErreur('');
@@ -726,9 +717,16 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
                 </div>
                 <div className="go2-field">
                   <label className="go2-label" htmlFor="go2-phone-auth">{t('go_phone_label')}</label>
-                  <input id="go2-phone-auth" className="go2-input" value={reponses.phone} onChange={e => majReponse('phone', e.target.value)} placeholder="+1 555 123 4567" inputMode="tel" />
+                  <input
+                    id="go2-phone-auth" className="go2-input" value={reponses.phone}
+                    onChange={e => majReponse('phone', formatPhoneAsYouType(e.target.value))}
+                    onBlur={() => setPhoneTouched(true)}
+                    placeholder="(514) 555-0123" inputMode="tel"
+                  />
                   <p className="go2-hint">{t('go_phone_hint')}</p>
-                  {!phoneValide && <p className="go2-error-text">{t('go_phone_invalid')}</p>}
+                  {phoneTouched && !phoneValide && (
+                    <p className="go2-error-text">{t(phoneValidation.errorCode === 'requires_plus' ? 'go_phone_requires_plus' : 'go_phone_invalid')}</p>
+                  )}
                 </div>
                 <label className="go2-consent-row">
                   <input type="checkbox" checked={reponses.marketingConsent} onChange={e => majReponse('marketingConsent', e.target.checked)} style={{ width: '18px', height: '18px', marginTop: '1px', flexShrink: 0, accentColor: '#f97316' }} />
@@ -771,26 +769,49 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
                     </div>
                     <div className="go2-field">
                       <label className="go2-label" htmlFor="go2-password-create">{t('auth_password_label')}</label>
-                      <input id="go2-password-create" type="password" className="go2-input" value={password} onChange={e => setPassword(e.target.value)} required />
+                      <div className="go2-password-wrap">
+                        <input
+                          id="go2-password-create" type={passwordVisible ? 'text' : 'password'} className="go2-input"
+                          value={password} onChange={e => setPassword(e.target.value)} required
+                          autoComplete="new-password"
+                        />
+                        <button
+                          type="button" className="go2-password-toggle"
+                          onClick={() => setPasswordVisible(v => !v)}
+                          aria-label={passwordVisible ? t('go2_password_hide') : t('go2_password_show')}
+                        >
+                          {passwordVisible ? t('go2_password_hide') : t('go2_password_show')}
+                        </button>
+                      </div>
                       {password.length > 0 && (
                         <>
                           <div className="go2-strength-track">
                             <div className="go2-strength-fill" style={{
-                              width: `${(forceMotDePasse.score / 3) * 100}%`,
-                              backgroundColor: forceMotDePasse.label === 'strong' ? '#4ade80' : forceMotDePasse.label === 'medium' ? '#fbbf24' : '#f87171',
+                              width: `${(forceMotDePasse.score / 4) * 100}%`,
+                              backgroundColor: COULEURS_FORCE_MOT_DE_PASSE[forceMotDePasse.score],
                             }} />
                           </div>
-                          <p className="go2-strength-label" style={{ color: forceMotDePasse.label === 'strong' ? '#4ade80' : forceMotDePasse.label === 'medium' ? '#fbbf24' : '#f87171' }}>
+                          <p className="go2-strength-label" style={{ color: COULEURS_FORCE_MOT_DE_PASSE[forceMotDePasse.score] }}>
                             {t(`go2_password_${forceMotDePasse.label}`)}
                           </p>
+                          {forceMotDePasse.score < 2 && (
+                            <p className="go2-hint">{t('go2_password_hint_weak')}</p>
+                          )}
                         </>
                       )}
                     </div>
                     <div className="go2-field">
                       <label className="go2-label" htmlFor="go2-phone-create">{t('go_phone_label')}</label>
-                      <input id="go2-phone-create" className="go2-input" value={reponses.phone} onChange={e => majReponse('phone', e.target.value)} placeholder="+1 555 123 4567" inputMode="tel" />
+                      <input
+                        id="go2-phone-create" className="go2-input" value={reponses.phone}
+                        onChange={e => majReponse('phone', formatPhoneAsYouType(e.target.value))}
+                        onBlur={() => setPhoneTouched(true)}
+                        placeholder="(514) 555-0123" inputMode="tel"
+                      />
                       <p className="go2-hint">{t('go_phone_hint')}</p>
-                      {!phoneValide && <p className="go2-error-text">{t('go_phone_invalid')}</p>}
+                      {phoneTouched && !phoneValide && (
+                        <p className="go2-error-text">{t(phoneValidation.errorCode === 'requires_plus' ? 'go_phone_requires_plus' : 'go_phone_invalid')}</p>
+                      )}
                     </div>
                     <label className="go2-consent-row">
                       <input type="checkbox" checked={reponses.marketingConsent} onChange={e => majReponse('marketingConsent', e.target.checked)} style={{ width: '18px', height: '18px', marginTop: '1px', flexShrink: 0, accentColor: '#f97316' }} />

@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import GuidedOnboarding, { isValidPhone, isValidEmail, evaluerForceMotDePasse } from './GuidedOnboarding';
+import GuidedOnboarding, { isValidEmail } from './GuidedOnboarding';
 import { readGuidedOnboardingAnswers } from './guidedOnboardingStorage';
 
 // ===================== Parcours guide -- refonte premium (16 decembre 2026) =====================
@@ -191,12 +191,22 @@ test('blocage d\'age : moins de 18 ans en Alberta -- bloque le parcours AVANT la
 
 // ===================== Etape 5 (pas de compte) : courriel + mot de passe =====================
 
-test('etape 5 (courriel) : force du mot de passe -- trop faible bloque la creation', async () => {
+test('etape 5 (courriel) : mot de passe tres faible (< 8 caracteres) bloque la creation', async () => {
   setup();
   await allerAEtape5();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'abc' } });
-  expect(screen.getByText('Password too weak')).toBeInTheDocument();
+  expect(screen.getByText('Very weak password')).toBeInTheDocument();
+  expect(screen.getByText('Add more words, numbers, or length.')).toBeInTheDocument();
+  expect(screen.getByText('Create my account').closest('button')).toBeDisabled();
+});
+
+test('etape 5 (courriel) : mot de passe courant (dictionnaire) reste faible malgre 8+ caracteres', async () => {
+  setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password' } });
+  expect(screen.getByText('Very weak password')).toBeInTheDocument();
   expect(screen.getByText('Create my account').closest('button')).toBeDisabled();
 });
 
@@ -204,19 +214,58 @@ test('etape 5 (courriel) : mot de passe correct (8+ caracteres, 2 classes) deblo
   setup();
   await allerAEtape5();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   expect(screen.getByText('Decent password')).toBeInTheDocument();
   expect(screen.getByText('Create my account').closest('button')).not.toBeDisabled();
 });
 
-test('etape 5 (courriel) : telephone invalide bloque la creation', async () => {
+test('etape 5 (courriel) : bouton afficher/masquer le mot de passe, autocomplete=new-password', async () => {
+  setup();
+  await allerAEtape5();
+  const champ = screen.getByLabelText('Password');
+  fireEvent.change(champ, { target: { value: 'tigre9chat' } });
+  expect(champ).toHaveAttribute('type', 'password');
+  expect(champ).toHaveAttribute('autoComplete', 'new-password');
+  fireEvent.click(screen.getByText('Show'));
+  expect(champ).toHaveAttribute('type', 'text');
+  fireEvent.click(screen.getByText('Hide'));
+  expect(champ).toHaveAttribute('type', 'password');
+});
+
+test('etape 5 (courriel) : telephone invalide -- bloque la creation, mais n\'affiche l\'erreur qu\'apres le blur', async () => {
   setup();
   await allerAEtape5();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
-  fireEvent.change(screen.getByPlaceholderText('+1 555 123 4567'), { target: { value: '12345' } });
-  expect(screen.getByText('Invalid phone format.')).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
+  const champTelephone = screen.getByPlaceholderText('(514) 555-0123');
+  fireEvent.change(champTelephone, { target: { value: '12345' } });
+  // Pendant la frappe : pas encore d'erreur affichee.
+  expect(screen.queryByText('Enter your number with the area code, e.g. 514 555 0123.')).not.toBeInTheDocument();
   expect(screen.getByText('Create my account').closest('button')).toBeDisabled();
+  fireEvent.blur(champTelephone);
+  expect(screen.getByText('Enter your number with the area code, e.g. 514 555 0123.')).toBeInTheDocument();
+});
+
+test('etape 5 (courriel) : telephone valide (formats courants) debloque la creation, formate en direct', async () => {
+  setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
+  const champTelephone = screen.getByPlaceholderText('(514) 555-0123');
+  fireEvent.change(champTelephone, { target: { value: '5147050399' } });
+  expect(champTelephone.value).toBe('(514) 705-0399');
+  expect(screen.getByText('Create my account').closest('button')).not.toBeDisabled();
+});
+
+test('etape 5 (courriel) : champ telephone vide -- inscription reussit sans bloquer', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: {}, user: { id: 'u1' } }, error: null });
+  const { onComplete } = setup();
+  await allerAEtape5();
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
+  expect(screen.getByText('Create my account').closest('button')).not.toBeDisabled();
+  fireEvent.click(screen.getByText('Create my account'));
+  await waitFor(() => expect(onComplete).toHaveBeenCalled());
 });
 
 test('etape 5 (courriel) : case de consentement DECOCHEE par defaut', async () => {
@@ -239,7 +288,7 @@ test('donnees locales : effacees des que le profil est enregistre (compte cree a
   supabase.auth.signUp.mockResolvedValue({ data: { session: {}, user: { id: 'u1' } }, error: null });
   const { onComplete } = await (async () => { const u = setup(); await allerAEtape5(); return u; })();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   fireEvent.click(screen.getByText('Create my account'));
   await waitFor(() => expect(onComplete).toHaveBeenCalled());
   expect(readGuidedOnboardingAnswers()).toBeNull();
@@ -252,7 +301,7 @@ async function creerCompteEtArriverAuCode() {
   setup();
   await allerAEtape5();
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   fireEvent.click(screen.getByText('Create my account'));
   await screen.findByText('Enter the code');
 }
@@ -302,7 +351,7 @@ test('renvoi du code : une fois le delai ecoule, appelle resend(type signup) et 
   setup();
   await screen.findByText('Create your account');
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   fireEvent.click(screen.getByText('Create my account'));
   await screen.findByText('Enter the code');
 
@@ -459,7 +508,7 @@ test('bookmakers coches : crees comme preference (user_bookmakers) ET compte Ban
   fireEvent.click(screen.getByText('Continue')); // etape 4 -> 5
   await screen.findByText('Create your account');
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'alex@example.com' } });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'alexpass1' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'tigre9chat' } });
   fireEvent.click(screen.getByText('Create my account'));
   await waitFor(() => expect(insertedRows.user_bookmakers).toHaveLength(2));
   expect(insertedRows.user_bookmakers).toEqual(expect.arrayContaining([
@@ -479,16 +528,10 @@ test('bookmakers coches : crees comme preference (user_bookmakers) ET compte Ban
 // supabase/migrations/20261216_user_bookmakers.sql).
 
 // ===================== Utilitaires exportes =====================
+// Validation telephone (src/phoneUtils.js) et robustesse du mot de passe
+// (src/passwordStrength.js) ont chacune leur propre fichier de tests dedie.
 
-test('isValidPhone/isValidEmail/evaluerForceMotDePasse', () => {
-  expect(isValidPhone('')).toBe(true);
-  expect(isValidPhone('+1')).toBe(true);
-  expect(isValidPhone('+15551234567')).toBe(true);
-  expect(isValidPhone('+1 555 123 4567')).toBe(true);
-  expect(isValidPhone('12345')).toBe(false);
+test('isValidEmail', () => {
   expect(isValidEmail('alex@example.com')).toBe(true);
   expect(isValidEmail('pas-un-courriel')).toBe(false);
-  expect(evaluerForceMotDePasse('abc').score).toBe(0);
-  expect(evaluerForceMotDePasse('alexpass1').score).toBeGreaterThanOrEqual(2);
-  expect(evaluerForceMotDePasse('Al3x!Pass9').score).toBe(3);
 });
