@@ -13,6 +13,7 @@ import { playerAvatarUri, teamCrestUri, TeamJersey, TeamAbbrevText, PlayerHelmet
 import { useRosterNumber } from './rosterNumbers';
 import { useIsMobile, useIsDesktopWide } from './useIsMobile';
 import { DropdownPill } from './DropdownPill';
+import usePredictions, { trouverPrediction } from './hooks/usePredictions';
 
 // ===================== Photos de joueurs et logos d'equipe (voir src/brandAssetsConfig.js) ===
 // Tant que USE_LICENSED_NHL_ASSETS est a false (aucune licence LNH/NHLPA), aucune URL ne pointe
@@ -3320,6 +3321,9 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
 
   const donutInfo = donutScores ? donutScores[String(joueur.id)] : null;
 
+  const { data: predictionsData } = usePredictions();
+  const matchupModele = trouverPrediction(predictionsData, { playerId: joueur.id, name: joueur.nom, team: joueur.equipe, opp: adversaireAbbrev })?.matchup || null;
+
   const { chargement, chargementDetails, matchsVsAdversaire } = useHistoriqueVsAdversaire(joueur.id, adversaireAbbrev, seasonId);
   const { chargementGardien, gardienPartant } = useGardienPartant(adversaireAbbrev, seasonId);
 
@@ -3376,14 +3380,24 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
         </div>
       </div>
 
-      {donutInfo && (
-        <div style={{ backgroundColor: '#111', borderRadius: '14px', border: '1px solid #222', padding: pad, marginBottom: '12px' }}>
-          <div style={{ color: '#666', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px' }}>QUALITÉ DU MATCHUP</div>
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <AnneauMatchup pourcentage={donutInfo.moyenne} />
-          </div>
-        </div>
-      )}
+      <div style={{ backgroundColor: '#111', borderRadius: '14px', border: '1px solid #222', padding: pad, marginBottom: '12px' }}>
+        <div style={{ color: '#666', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px' }}>QUALITÉ DU MATCHUP</div>
+        {matchupModele ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
+              <AnneauMatchup pourcentage={matchupModele.score} />
+            </div>
+            <div style={{ textAlign: 'center', fontSize: '12px', color: '#aaa' }}>
+              {matchupModele.effet > 0.01 ? 'Matchup favorable' : matchupModele.effet < -0.01 ? 'Matchup difficile' : 'Matchup neutre'}
+              {' : '}
+              <b style={{ color: 'white' }}>{matchupModele.effet >= 0 ? '+' : ''}{Math.round(matchupModele.effet * 100)} %</b> de production attendue
+            </div>
+            <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '4px' }}>par rapport à un adversaire moyen de la ligue</div>
+          </>
+        ) : (
+          <p style={{ color: '#666', fontSize: '12px', margin: 0 }}>La qualité du matchup est calculée le matin du match.</p>
+        )}
+      </div>
 
       <CarteProbabilites playerId={joueur.id} playerName={joueur.nom} team={joueur.equipe} opp={adversaireAbbrev} dateMatch={prochainMatch?.gameDate} pad={pad} />
 

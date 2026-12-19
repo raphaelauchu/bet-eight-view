@@ -351,14 +351,38 @@ def probabilites(modeles, x):
     return attendus, probs
 
 
+VARS_ADVERSAIRE = ("opp_sa60", "opp_xga60", "opp_pk_pct")
+STATS_MATCHUP = ("tirs", "buts", "passes", "points")
+ECHELLE_MATCHUP = 0.15   # +15 % de production attendue = score 100 ; -15 % = score 0 ; 0 % = 50
+
+
+def qualite_matchup(modeles, adv, neutre):
+    """Effet de l'adversaire seul : production attendue contre CET adversaire ÷ contre un adversaire moyen.
+    N'affecte pas les probabilités (déjà calculées contre l'adversaire réel)."""
+    effets = {}
+    for nom in STATS_MATCHUP:
+        c = modeles[nom]["coef"]
+        effets[nom] = math.exp(sum(c[v] * (adv[v] - neutre[v]) for v in VARS_ADVERSAIRE if v in c))
+    effet = sum(effets.values()) / len(effets)
+    score = max(0.0, min(100.0, 50 + (effet - 1) / ECHELLE_MATCHUP * 50))
+    return {
+        "score": int(round(score)), "effet": round(effet - 1, 4),
+        "effets": {k: round(v - 1, 4) for k, v in effets.items()},
+        "adversaire": {v: round(float(adv[v]), 3) for v in VARS_ADVERSAIRE},
+        "ligue": {v: round(float(neutre[v]), 3) for v in VARS_ADVERSAIRE},
+    }
+
+
 def predire(matchs, joueurs, equipes, modeles, date_str):
     sortie = []
+    neutre = equipes[list(VARS_ADVERSAIRE)].mean()   # adversaire moyen de la ligue
     for g in matchs:
         for team, opp, lieu in ((g["home"], g["away"], "Domicile"), (g["away"], g["home"], "Visiteur")):
             if opp not in equipes.index or equipes.loc[opp].isna().any():
                 print(f"  ATTENTION : pas de moyennes pour l'adversaire {opp}, {team} ignorée")
                 continue
             adv = equipes.loc[opp]
+            matchup = qualite_matchup(modeles, adv, neutre)
             for pid in joueurs_equipe(team, joueurs, date_str):
                 p = joueurs.loc[pid]
                 x = {v: (adv[v] if v.startswith("opp_") else p[v]) for v in TOUTES_VARIABLES}
@@ -371,6 +395,7 @@ def predire(matchs, joueurs, equipes, modeles, date_str):
                     "matchs_joues": int(p["nb"]),
                     "variables": {k: round(float(v), 4) for k, v in x.items()},
                     "attendus": attendus, "probabilites": probs,
+                    "matchup": matchup,
                 })
     return sortie
 
