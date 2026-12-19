@@ -12,7 +12,7 @@ const R_TIRS_DEFAUT = 12.5; // dispersion des tirs si le JSON ne la fournit pas
 const STATS = [
   { cle: 'points', label: 'Points', unite: ['point', 'points'], lignes: [0.5, 1.5, 2.5], defaut: 0.5, max: 3 },
   { cle: 'tirs', label: 'Tirs', unite: ['tir', 'tirs'], lignes: [1.5, 2.5, 3.5, 4.5], defaut: 2.5, max: 6 },
-  { cle: 'buts', label: 'Buts', unite: ['but', 'buts'], lignes: [0.5, 1.5], defaut: 0.5, max: 2 },
+  { cle: 'buts', label: 'Buts', unite: ['but', 'buts'], lignes: [0.5], defaut: 0.5, max: 2 },
   { cle: 'passes', label: 'Passes', unite: ['passe', 'passes'], lignes: [0.5, 1.5], defaut: 0.5, max: 2 },
   { cle: 'points_an', label: 'Points AN', unite: ['point en AN', 'points en AN'], lignes: [0.5], defaut: 0.5, max: 2 },
 ];

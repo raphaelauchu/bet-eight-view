@@ -5678,9 +5678,9 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
         {!lineupDF ? (
           <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '12px', padding: '6px 0' }}>{t('analyse_loading')}</div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '10px' }}>
             {[[awayAbbrev, awayNom, blessesAway], [homeAbbrev, homeNom, blessesHome]].map(([abbrev, nom, blesses]) => (
-              <div key={abbrev}>
+              <div key={abbrev} style={{ backgroundColor: 'var(--c-111)', borderRadius: '10px', padding: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px' }}>
                   <TeamAbbrevText teamAbbrev={abbrev} style={{ fontSize: '10px' }} />
                   <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--c-white)' }}>{nom}</span>
