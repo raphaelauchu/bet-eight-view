@@ -269,11 +269,15 @@ function ProgressFooter({ t, step, peutContinuer, onBack, onContinue, finDeParco
   );
 }
 
-export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete, onLogout, onOpenLegal, showAdminPreviewBadge = false }) {
+export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete, onLogout, onOpenLegal, onBackToHome, showAdminPreviewBadge = false }) {
   const t = getT(lang);
   const isMobile = useIsMobile();
 
-  const [step, setStep] = useState(utilisateur ? 1 : 0);
+  // Plus d'ecran d'accueil separe (supprime le 22 decembre 2026) -- demarre directement sur
+  // l'etape 1 (identite), authentifie ou non. Une reprise avec des reponses locales/un profil
+  // partiel existant peut encore avancer ce point de depart (voir l'effet d'initialisation plus
+  // bas, premiereEtapeIncomplete) -- jamais vers une etape 0 qui n'existe plus.
+  const [step, setStep] = useState(1);
   const [initialise, setInitialise] = useState(false);
   const [reponses, setReponses] = useState(reponsesVides());
 
@@ -405,8 +409,16 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     if (!peutContinuer) return;
     setStep(s => Math.min(s + 1, 5));
   }
+  // Etape 1 : plus d'etape 0 vers laquelle reculer -- un visiteur pre-compte (utilisateur=null)
+  // ramene a l'accueil public (onBackToHome, meme convention que l'ancien src/Onboarding.js, voir
+  // src/App.js:goHome) ; un compte deja authentifie avec un profil incomplet reste simplement
+  // bloque a l'etape 1 (rien "avant" pour lui, pas de retour a un accueil public).
   function reculer() {
-    setStep(s => Math.max(s - 1, utilisateur ? 1 : 0));
+    if (step > 1) {
+      setStep(s => s - 1);
+      return;
+    }
+    if (!utilisateur && onBackToHome) onBackToHome();
   }
 
   // ===================== Etape finale (5) : deux chemins =====================
@@ -507,7 +519,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     function surTouche(e) {
       if (e.key !== 'Enter') return;
       if (e.target && (e.target.tagName === 'BUTTON' || e.target.tagName === 'TEXTAREA')) return;
-      if (step === 0 || step === 5) return;
+      if (step === 5) return;
       e.preventDefault();
       if (peutContinuerRef.current) continuerRef.current();
     }
@@ -575,32 +587,6 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
     );
   }
 
-  // ===================== Etape 0 : accueil (pre-compte uniquement) =====================
-  if (step === 0) {
-    return (
-      <div className="go2-shell" data-go2-step="0">
-        <div className="go2-bg" />
-        <div className="go2-content">
-          <div className="go2-welcome go2-step-anim">
-            {showAdminPreviewBadge && <AdminPreviewBadge t={t} />}
-            <p className="go2-eyebrow">{t('go_welcome_eyebrow')}</p>
-            <h1 className="go2-welcome-title">{isMobile ? titreDeuxTons(t('go_welcome_title')) : t('go_welcome_title')}</h1>
-            <p className="go2-welcome-sub">{t('go_welcome_sub')}</p>
-            {erreur && <div className="go2-error-box"><p role="alert">{erreur}</p></div>}
-            <div className="go2-welcome-actions">
-              <button type="button" onClick={() => setStep(1)} className="go2-btn-primary">{t('go_start_btn')}</button>
-              {AUTH_GOOGLE_ENABLED && (
-                <button type="button" onClick={handleGoogle} disabled={googleLoading} className="go2-btn-google">
-                  <GoogleIcon /> {t('go2_continue_google')}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const usernameMessage = usernameStatus === 'checking' ? t('profile_setup_username_checking')
     : usernameStatus === 'available' ? t('profile_setup_username_available')
     : usernameStatus === 'taken' ? t('profile_setup_username_taken')
@@ -627,6 +613,7 @@ export default function GuidedOnboarding({ utilisateur, lang = 'en', onComplete,
               <div className="go2-panel">
                 <h2 className="go2-title">{isMobile ? titreDeuxTons(t('go_step1_title')) : t('go_step1_title')}</h2>
                 <p className="go2-sub">{t('go_step1_sub')}</p>
+                <p className="go2-hint" style={{ marginTop: '-14px', marginBottom: '18px' }}>{t('go_step1_time_hint')}</p>
                 <div className="go2-row-2">
                   <div className="go2-field">
                     <label className="go2-label" htmlFor="go2-first-name">{t('profile_first_name')}</label>

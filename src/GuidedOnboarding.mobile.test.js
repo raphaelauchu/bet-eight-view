@@ -44,8 +44,8 @@ function parTitre(texte) {
   return (_, element) => element?.tagName === 'H2' && element.textContent === texte;
 }
 
+// Plus d'ecran d'accueil (supprime le 22 decembre 2026) -- demarre directement sur la question 1.
 async function allerAEtape1() {
-  fireEvent.click(screen.getByText('Get started'));
   await screen.findByText(parTitre('What should we call you?'));
 }
 

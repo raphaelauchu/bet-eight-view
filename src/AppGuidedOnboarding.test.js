@@ -88,8 +88,9 @@ afterAll(() => { process.env = ORIGINAL_ENV; });
 // "Get early access" existe aussi sur la landing publique elle-meme (en-tete ET hero, voir
 // src/AppOnboarding.test.js pour le meme constat) -- toujours ambigu pour une requete simple,
 // prendre le premier. Renomme depuis "Get started" le 19 decembre 2026 (mode liste d'attente,
-// voir src/securityConfig.js:WAITLIST_MODE) -- ne pas confondre avec le bouton "Get started" DE
-// L'ECRAN D'ACCUEIL DU PARCOURS LUI-MEME (go_start_btn, inchange, voir plus bas dans ce fichier).
+// voir src/securityConfig.js:WAITLIST_MODE). Depuis le 22 decembre 2026, ouvre directement la
+// question 1 (identite) -- plus d'ecran d'accueil intermediaire ("Let's build your Betrics",
+// supprime).
 async function cliquerGetStarted() {
   const boutons = await screen.findAllByText('Get early access');
   fireEvent.click(boutons[0]);
@@ -102,18 +103,27 @@ test('visiteur non connecte : voit l\'accueil public normal ("Sign in"/"Get earl
   render(<App />);
   await screen.findAllByText('Get early access');
   expect(screen.getAllByText('Sign in').length).toBeGreaterThan(0);
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
   expect(window.location.pathname).toBe('/');
 });
 
-test('"Get early access" ouvre /commencer (parcours guide) SANS creer de compte', async () => {
+test('"Get early access" ouvre /commencer et la question 1 directement (aucun ecran d\'accueil), SANS creer de compte', async () => {
   mockSupabaseNonConnecte();
   render(<App />);
   await cliquerGetStarted();
-  await screen.findByText("Let's build your Betrics");
+  await screen.findByText('What should we call you?');
   expect(window.location.pathname).toBe('/commencer');
   expect(supabase.auth.signUp).not.toHaveBeenCalled();
   expect(supabase.auth.signInWithOAuth).not.toHaveBeenCalled();
+});
+
+test('"Back" sur la question 1 ramene a l\'accueil public (plus d\'ecran d\'accueil intermediaire vers lequel reculer)', async () => {
+  mockSupabaseNonConnecte();
+  render(<App />);
+  await cliquerGetStarted();
+  await screen.findByText('What should we call you?');
+  fireEvent.click(screen.getByText('Back'));
+  await screen.findAllByText('Get early access');
+  expect(window.location.pathname).toBe('/');
 });
 
 test('"Connexion" ouvre toujours l\'ecran de connexion existant, inchange (pas le parcours guide)', async () => {
@@ -131,9 +141,6 @@ test('parcours sans compte complet : ecrit sur Supabase SEULEMENT a la creation 
   supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: 'u9' } }, error: null });
   render(<App />);
   await cliquerGetStarted();
-  await screen.findByText("Let's build your Betrics");
-
-  fireEvent.click(screen.getByText('Get started'));
   await screen.findByText('What should we call you?');
   const champs = screen.getAllByRole('textbox');
   fireEvent.change(champs[0], { target: { value: 'Alex' } });
@@ -176,7 +183,6 @@ test('reponses locales du parcours guide : appliquees a la premiere connexion (a
   const mocks = mockSupabaseConnecte({ isAdmin: false, profilesRow: null });
   render(<App />);
   await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
   expect(mocks.getRow().onboarding_completed).toBe(true);
   expect(window.localStorage.getItem('betrics_guided_onboarding_pending_v1')).toBeNull();
 });
@@ -200,7 +206,6 @@ test('drapeau coupe (REACT_APP_FEATURE_GUIDED_ONBOARDING=false) : "Get early acc
   render(<App />);
   await cliquerGetStarted();
   await screen.findByText('1 OF 5');
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
 });
 
 test('drapeau coupe, admin deja connecte avec profil incomplet : voit quand meme le parcours guide (apercu admin), des la premiere etape manquante', async () => {
@@ -211,7 +216,6 @@ test('drapeau coupe, admin deja connecte avec profil incomplet : voit quand meme
   // directement a la premiere etape manquante (ici l'etape 1, profil totalement vide).
   await screen.findByText('What should we call you?');
   expect(screen.getByText('Admin preview')).toBeInTheDocument();
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
 });
 
 // ===================== Compte deja inscrit : jamais touche =====================
@@ -223,5 +227,4 @@ test('compte DEJA inscrit (profil et onboarding complets) : va directement a l\'
   });
   render(<App />);
   await waitFor(() => expect(screen.getByText('HOME_STUB')).toBeInTheDocument());
-  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
 });

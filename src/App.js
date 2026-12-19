@@ -1266,6 +1266,7 @@ function AppInner() {
         lang={lang}
         onComplete={() => { pushHomeUrl(); setCommencerActive(false); setPage('home'); }}
         onOpenLegal={openLegalRoute}
+        onBackToHome={goHome}
         showAdminPreviewBadge={!isFeatureEnabled('guidedOnboarding', { isAdmin: false })}
       />
     );

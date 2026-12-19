@@ -4546,7 +4546,6 @@ body {
   line-height: 1.05;
 }
 .go2-welcome-sub { margin: 0 0 10px; font-size: 15px; color: rgba(255,255,255,0.55); line-height: 1.6; max-width: 380px; }
-.go2-welcome-actions { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin-top: 4px; }
 
 /* Titre en deux tons (blanc + gris attenue) reutilise par chaque etape. */
 .go2-title { margin: 0 0 6px; font-size: clamp(24px, 5vw, 32px); font-weight: 900; letter-spacing: -0.6px; line-height: 1.12; }

@@ -60,10 +60,7 @@ const translations = {
 
     // ===================== Parcours guide (guidedOnboarding, src/GuidedOnboarding.js, 16 decembre
     // 2026) -- derriere un drapeau, visible seulement pour les admins (voir admin_preview_badge) ===
-    go_welcome_eyebrow: 'Configuration de ton compte',
-    go_welcome_title: 'Construisons ton Betrics',
-    go_welcome_sub: 'Environ une minute, cinq petites questions. Tu peux avancer au clavier (Entrée) à tout moment.',
-    go_start_btn: 'Commencer',
+    go_step1_time_hint: 'Environ une minute, cinq petites questions. Tu peux avancer au clavier (Entrée) à tout moment.',
     go_sound_on: 'Son activé',
     go_sound_off: 'Son coupé',
     go_progress_step: 'Étape {n} sur 5',
@@ -2032,10 +2029,7 @@ const translations = {
     profile_setup_submit: 'Create my profile',
 
     // ===================== Guided onboarding (guidedOnboarding, src/GuidedOnboarding.js) =========
-    go_welcome_eyebrow: 'Setting up your account',
-    go_welcome_title: "Let's build your Betrics",
-    go_welcome_sub: "About a minute, five quick questions. You can move forward with your keyboard (Enter) any time.",
-    go_start_btn: 'Get started',
+    go_step1_time_hint: "About a minute, five quick questions. You can move forward with your keyboard (Enter) any time.",
     go_sound_on: 'Sound on',
     go_sound_off: 'Sound off',
     go_progress_step: 'Step {n} of 5',

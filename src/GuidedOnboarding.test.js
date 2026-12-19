@@ -45,8 +45,11 @@ function setup(props = {}) {
   return { ...utils, onComplete, onOpenLegal };
 }
 
+// Plus d'ecran d'accueil separe (supprime le 22 decembre 2026) -- le composant demarre
+// directement sur l'etape 1, ce "helper" attend simplement que l'effet d'initialisation
+// (localStorage/profil) se soit resolu. Garde le MEME nom qu'avant pour ne pas devoir toucher
+// chacun des tres nombreux appels existants plus bas.
 async function allerAEtape1() {
-  fireEvent.click(screen.getByText('Get started'));
   await screen.findByText('What should we call you?');
 }
 
@@ -92,16 +95,41 @@ async function allerAEtape5(bookmakersACocher = []) {
   await screen.findByText('Create your account');
 }
 
-// ===================== Accueil =====================
+// ===================== Plus d'ecran d'accueil =====================
 
-test('ecran d\'accueil : "Get started" ET "Continue with Google", AUCUNE pastille/interrupteur de son', () => {
+test('demarre directement sur la question 1 (identite) -- aucun ecran d\'accueil, aucun bouton Google ici, AUCUNE pastille/interrupteur de son', async () => {
   setup();
-  expect(screen.getByText("Let's build your Betrics")).toBeInTheDocument();
-  expect(screen.getByText('Get started')).toBeInTheDocument();
-  expect(screen.getByText('Continue with Google')).toBeInTheDocument();
+  await screen.findByText('What should we call you?');
+  expect(screen.queryByText("Let's build your Betrics")).not.toBeInTheDocument();
+  expect(screen.queryByText('Get started')).not.toBeInTheDocument();
+  expect(screen.queryByText('Continue with Google')).not.toBeInTheDocument();
   expect(screen.queryByText('Sound on')).not.toBeInTheDocument();
   expect(screen.queryByText('Sound off')).not.toBeInTheDocument();
   expect(screen.queryByRole('status')).not.toBeInTheDocument();
+});
+
+test('barre de progression : 5 etapes, la question 1 est deja la premiere (segment 1 rempli)', async () => {
+  setup();
+  await screen.findByText('What should we call you?');
+  const barre = screen.getByRole('progressbar');
+  expect(barre).toHaveAttribute('aria-valuemin', '1');
+  expect(barre).toHaveAttribute('aria-valuemax', '5');
+  expect(barre).toHaveAttribute('aria-valuenow', '1');
+});
+
+test('"Back" sur la question 1 (pre-compte) ramene a la landing (onBackToHome)', async () => {
+  const onBackToHome = jest.fn();
+  setup({ onBackToHome });
+  await screen.findByText('What should we call you?');
+  fireEvent.click(screen.getByText('Back'));
+  expect(onBackToHome).toHaveBeenCalledTimes(1);
+});
+
+test('"Back" sur la question 1 : sans onBackToHome fourni, ne plante pas et reste sur la question 1', async () => {
+  setup();
+  await screen.findByText('What should we call you?');
+  fireEvent.click(screen.getByText('Back'));
+  expect(screen.getByText('What should we call you?')).toBeInTheDocument();
 });
 
 // ===================== Aucun son joue =====================
