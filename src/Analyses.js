@@ -808,8 +808,6 @@ function CarteMatchJoueurs({ match, onOpenMatchup }) {
   const isMobile = useIsMobile();
   const abbrev1 = match.awayTeam?.abbrev;
   const abbrev2 = match.homeTeam?.abbrev;
-  const nom1 = match.awayTeam?.commonName?.default || abbrev1;
-  const nom2 = match.homeTeam?.commonName?.default || abbrev2;
   const heure = new Date(match.startTimeUTC).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
   const etat = match.gameState;
 
@@ -821,15 +819,9 @@ function CarteMatchJoueurs({ match, onOpenMatchup }) {
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--c-222)'}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '14px', flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '15px' }} />
-          <span style={{ fontWeight: 'bold', fontSize: isMobile ? '13px' : '14px' }}>{isMobile ? abbrev1 : nom1}</span>
-        </div>
+        <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '15px', color: '#fff' }} />
         <span style={{ color: 'var(--c-444)', fontWeight: 'bold', fontSize: '13px' }}>VS</span>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontWeight: 'bold', fontSize: isMobile ? '13px' : '14px' }}>{isMobile ? abbrev2 : nom2}</span>
-          <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '15px' }} title="À domicile" />
-        </div>
+        <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '15px', color: '#fff' }} title="À domicile" />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
         {etat === 'LIVE' || etat === 'CRIT'
