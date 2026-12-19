@@ -70,6 +70,13 @@ NOMS_VAR = ["const"] + list(VARIABLES)
 VARIABLES_PLUS = {
     "gax60": "j_gax60",          # buts au-dessus des attendus par 60 min (talent de finition)
     "buts_rec10": "buts_rec10",  # buts par match sur les 10 derniers matchs (forme récente)
+    "gax_fiable": "gax_fiable",  # GAx/60 pondéré par l'historique : nb / (nb + K) -> plus de poids aux longs historiques
+}
+K_FIABILITE = 80          # matchs : à 80 matchs joués, on accorde 50 % de crédit au GAx/60 du joueur
+CANDIDATS = {             # ensembles de variables testés chaque jour (le meilleur sur la saison en cours gagne)
+    "base": [],
+    "gax+forme": ["gax60", "buts_rec10"],
+    "gax_fiable+forme": ["gax_fiable", "buts_rec10"],
 }
 TOUTES_VARIABLES = {**VARIABLES, **VARIABLES_PLUS}
 MIN_LIGNES_TEST = 3000   # en dessous (début de saison), on garde le modèle de base
@@ -125,6 +132,7 @@ def table_modele(analyse):
     # forme récente : moyenne de buts des 10 matchs PRÉCÉDENTS (match de la ligne exclu), continuité entre saisons
     t = t.sort_values(["playerId", "date", "gameId"])
     t["buts_rec10"] = t.groupby("playerId")["r_buts"].transform(lambda s: s.shift(1).rolling(10, min_periods=1).mean())
+    t["gax_fiable"] = t["j_gax60"] * t["j_nb"] / (t["j_nb"] + K_FIABILITE)
     cols = list(TOUTES_VARIABLES.values()) + [c for c, _, _ in RESULTATS.values()]
     t = t.dropna(subset=cols)
     return t
@@ -196,22 +204,19 @@ def ajuster_binomiale_negative(X, y):
 
 
 def choisir_variables(t, col, loi, saison_test):
-    """Compare le modèle de base et le modèle + GAx/forme récente sur la saison en cours (jamais vue à l'entraînement)."""
-    base, plus = list(VARIABLES), list(VARIABLES) + list(VARIABLES_PLUS)
+    """Compare les ensembles de variables CANDIDATS sur la saison en cours (jamais vue à l'entraînement)."""
+    base = list(VARIABLES)
     test = (t["periode"] == saison_test).to_numpy()
     if test.sum() < MIN_LIGNES_TEST or (~test).sum() < MIN_LIGNES_TEST:
         return base, {"choix": "base", "raison": f"pas assez de lignes pour tester ({int(test.sum())})"}
     y = t[col].to_numpy(float)
     scores = {}
-    for lab, noms in (("base", base), ("plus", plus)):
-        X = matrice(t, noms)
+    for lab, extra in CANDIDATS.items():
+        X = matrice(t, base + extra)
         b, _, r = ajuster(X[~test], y[~test], loi)
-        scores[lab] = log_vraisemblance(X[test], y[test], b, loi, r)
-    choix = "plus" if scores["plus"] > scores["base"] else "base"
-    return (plus if choix == "plus" else base), {
-        "choix": choix, "lignes_test": int(test.sum()),
-        "logvrais_base": round(scores["base"], 2), "logvrais_plus": round(scores["plus"], 2),
-    }
+        scores[lab] = round(log_vraisemblance(X[test], y[test], b, loi, r), 2)
+    choix = max(scores, key=scores.get)
+    return base + CANDIDATS[choix], {"choix": choix, "lignes_test": int(test.sum()), "logvrais": scores}
 
 
 def calibrer(t, saison_test):
@@ -228,8 +233,8 @@ def calibrer(t, saison_test):
         if r is not None:
             m["r"] = round(float(r), 4)
         modeles[nom] = m
-        gain = (f" | test saison en cours : base {test['logvrais_base']} vs +GAx/forme {test['logvrais_plus']} -> {test['choix']}"
-                if "logvrais_base" in test else f" | {test['raison']}")
+        gain = (f" | test saison en cours : {test['logvrais']} -> {test['choix']}"
+                if "logvrais" in test else f" | {test['raison']}")
         print(f"  {nom:10s} " + " ".join(f"{n}={v:+.4f}" for n, v in m["coef"].items()) + (f" r={r:.2f}" if r else "") + gain)
     return modeles
 
@@ -287,6 +292,7 @@ def etat_joueurs(j):
         "is_d": (s["position"] == "D").astype(float),
         "gax60": (s["buts_all"] - s["ixg_all"]) / toi * 3600,
         "buts_rec10": s["buts_rec10"],
+        "gax_fiable": (s["buts_all"] - s["ixg_all"]) / toi * 3600 * s["nb"] / (s["nb"] + K_FIABILITE),
     })
 
 
