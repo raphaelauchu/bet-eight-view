@@ -641,7 +641,7 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
       {chargement ? (
         <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '20px 0' }}>Chargement des alignements...</p>
       ) : (
-        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} lineupDF={lineupDF} />
+        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} lineupDF={lineupDF} filtrerAlignement={!['OFF', 'FINAL'].includes(match?.gameState)} />
       )}
     </div>
   );
