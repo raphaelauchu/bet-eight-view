@@ -457,36 +457,31 @@ body {
   color: var(--color-text);
 }
 
-/* ===================== Paris (src/Bets.js) =====================
-   Page unique centree (meme largeur que .perf-page, src/PerformanceInsights.js) : pas de grille
-   2 colonnes (c'est une liste filtrable, pas un tableau de bord a plusieurs blocs lateraux).
-   padding-bottom genereux sous 900px : degage a la fois la barre de navigation flottante du bas
-   (App.js:BottomNav, ~80px + safe-area) ET le bouton flottant "+ Ajouter un pari" (.bets-fab,
-   juste au-dessus) -- meme marge que .bankroll-account-mobile (96px + safe-area). */
-.bets-page {
-  max-width: 860px;
-  margin: 0 auto;
-  padding: 24px 20px calc(96px + env(safe-area-inset-bottom));
+/* ===================== "My Bets" (src/Bets.js:MyBetsSection) =====================
+   Ex-page "Bets" a part entiere, fusionnee comme SECTION sous "Accounts" dans
+   src/Bankroll.js:BankrollOverview le 20 decembre 2026 -- plus de max-width/margin:auto propres
+   (herite deja du conteneur centre de la page Bankroll, un second centrage imbrique creerait une
+   marge vide confuse sur grand ecran). padding-bottom : degage uniquement le bouton flottant
+   "+ Ajouter un pari" (.bets-fab, toujours fixe par rapport a la fenetre, pas a cette section) --
+   la barre de navigation flottante du bas (App.js:BottomNav) est deja degagee une fois pour
+   toute la page par le conteneur de App.js, pas besoin de la redegager ici. */
+.mybets-section {
+  padding-bottom: 8px;
 }
 
-@media (min-width: 900px) {
-  .bets-page {
-    padding: 32px 24px 56px;
+@media (max-width: 899px) {
+  .mybets-section {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }
 
-/* Rangee des 4 cartes de resume (paris en cours / en jeu / ROI / taux de reussite) : 4 colonnes
-   egales, 2x2 sous 640px (meme seuil que .perf-stats-grid) pour ne jamais ecraser les chiffres. */
-.bets-stats-grid {
+/* Rangee des 3 cartes de resume (paris en cours / en jeu / taux de reussite -- le ROI est deja
+   affiche dans l'en-tete de la bankroll juste au-dessus, jamais repete ici) : 3 colonnes egales a
+   toutes les largeurs, jamais besoin de repli 2 colonnes comme l'ancienne grille a 4 cartes. */
+.mybets-stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
-}
-
-@media (max-width: 640px) {
-  .bets-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* Bouton flottant "+ Ajouter un pari" (mobile uniquement, voir src/Bets.js) : calc()+env() ne
@@ -498,7 +493,7 @@ body {
   bottom: calc(80px + env(safe-area-inset-bottom) + 16px);
 }
 
-.bets-page button, .bets-page [role="button"] {
+.mybets-section button, .mybets-section [role="button"] {
   min-height: 44px;
 }
 

@@ -9,7 +9,7 @@ import { useIsMobile } from './useIsMobile';
 import { AUTH_GOOGLE_ENABLED, AUTH_EMAIL_ENABLED } from './authConfig';
 import {
   AdminPreviewBadge, AppSidebar, SIDEBAR_WIDTH_COMPACT,
-  IconHome, IconSearch, IconBarChart, IconTicket, IconWallet,
+  IconHome, IconSearch, IconBarChart, IconWallet,
 } from './AppNav';
 import { HomeDashboard } from './Home';
 import { buildExampleHomeData } from './guidedOnboardingExampleData';
@@ -103,7 +103,6 @@ function PreviewDesktopReal({ t, lang, reponses }) {
     { id: 'home', label: t('nav_tab_home'), Icon: IconHome },
     { id: 'search', label: t('nav_tab_search'), Icon: IconSearch },
     { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart },
-    { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
     { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
   ]), [t]);
 

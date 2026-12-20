@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { supabase } from './supabase';
 import { getT } from './i18n';
 import { useIsMobile, useMinWidth } from './useIsMobile';
@@ -8,9 +7,10 @@ import { DropdownPill } from './DropdownPill';
 import { WealthsimpleChart } from './WealthsimpleChart';
 import { BankrollCalendar } from './BankrollCalendar';
 import { MaskedDots, readHideAmounts, writeHideAmounts } from './Home';
-import { AddAccountBody } from './AddAccountBody';
+import { SheetOrModal, AddAccountSheet } from './AddAccountSheet';
 import { BetRow } from './BetRow';
 import BetImportFlow from './BetImportFlow';
+import { MyBetsSection } from './Bets';
 import { fichierVersJpegBase64 } from './imageUtils';
 import {
   normalizeAllBets, betsForAccount, computeAccountBalance,
@@ -81,44 +81,14 @@ function nomCompte(a, t) {
 }
 
 
-// ===================== Conteneur generique feuille du bas (mobile) / modale centree (desktop) ====
-
-function SheetOrModal({ title, onClose, children, maxWidth = 440 }) {
-  const isMobile = useIsMobile();
-  if (isMobile) {
-    return <BottomSheet onClose={onClose} title={title}>{children}</BottomSheet>;
-  }
-  return createPortal(
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 2300, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div onClick={e => e.stopPropagation()} style={{ width: '100%', maxWidth: `${maxWidth}px`, maxHeight: '85vh', overflowY: 'auto', backgroundColor: 'var(--c-111)', border: '1px solid var(--c-222)', borderRadius: '18px', padding: '20px', boxShadow: '0 20px 60px rgba(0,0,0,0.5)', boxSizing: 'border-box' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-          <span style={{ fontSize: '16px', fontWeight: '800', color: 'var(--c-white)' }}>{title}</span>
-          <button onClick={onClose} aria-label="Fermer" style={{ width: '30px', height: '30px', minHeight: '30px', borderRadius: '50%', border: '1px solid var(--c-222)', background: 'none', color: 'var(--c-888)', cursor: 'pointer', fontSize: '14px' }}>✕</button>
-        </div>
-        {children}
-      </div>
-    </div>,
-    document.body
-  );
-}
+// SheetOrModal/AddAccountSheet vivent desormais dans src/AddAccountSheet.js (importes plus haut)
+// pour eviter un cycle Bankroll.js -> Bets.js -> Bankroll.js (Bets.js importait AddAccountSheet
+// d'ici ; Bankroll.js importe maintenant MyBetsSection depuis Bets.js, voir ce fichier).
 
 const inputStyle = { width: '100%', padding: '11px 14px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', fontSize: '14px', boxSizing: 'border-box', outline: 'none' };
 const labelStyle = { color: 'var(--c-555)', fontSize: '12px', marginBottom: '6px', fontWeight: '500' };
 const primaryBtn = { padding: '12px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '12px', cursor: 'pointer', fontSize: '14px', fontWeight: '700' };
 const secondaryBtn = { padding: '11px 20px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' };
-
-// ===================== Ajouter un compte =====================
-// Le formulaire lui-meme (AddAccountBody) vit dans son propre fichier (src/AddAccountBody.js)
-// pour que src/Home.js puisse le reutiliser sans importer Bankroll.js (voir ce fichier pour le
-// detail du cycle evite).
-
-export function AddAccountSheet({ t, utilisateur, existingKinds, onClose, onCreated }) {
-  return (
-    <SheetOrModal title={t('bank_add_account_title')} onClose={onClose}>
-      <AddAccountBody t={t} utilisateur={utilisateur} existingKinds={existingKinds} onCreated={onCreated} />
-    </SheetOrModal>
-  );
-}
 
 // ===================== Renommer =====================
 
@@ -294,7 +264,7 @@ function AccountCard({ t, account, hideAmounts, onOpen, onRename, onArchive, onU
 
 // ===================== Vue d'ensemble =====================
 
-export function BankrollOverview({ t, lang, utilisateur, accounts, archivedAccounts, onSelectAccount, onBack, onChanged }) {
+export function BankrollOverview({ t, lang, utilisateur, accounts, archivedAccounts, onSelectAccount, onBack, onChanged, scrollToMyBets, onConsumedScrollToMyBets }) {
   const isMobile = useIsMobile();
   const [hideAmounts, setHideAmounts] = useState(() => readHideAmounts());
   const [showAddAccount, setShowAddAccount] = useState(false);
@@ -303,6 +273,31 @@ export function BankrollOverview({ t, lang, utilisateur, accounts, archivedAccou
   const [mode, setMode] = useState('value');
 
   function toggleHide() { setHideAmounts(prev => { writeHideAmounts(!prev); return !prev; }); }
+
+  // Defile jusqu'a la section "My Bets" apres une redirection depuis l'ancienne adresse /paris
+  // (voir src/App.js) -- MyBetsSection fait son propre chargement reseau (voir ce fichier), donc
+  // son id peut ne pas encore exister au tout premier rendu : quelques tentatives espacees plutot
+  // qu'un seul essai immediat, consomme (onConsumedScrollToMyBets) des que trouve ou apres un
+  // nombre d'essais raisonnable pour ne jamais rester bloque a re-essayer indefiniment.
+  useEffect(() => {
+    if (!scrollToMyBets) return undefined;
+    let tentatives = 0;
+    let annule = false;
+    function essayer() {
+      if (annule) return;
+      const el = document.getElementById('mybets-section');
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        onConsumedScrollToMyBets?.();
+        return;
+      }
+      tentatives += 1;
+      if (tentatives < 20) setTimeout(essayer, 100);
+      else onConsumedScrollToMyBets?.();
+    }
+    essayer();
+    return () => { annule = true; };
+  }, [scrollToMyBets, onConsumedScrollToMyBets]);
 
   const allBetsCombined = useMemo(() => accounts.flatMap(a => a.bets), [accounts]);
   const allTransactionsCombined = useMemo(() => accounts.flatMap(a => a.transactions), [accounts]);
@@ -410,6 +405,12 @@ export function BankrollOverview({ t, lang, utilisateur, accounts, archivedAccou
       {showAddAccount && (
         <AddAccountSheet t={t} utilisateur={utilisateur} existingKinds={existingKinds} onClose={() => setShowAddAccount(false)} onCreated={() => { setShowAddAccount(false); onChanged(); }} />
       )}
+
+      {/* "My Bets" (ex-onglet de navigation "Bets", fusionne ici le 20 decembre 2026) : juste en
+          dessous des comptes, meme page, plus jamais une page a part -- voir src/Bets.js. */}
+      <div style={{ marginTop: '28px' }}>
+        <MyBetsSection lang={lang} hideAmounts={hideAmounts} onToggleHide={toggleHide} onBetsChanged={onChanged} />
+      </div>
     </div>
   );
 }
@@ -811,7 +812,7 @@ export function AccountDetail({ t, lang, utilisateur, account, accounts, onBack,
 
 // ===================== Page principale (chargement des donnees, choix de l'ecran) =====================
 
-export function BankrollPage({ utilisateur, onBack, lang = 'en' }) {
+export function BankrollPage({ utilisateur, onBack, lang = 'en', scrollToMyBets, onConsumedScrollToMyBets }) {
   const t = getT(lang);
   const [accounts, setAccounts] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -875,6 +876,8 @@ export function BankrollPage({ utilisateur, onBack, lang = 'en' }) {
       onSelectAccount={setSelectedAccountId}
       onBack={onBack}
       onChanged={charger}
+      scrollToMyBets={scrollToMyBets}
+      onConsumedScrollToMyBets={onConsumedScrollToMyBets}
     />
   );
 }

@@ -1,6 +1,15 @@
+import { useState } from 'react';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { getT } from './i18n';
-import { BetsPage, dayKeyForBet, groupBetsByDay, dayGroupLabel } from './Bets';
+import { MyBetsSection, dayKeyForBet, groupBetsByDay, dayGroupLabel } from './Bets';
+
+// MyBetsSection recoit desormais hideAmounts/onToggleHide en props (preference partagee avec le
+// reste de la page Bankroll, voir src/Bankroll.js:BankrollOverview) -- ce harnais reproduit l'etat
+// local que porterait le vrai parent, pour les tests qui exercent le bouton oeil.
+function BetsHarness(props) {
+  const [hideAmounts, setHideAmounts] = useState(false);
+  return <MyBetsSection {...props} hideAmounts={hideAmounts} onToggleHide={() => setHideAmounts(h => !h)} />;
+}
 
 jest.mock('./useIsMobile', () => ({ useIsMobile: jest.fn(() => false) }));
 jest.mock('./imageUtils', () => ({ fichierVersJpegBase64: jest.fn() }));
@@ -85,7 +94,7 @@ describe('dayKeyForBet / groupBetsByDay / dayGroupLabel', () => {
 // ===================== Etat vide =====================
 
 test('etat vide : aucun pari du tout -> message + bouton "Ajouter un pari"', async () => {
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText(t('bets_empty_title'))).toBeInTheDocument());
   expect(screen.getAllByText(t('bets_add_btn')).length).toBeGreaterThan(0);
 });
@@ -95,7 +104,7 @@ test('etat vide filtre : des paris existent mais aucun ne correspond au filtre d
     { id: 'b1', account_id: 'acc1', bookmaker: 'Betway', mise: 50, cote: 2, statut: 'pending', equipe: 'MTL', adversaire: 'TOR', created_at: '2026-11-10' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
 
   fireEvent.click(screen.getByRole('button', { name: t('bets_filter_status_label') }));
@@ -113,7 +122,7 @@ test('filtre de statut : "Gagné" ne garde que les paris gagnes', async () => {
     { id: 'b2', account_id: 'acc1', bookmaker: 'Betway', mise: 20, cote: 1.8, statut: 'perdu', resultat: -20, equipe: 'BOS', adversaire: 'NYR', verified_at: '2026-11-11' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
   expect(screen.getByText('BOS vs NYR')).toBeInTheDocument();
 
@@ -130,7 +139,7 @@ test('filtre de compte : ne garde que les paris du compte selectionne', async ()
     { id: 'b2', account_id: 'acc2', bookmaker: null, mise: 20, cote: 1.8, statut: 'pending', equipe: 'BOS', adversaire: 'NYR', created_at: '2026-11-11' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
 
   fireEvent.click(screen.getByRole('button', { name: t('bets_filter_account_label') }));
@@ -146,7 +155,7 @@ test('filtre de type de pari : "Joueur" ne garde que les props joueur', async ()
     { id: 'b2', account_id: 'acc1', bookmaker: 'Betway', mise: 20, cote: 1.8, statut: 'pending', type_bet: 'Moneyline', equipe: 'BOS', adversaire: 'NYR', created_at: '2026-11-11' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('BOS vs NYR')).toBeInTheDocument());
 
   fireEvent.click(screen.getByRole('button', { name: t('bets_filter_kind_label') }));
@@ -163,7 +172,7 @@ test('mode masque : le bouton oeil remplace les montants par des points, jamais 
     { id: 'b1', account_id: 'acc1', bookmaker: 'Betway', mise: 50, cote: 2, statut: 'pending', equipe: 'MTL', adversaire: 'TOR', created_at: '2026-11-10' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
   expect(screen.getAllByText(t('home_active_badge')).length).toBeGreaterThan(0);
 
@@ -179,7 +188,7 @@ test('reglement "Gagne" depuis le panneau de detail met a jour le statut/resulta
     { id: 'b1', account_id: 'acc1', bookmaker: 'Betway', mise: 50, cote: 2, statut: 'pending', equipe: 'MTL', adversaire: 'TOR', created_at: '2026-11-10' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
 
   fireEvent.click(screen.getByText('MTL vs TOR'));
@@ -206,7 +215,7 @@ test('reglement "Annule" force le resultat a 0 (mise remboursee, ni gagnant ni p
     { id: 'b1', account_id: 'acc1', bookmaker: 'Betway', mise: 50, cote: 2, statut: 'pending', equipe: 'MTL', adversaire: 'TOR', created_at: '2026-11-10' },
   ];
   setupSupabase();
-  render(<BetsPage lang="fr" />);
+  render(<BetsHarness lang="fr" />);
   await waitFor(() => expect(screen.getByText('MTL vs TOR')).toBeInTheDocument());
 
   fireEvent.click(screen.getByText('MTL vs TOR'));

@@ -5,27 +5,34 @@ import { useIsMobile } from './useIsMobile';
 import { fichierVersJpegBase64 } from './imageUtils';
 import BetImportFlow from './BetImportFlow';
 import BetDetailSheet from './BetDetailSheet';
-import { AddAccountSheet } from './Bankroll';
+import { AddAccountSheet } from './AddAccountSheet';
 import { DropdownPill } from './DropdownPill';
 import { BottomSheet } from './BottomSheet';
 import { BetRow } from './BetRow';
 import { MaskedDots } from './MaskedDots';
 import { ShareStatsButton } from './ShareStats';
-import { readHideAmounts, writeHideAmounts } from './Home';
 import {
   normalizeAllBets, betsForAccount, pendingBets, refDateForBet, isWithinPeriod,
-  computeAtRisk, computeROI, computeWinRate, computeGlobalBankroll, computeAccountBalance,
+  computeAtRisk, computeWinRate, computeGlobalBankroll, computeAccountBalance,
 } from './bankrollCalc';
 
-// ===================== Onglet Paris (Bets) : refonte style Wealthsimple =====================
-// Reutilise les memes composants que Home.js/Bankroll.js/PerformanceInsights.js (deja refaits) :
-// DropdownPill (filtres), BottomSheet (feuille mobile, "Filtres" + detail), BetRow (ligne de
-// pari partagee), MaskedDots/readHideAmounts (mode oeil), BetImportFlow+AddAccountSheet (flux
-// d'ajout de pari existant), ShareStatsButton (partage). Aucune nouvelle logique de solde : le
-// reglement (gagne/perdu/annule) se limite a changer le statut/resultat du pari en base -- le
-// solde de chaque compte reste TOUJOURS derive (src/bankrollCalc.js:computeAccountBalance),
-// jamais stocke/mis a jour manuellement (contrairement a l'ancien src/Dashboard.js qui touchait
-// encore la table `bankroll` historique, morte depuis le passage aux comptes multiples).
+// ===================== Section "My Bets" de la page Bankroll (fusion du 20 decembre 2026) ========
+// Ex-onglet de navigation "Bets" a part entiere (src/App.js) -- desormais une SECTION sous
+// "Accounts" dans src/Bankroll.js:BankrollOverview, plus aucune page/onglet dedie. Reutilise les
+// memes composants que Home.js/Bankroll.js/PerformanceInsights.js (deja refaits) : DropdownPill
+// (filtres), BottomSheet (feuille mobile, "Filtres" + detail), BetRow (ligne de pari partagee),
+// MaskedDots (mode oeil), BetImportFlow+AddAccountSheet (flux d'ajout de pari existant),
+// ShareStatsButton (partage). `hideAmounts`/`onToggleHide` arrivent desormais en PROPS (au lieu
+// d'un useState local lisant readHideAmounts()) : une seule preference partagee avec le reste de
+// la page Bankroll (hero + cartes de comptes), plus de duplication d'etat qui pouvait diverger
+// tant que la page n'etait pas rechargee. `onBetsChanged` (optionnel) est appele en plus du
+// rechargement local apres toute mutation (reglement/suppression/edition/import/nouveau compte) :
+// permet au parent (BankrollOverview) de rafraichir les cartes de comptes, dont le solde depend
+// aussi des paris. Aucune nouvelle logique de solde : le reglement (gagne/perdu/annule) se limite
+// a changer le statut/resultat du pari en base -- le solde de chaque compte reste TOUJOURS derive
+// (src/bankrollCalc.js:computeAccountBalance), jamais stocke/mis a jour manuellement
+// (contrairement a l'ancien src/Dashboard.js qui touchait encore la table `bankroll` historique,
+// morte depuis le passage aux comptes multiples).
 
 export const BETS_PERIODS = ['1d', '1w', '1m', '3m', '6m', 'ytd', '1y', 'all'];
 const PAGE_SIZE = 20;
@@ -239,7 +246,7 @@ function BetsList({ t, lang, groups, hideAmounts, onOpenBet, hasMore, onSeeMore 
 
 // ===================== Composant principal =====================
 
-export function BetsPage({ lang = 'en' }) {
+export function MyBetsSection({ lang = 'en', hideAmounts, onToggleHide, onBetsChanged }) {
   const t = getT(lang);
   const isMobile = useIsMobile();
 
@@ -251,7 +258,6 @@ export function BetsPage({ lang = 'en' }) {
   const [loading, setLoading] = useState(true);
   const [erreurAction, setErreurAction] = useState('');
 
-  const [hideAmounts, setHideAmounts] = useState(() => readHideAmounts());
   const [period, setPeriod] = useState('all');
   const [status, setStatus] = useState('all');
   const [accountId, setAccountId] = useState('all');
@@ -264,8 +270,6 @@ export function BetsPage({ lang = 'en' }) {
   const [erreurImport, setErreurImport] = useState('');
   const [accountSheetResolve, setAccountSheetResolve] = useState(null);
   const fileInputRef = useRef(null);
-
-  function toggleHide() { setHideAmounts(prev => { writeHideAmounts(!prev); return !prev; }); }
 
   function signalerErreur(contexte, error) {
     console.error(contexte, error);
@@ -316,6 +320,7 @@ export function BetsPage({ lang = 'en' }) {
       setErreurAction('');
       setSelectedBet(null);
       chargerDonnees();
+      onBetsChanged?.();
     } catch (err) { signalerErreur('marquerStatut', err); }
   }
 
@@ -328,6 +333,7 @@ export function BetsPage({ lang = 'en' }) {
       setErreurAction('');
       setSelectedBet(null);
       chargerDonnees();
+      onBetsChanged?.();
     } catch (err) { signalerErreur('supprimer', err); }
   }
 
@@ -339,6 +345,7 @@ export function BetsPage({ lang = 'en' }) {
       setErreurAction('');
       setSelectedBet(null);
       chargerDonnees();
+      onBetsChanged?.();
     } catch (err) { signalerErreur('modifier', err); }
   }
 
@@ -348,6 +355,7 @@ export function BetsPage({ lang = 'en' }) {
     if (error) { signalerErreur('importerBetAuto', error); return null; }
     setErreurAction('');
     chargerDonnees();
+    onBetsChanged?.();
     return inseree;
   }
 
@@ -405,7 +413,6 @@ export function BetsPage({ lang = 'en' }) {
   const pendingInScope = useMemo(() => pendingBets(scopedBets), [scopedBets]);
   const activeCount = pendingInScope.length;
   const atRiskAmount = computeAtRisk(scopedBets);
-  const roi = computeROI(scopedBets);
   const winRate = computeWinRate(scopedBets);
 
   const betsPourPartage = useMemo(() => paris.map(p => ({
@@ -424,16 +431,17 @@ export function BetsPage({ lang = 'en' }) {
 
   useEffect(() => { setVisibleCount(PAGE_SIZE); }, [period, status, accountId, kind]);
 
+  // id toujours present (meme pendant le chargement) : BankrollOverview defile jusqu'a cette
+  // section via document.getElementById('mybets-section') apres une redirection depuis l'ancienne
+  // adresse /paris -- l'id doit exister des le premier rendu, pas seulement une fois charge.
   if (loading) {
-    return <div style={{ padding: '80px', textAlign: 'center', color: 'var(--c-555)' }}>{t('favoris_chargement')}</div>;
+    return <div id="mybets-section" style={{ padding: '80px', textAlign: 'center', color: 'var(--c-555)' }}>{t('favoris_chargement')}</div>;
   }
 
   return (
-    <div className="bets-page">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px', flexWrap: 'wrap', marginBottom: '20px' }}>
-        <div>
-          <h1 style={{ margin: '0 0 4px', fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: '800', letterSpacing: '-0.6px', color: 'var(--c-white)' }}>{t('bets_title')}</h1>
-        </div>
+    <div className="mybets-section" id="mybets-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '14px' }}>
+        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '800' }}>{t('bets_title')}</h3>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <ShareStatsButton t={t} lang={lang} bets={betsPourPartage} bankroll={bankrollGlobal} />
           {!isMobile && (
@@ -452,13 +460,14 @@ export function BetsPage({ lang = 'en' }) {
       )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
-        <button onClick={toggleHide} aria-label={t(hideAmounts ? 'home_show_amounts' : 'home_hide_amounts')} title={t(hideAmounts ? 'home_show_amounts' : 'home_hide_amounts')} style={{ background: 'none', border: '1px solid var(--c-222)', borderRadius: '50%', width: '36px', height: '36px', minHeight: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--c-888)', flexShrink: 0 }}>
+        <button onClick={onToggleHide} aria-label={t(hideAmounts ? 'home_show_amounts' : 'home_hide_amounts')} title={t(hideAmounts ? 'home_show_amounts' : 'home_hide_amounts')} style={{ background: 'none', border: '1px solid var(--c-222)', borderRadius: '50%', width: '36px', height: '36px', minHeight: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--c-888)', flexShrink: 0 }}>
           {hideAmounts ? <IconEye color="var(--c-888)" /> : <IconEyeOff color="var(--c-888)" />}
         </button>
-        <div className="bets-stats-grid" style={{ flex: 1 }}>
+        {/* Pas de carte ROI ici : deja affiche dans l'en-tete de la bankroll juste au-dessus
+            (BankrollOverview:hero) -- jamais le meme chiffre repete deux fois sur la page. */}
+        <div className="mybets-stats-grid" style={{ flex: 1 }}>
           <StatChip label={t('home_stat_active_bets')} value={activeCount} />
           <StatChip label={t('bank_at_risk_label')} value={hideAmounts ? <MaskedDots t={t} /> : `$${atRiskAmount.toFixed(2)}`} />
-          <StatChip label={t('home_stat_roi')} value={hideAmounts ? <MaskedDots t={t} /> : `${roi >= 0 ? '+' : ''}${roi.toFixed(1)}%`} />
           <StatChip label={t('home_stat_win_rate')} value={`${winRate.toFixed(0)}%`} />
         </div>
       </div>
@@ -515,7 +524,7 @@ export function BetsPage({ lang = 'en' }) {
         <AddAccountSheet
           t={t} utilisateur={utilisateur} existingKinds={existingKinds}
           onClose={() => { accountSheetResolve(null); setAccountSheetResolve(null); }}
-          onCreated={(compte) => { setAccounts(prev => [...prev, compte]); accountSheetResolve(compte); setAccountSheetResolve(null); }}
+          onCreated={(compte) => { setAccounts(prev => [...prev, compte]); accountSheetResolve(compte); setAccountSheetResolve(null); onBetsChanged?.(); }}
         />
       )}
 
@@ -545,4 +554,4 @@ export function BetsPage({ lang = 'en' }) {
   );
 }
 
-export default BetsPage;
+export default MyBetsSection;

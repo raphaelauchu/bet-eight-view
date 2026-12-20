@@ -408,3 +408,62 @@ describe('mobile', () => {
     await waitFor(() => expect(screen.getByText('Ajouter de l’argent')).toBeInTheDocument());
   });
 });
+
+// ===================== Fusion "Bets" -> section "My Bets" (20 decembre 2026) =====================
+// L'ancien onglet de navigation "Bets" (src/Bets.js, anciennement BetsPage) vit desormais comme
+// section de la vue d'ensemble Bankroll, juste sous "Comptes" -- plus de page/onglet dedie.
+
+describe('section "My Bets" (fusion de l\'ancien onglet Bets)', () => {
+  test('la section "Mes Paris" apparait sous "Comptes", avec le pari existant et le bouton "Ajouter un pari"', async () => {
+    const { container } = render(<BankrollPage utilisateur={{ id: 'u1' }} onBack={noop} lang="fr" />);
+    await waitFor(() => expect(screen.getByText('Betway')).toBeInTheDocument());
+    // MyBetsSection fait son propre chargement reseau, independant de celui de BankrollPage
+    // (voir src/Bets.js) -- attendre son contenu specifiquement, pas seulement les comptes.
+    await waitFor(() => expect(screen.getByText('Mes Paris')).toBeInTheDocument());
+
+    expect(screen.getByText('MTL vs TOR')).toBeInTheDocument();
+    expect(screen.getAllByText('Ajouter un pari').length).toBeGreaterThan(0);
+
+    // Ordre dans le DOM : "Comptes" avant "Mes Paris" (juste en dessous, jamais au-dessus).
+    const texte = container.textContent;
+    expect(texte.indexOf('Comptes')).toBeLessThan(texte.indexOf('Mes Paris'));
+  });
+
+  test('"Ajouter un pari" depuis Bankroll declenche bien le flux d\'import (choix d\'une capture)', async () => {
+    const { container } = render(<BankrollPage utilisateur={{ id: 'u1' }} onBack={noop} lang="fr" />);
+    await waitFor(() => expect(screen.getByText('Mes Paris')).toBeInTheDocument());
+
+    fireEvent.click(screen.getAllByText('Ajouter un pari')[0]);
+    const fileInput = container.querySelector('input[type="file"]');
+    expect(fileInput).toBeTruthy();
+
+    const fichier = new File(['x'], 'bet.jpg', { type: 'image/jpeg' });
+    fireEvent.change(fileInput, { target: { files: [fichier] } });
+
+    await waitFor(() => expect(screen.getByAltText('screenshot')).toBeInTheDocument());
+  });
+
+  test('masquer le solde (bouton unique, en-tete bankroll) masque aussi les comptes ET "My Bets" simultanement', async () => {
+    render(<BankrollPage utilisateur={{ id: 'u1' }} onBack={noop} lang="fr" />);
+
+    // Avant masquage : solde global et solde des comptes visibles en $, aucun point masque.
+    // Attend aussi "Mes Paris" (chargement reseau independant, voir src/Bets.js) avant de
+    // basculer, sinon le compte de points masques ci-dessous pourrait ignorer ce bloc.
+    await waitFor(() => expect(screen.getByText('$750.00')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Mes Paris')).toBeInTheDocument());
+    expect(screen.getByText('$500.00')).toBeInTheDocument(); // carte Épargne
+    expect(screen.getByText('$250.00')).toBeInTheDocument(); // carte Betway
+    expect(screen.queryByLabelText('Montant masqué')).not.toBeInTheDocument();
+
+    // Clic sur le bouton de l'en-tete bankroll (le premier dans le DOM) -- My Bets a son propre
+    // bouton visible (comme avant la fusion) mais les DEUX pilotent la MEME preference partagee :
+    // cliquer celui du haut doit aussi masquer My Bets, jamais besoin de cliquer les deux.
+    fireEvent.click(screen.getAllByLabelText('Masquer le solde')[0]);
+
+    expect(screen.queryByText('$750.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('$500.00')).not.toBeInTheDocument();
+    expect(screen.queryByText('$250.00')).not.toBeInTheDocument();
+    // Les 3 blocs (bankroll, comptes, My Bets) affichent desormais chacun des points masques.
+    expect(screen.getAllByLabelText('Montant masqué').length).toBeGreaterThanOrEqual(3);
+  });
+});

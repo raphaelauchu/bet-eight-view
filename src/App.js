@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import BetsPage from './Bets';
 import Auth from './Auth';
 import PublicSite from './PublicSite';
 import { AnalysesFlux, RechercheOverlay, FicheJoueurStats, FicheEquipeWS, WS_THEME, useWSTheme, useIsMobile } from './Analyses';
@@ -49,7 +48,7 @@ import { isFeatureEnabled } from './featureFlags';
 import {
   AdminPreviewBadge, SIDEBAR_WIDTH_COMPACT, AppSidebar, BottomNav, MoreSheet,
   IconHamburgerMenu, MOBILE_TOPBAR_HEIGHT, MobileTopBar, ProfileMenuButton,
-  IconHome, IconSearch, IconBarChart, IconTicket, IconWallet, IconStar,
+  IconHome, IconSearch, IconBarChart, IconWallet, IconStar,
 } from './AppNav';
 
 export { useIsAdmin };
@@ -646,7 +645,6 @@ function pushSettingsUrl(subPage) {
 // navigation (performance, admin) n'ont pas de chemin dedie, comme avant ce correctif.
 const CHEMIN_PAR_ONGLET = {
   home: '/',
-  bets: '/paris',
   bankroll: '/bankroll',
   stats: '/analyses',
   pooldraft: '/pool',
@@ -664,10 +662,14 @@ const CHEMIN_PAR_ONGLET = {
 // popstate (voir onPopState plus bas). Un chemin inconnu (ou '/') retombe toujours sur l'accueil,
 // jamais sur Reglages/Profil par defaut. '/classement' : ancienne adresse de Betrics Rank
 // (aujourd'hui /profil/rank), reconnue ici pour que le tout premier rendu affiche deja la bonne
-// page avant que l'effet de redirection ne corrige l'URL (voir plus bas).
+// page avant que l'effet de redirection ne corrige l'URL (voir plus bas). '/paris' : ancienne
+// adresse de l'onglet "Bets", fusionne dans Bankroll le 20 decembre 2026 -- retourne le sentinel
+// 'bets' (qui n'est plus une page reelle) pour que l'effet de redirection dedie (voir plus bas,
+// meme principe que /classement) renvoie vers /bankroll et defile jusqu'a "My Bets".
 function pageFromPathname(pathname) {
   if (pathname === '/profil') return 'profil';
   if (pathname === '/classement') return 'classement';
+  if (pathname === '/paris') return 'bets';
   if (pathname.startsWith('/parametres')) return 'parametres';
   const trouve = Object.entries(CHEMIN_PAR_ONGLET).find(([, chemin]) => chemin === pathname);
   return trouve ? trouve[0] : 'home';
@@ -714,9 +716,17 @@ function AppInner() {
     // Ancienne route des Modeles (liens/signets/menus existants) : redirige vers Analyses, le
     // sous-onglet Modeles est selectionne par l'initialiseur de statsSousOnglet ci-dessous.
     if (pageParam === 'props') return 'stats';
+    // Ancienne route "?page=bets" (si jamais utilisee par un lien/signet existant) : meme
+    // sentinel que pageFromPathname('/paris'), voir l'effet de redirection plus bas.
+    if (pageParam === 'bets') return 'bets';
     if (poolJoinCode) return 'pooldraft';
     return pageFromPathname(window.location.pathname);
   });
+  // Paris/Bankroll fusionnes (20 decembre 2026) : un ancien lien vers "bets" (voir ci-dessus et
+  // l'effet de redirection plus bas) doit non seulement atterrir sur Bankroll, mais aussi y
+  // defiler jusqu'a la section "My Bets" -- ce drapeau porte cette intention jusqu'a ce que
+  // BankrollPage ait pu defiler (voir onGoToBets plus bas et src/Bankroll.js:BankrollOverview).
+  const [pendingScrollToMyBets, setPendingScrollToMyBets] = useState(false);
   const [settingsSubPage, setSettingsSubPage] = useState(() => settingsSubPageFromPath(window.location.pathname));
   // Analyses fusionne desormais Matchs (ex-"Analyses") et Modeles en un seul onglet de nav avec
   // un controle segmente interne (voir plus bas, pres du selecteur NHL/NFL) -- "Modeles" n'est
@@ -1065,6 +1075,14 @@ function AppInner() {
   // Modeles ('props') -- redirige vers Analyses > Modeles, jamais de rendu pour cet etat.
   useEffect(() => {
     if (page === 'props') { setStatsSousOnglet('modeles'); ecrireStatsSousOnglet('modeles'); irVersOnglet('stats'); }
+  }, [page]);
+
+  // Meme filet de securite pour l'ancien onglet "Bets" (fusionne dans Bankroll le 20 decembre
+  // 2026, voir src/Bankroll.js:MyBetsSection) -- toute reference interne/URL qui pointerait
+  // encore vers 'bets' (ancienne adresse /paris, ?page=bets, etc.) retombe sur Bankroll et defile
+  // jusqu'a "My Bets" ; jamais de rendu pour cet etat (voir plus bas, BetsPage n'existe plus).
+  useEffect(() => {
+    if (page === 'bets') { setPendingScrollToMyBets(true); irVersOnglet('bankroll'); }
   }, [page]);
 
   async function handleDeconnexion() {
@@ -1443,20 +1461,23 @@ function AppInner() {
     }
 
     // ===================== Navigation principale (refonte du 14 decembre 2026, corrigee le
-    // 18 decembre 2026 -- voir le resume de la tache qui a introduit ce correctif) =====================
+    // 18 decembre 2026, Bets fusionne dans Bankroll le 20 decembre 2026 -- voir le resume des
+    // taches qui ont introduit ces correctifs) =====================
     // Betrics se concentre sur l'analyse avancee des joueurs et la gestion de bankroll pour la
     // beta/le lancement (voir src/featureFlags.js), mais la navigation elle-meme reste celle
-    // d'avant cette refonte, Pool en moins : Accueil, Recherche, Analyses, Paris, Bankroll, dans
-    // cet ordre, sur bureau ET mobile -- Bets/Bankroll sont desormais directement visibles sur
-    // mobile aussi (plus caches dans "Plus"), Recherche garde son comportement d'avant (ouvre
-    // RechercheOverlay, ne change jamais de page, voir handleSelectTab plus bas). Seul Pool est
-    // cache derriere le drapeau `pool`, jamais supprime.
+    // d'avant cette refonte, Pool en moins et Bets fusionne dans Bankroll en plus : Accueil,
+    // Recherche, Analyses, Bankroll, dans cet ordre, sur bureau ET mobile -- Bankroll est
+    // directement visible sur mobile aussi (plus cache dans "Plus"), Recherche garde son
+    // comportement d'avant (ouvre RechercheOverlay, ne change jamais de page, voir
+    // handleSelectTab plus bas). Seul Pool est cache derriere le drapeau `pool`, jamais
+    // supprime. "Bets" n'est plus un onglet distinct : src/Bankroll.js:MyBetsSection vit
+    // desormais comme section de Bankroll (voir CHEMIN_PAR_ONGLET/pageFromPathname plus haut
+    // pour la redirection de l'ancienne adresse /paris).
     const poolVisible = isFeatureEnabled('pool', { isAdmin });
     const tabsPrincipaux = [
       { id: 'home', label: t('nav_tab_home'), Icon: IconHome },
       { id: 'search', label: t('nav_tab_search'), Icon: IconSearch },
       { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart },
-      { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
     ];
     // 2e groupe (sous un separateur sur la sidebar desktop, dans la feuille "..." sur mobile) --
@@ -1497,7 +1518,7 @@ function AppInner() {
     // de titre de page -- le contenu de chaque page porte deja son propre h1/h2).
     const titresPage = {
       home: t('nav_tab_home'), stats: t('nav_tab_analyses'),
-      profil: t('profile_title'), parametres: t('settings_title'), bets: t('menu_bets'), bankroll: t('menu_bankroll'),
+      profil: t('profile_title'), parametres: t('settings_title'), bankroll: t('menu_bankroll'),
       performance: t('perf_title'), pooldraft: t('nav_tab_pool'), admin: t('menu_admin'), classement: t('nav_tab_rank'),
     };
     const pageTitle = joueurFicheGlobal
@@ -1526,10 +1547,9 @@ function AppInner() {
       <SettingsPage utilisateur={utilisateur} lang={lang} setLang={setLang} onBack={closeProfileOrSettings}
         subPage={settingsSubPage} onOpenSub={openSettingsSub} onCloseSub={closeSettingsSub}
         onLogout={handleDeconnexion} onDeleteAccount={handleDeleteAccount} onOpenLegal={openLegalRoute} />
-    ) : page === 'bets' ? (
-      <BetsPage lang={lang} />
     ) : page === 'bankroll' ? (
-      <BankrollPage utilisateur={utilisateur} onBack={() => irVersOnglet('home')} lang={lang} />
+      <BankrollPage utilisateur={utilisateur} onBack={() => irVersOnglet('home')} lang={lang}
+        scrollToMyBets={pendingScrollToMyBets} onConsumedScrollToMyBets={() => setPendingScrollToMyBets(false)} />
     ) : page === 'performance' ? (
       <PerformanceInsights utilisateur={utilisateur} lang={lang} onBack={() => irVersOnglet('home')} initialPeriod={pendingInsightsPeriod} />
     ) : page === 'pooldraft' ? (
@@ -1575,7 +1595,7 @@ function AppInner() {
     ) : (
       <HomeDashboard
         utilisateur={utilisateur} lang={lang}
-        onGoToProps={() => { choisirStatsSousOnglet('modeles'); irVersOnglet('stats'); }} onGoToAnalytics={() => irVersOnglet('stats')} onGoToBets={() => irVersOnglet('bets')}
+        onGoToProps={() => { choisirStatsSousOnglet('modeles'); irVersOnglet('stats'); }} onGoToAnalytics={() => irVersOnglet('stats')} onGoToBets={() => { setPendingScrollToMyBets(true); irVersOnglet('bankroll'); }}
         onGoToPerformance={(periode) => { setPendingInsightsPeriod(periode || 'all'); setPage('performance'); }}
         onOpenTeamFiche={(equipe) => { if (equipe) { setJoueurFicheGlobal(null); setEquipeFicheGlobal({ equipe, skaters: [] }); } }}
         pendingDepositAccounts={pendingDepositAccounts} onDismissDepositPrompt={() => setPendingDepositAccounts(null)}

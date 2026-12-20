@@ -33,7 +33,7 @@ const path = require('path');
 const FICHIERS_COUVERTS = [
   'Analyses.js', 'HockeyTicker.js', 'DropdownPill.js',
   'Home.js', 'BetRow.js', 'Bankroll.js', 'BankrollCalendar.js', 'WealthsimpleChart.js',
-  'AddAccountBody.js', 'Bets.js', 'BetAutoForm.js', 'BetDetailSheet.js', 'BetImportFlow.js',
+  'AddAccountBody.js', 'AddAccountSheet.js', 'Bets.js', 'BetAutoForm.js', 'BetDetailSheet.js', 'BetImportFlow.js',
   'Favoris.js',
   'SettingsPage.js', 'SecurityPage.js', 'ProfilePage.js', 'ProfileSetup.js',
   'TwoFactorChallenge.js', 'DeleteAccountModal.js',

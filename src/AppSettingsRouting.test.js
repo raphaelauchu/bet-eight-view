@@ -266,27 +266,27 @@ test('quitter Reglages vers Accueil met a jour l\'URL ("/"), un rechargement res
   expect(screen.queryByText('Personal information')).not.toBeInTheDocument();
 });
 
-test('quitter Reglages vers l\'onglet Paris met a jour l\'URL, un rechargement reste sur Paris (pas Reglages)', async () => {
+test('quitter Reglages vers l\'onglet Analyses met a jour l\'URL, un rechargement reste sur Analyses (pas Reglages)', async () => {
   mockSupabaseConnecte();
   const premier = render(<App />);
   await ouvrirMenuProfil();
   fireEvent.click(screen.getByText('Settings'));
   await screen.findByText('Personal information');
 
-  fireEvent.click(screen.getByLabelText('Bets'));
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  fireEvent.click(screen.getByLabelText('Analyses'));
+  await waitFor(() => expect(window.location.pathname).toBe('/analyses'));
 
   premier.unmount();
   render(<App />);
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  await waitFor(() => expect(window.location.pathname).toBe('/analyses'));
   expect(screen.queryByText('Personal information')).not.toBeInTheDocument();
 });
 
-test('bouton retour depuis Reglages ramene a l\'onglet precedent (Paris), pas toujours a l\'accueil', async () => {
+test('bouton retour depuis Reglages ramene a l\'onglet precedent (Analyses), pas toujours a l\'accueil', async () => {
   mockSupabaseConnecte();
   render(<App />);
-  fireEvent.click(await screen.findByLabelText('Bets'));
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  fireEvent.click(await screen.findByLabelText('Analyses'));
+  await waitFor(() => expect(window.location.pathname).toBe('/analyses'));
 
   await ouvrirMenuProfil();
   fireEvent.click(screen.getByText('Settings'));
@@ -294,7 +294,7 @@ test('bouton retour depuis Reglages ramene a l\'onglet precedent (Paris), pas to
   expect(window.location.pathname).toBe('/parametres');
 
   simulateBack();
-  await waitFor(() => expect(window.location.pathname).toBe('/paris'));
+  await waitFor(() => expect(window.location.pathname).toBe('/analyses'));
   await waitFor(() => expect(screen.queryByText('Personal information')).not.toBeInTheDocument());
 });
 

@@ -18,9 +18,10 @@ jest.mock('./supabase', () => ({
 const { supabase } = require('./supabase');
 
 // Mock de requete chainable (select/eq/order/...) qui se resout en `result` -- meme pattern que
-// Bankroll.test.js/Home.test.js -- pour que BankrollPage/BetsPage (rendues en entier quand on
-// navigue vers "Bankroll"/"Bets" depuis le sheet "More", voir plus bas) ne plantent jamais sur un
-// enchainement de methodes non mocke (ex. .eq().order()), meme si le resultat reste vide.
+// Bankroll.test.js/Home.test.js -- pour que BankrollPage (rendue en entier quand on navigue vers
+// "Bankroll" depuis le sheet "More", voir plus bas -- inclut desormais sa section "My Bets",
+// src/Bets.js:MyBetsSection, fusionnee le 20 decembre 2026) ne plante jamais sur un enchainement
+// de methodes non mocke (ex. .eq().order()), meme si le resultat reste vide.
 function mockQuery(result) {
   const q = {
     select: () => q, eq: () => q, order: () => q, neq: () => q, in: () => q, gt: () => q, gte: () => q, is: () => q,
@@ -41,9 +42,10 @@ jest.mock('./Analyses', () => ({
   useIsMobile: jest.fn(() => false),
 }));
 jest.mock('./Modeles', () => () => <div>MODELES_STUB</div>);
-// BankrollPage/BetsPage (rendues en entier quand on navigue vers "Bankroll"/"Bets" depuis le
-// sheet "More", voir plus bas) importent aussi readHideAmounts/writeHideAmounts/MaskedDots de ce
-// module -- il faut les reexporter ici, sinon le mock de HomeDashboard les rend undefined.
+// BankrollPage (rendue en entier quand on navigue vers "Bankroll", voir plus bas -- importe
+// aussi MyBetsSection depuis src/Bets.js pour sa section "My Bets") importe egalement
+// readHideAmounts/writeHideAmounts/MaskedDots de ce module -- il faut les reexporter ici, sinon
+// le mock de HomeDashboard les rend undefined.
 jest.mock('./Home', () => ({
   HomeDashboard: () => <div>HOME_STUB</div>,
   readHideAmounts: () => false,
@@ -176,7 +178,7 @@ test('plus d\'onglet "Models" dans la navigation principale (fusionne dans Analy
 // visibles sur mobile aussi (plus caches dans "Plus"). Seul Pool est cache (jamais supprime)
 // derriere le drapeau `pool`, visible seulement pour un admin (avec le badge "Admin preview").
 
-test('sidebar desktop, utilisateur normal : Accueil/Recherche/Analyses/Paris/Bankroll directement visibles (ordre d\'avant la refonte), pas de Pool, pas de separateur', async () => {
+test('sidebar desktop, utilisateur normal : Accueil/Recherche/Analyses/Bankroll directement visibles (ordre d\'avant la refonte), pas de Pool, pas de separateur', async () => {
   mockConnecte();
   const { container } = render(<App />);
   await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
@@ -184,7 +186,7 @@ test('sidebar desktop, utilisateur normal : Accueil/Recherche/Analyses/Paris/Ban
   expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bankroll', 'Settings']);
 
   // Aucun separateur (tabsSecondaires vide pour un utilisateur normal -- rien a separer).
   expect(container.querySelector('div[style*="width: 28px"]')).not.toBeInTheDocument();
@@ -196,7 +198,7 @@ test('sidebar desktop, ADMIN : Pool reapparait (groupe secondaire, separateur) a
   await waitFor(() => expect(screen.getByLabelText('Pool')).toBeInTheDocument());
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'Pool', 'Settings']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bankroll', 'Pool', 'Settings']);
 
   const separateur = container.querySelector('div[style*="width: 28px"]');
   expect(separateur).toBeInTheDocument();
@@ -210,14 +212,14 @@ test('sidebar desktop, ADMIN : Pool reapparait (groupe secondaire, separateur) a
   expect(boutonPool.closest('.sb-item').querySelector('.sb-tooltip')).toHaveTextContent('Admin preview');
 });
 
-test('bottom nav mobile, utilisateur normal : Accueil/Recherche/Analyses/Paris/Bankroll directement visibles (meme ordre qu\'avant la refonte), pas de "More"', async () => {
+test('bottom nav mobile, utilisateur normal : Accueil/Recherche/Analyses/Bankroll directement visibles (meme ordre qu\'avant la refonte), pas de "More"', async () => {
   useIsMobile.mockReturnValue(true);
   mockConnecte();
   render(<App />);
   await waitFor(() => expect(screen.getByLabelText('Home')).toBeInTheDocument());
 
   const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(Boolean).filter(l => l !== 'Betrics' && l !== 'Settings');
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll']);
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bankroll']);
   expect(screen.queryByLabelText('More')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('Pool')).not.toBeInTheDocument();
 
@@ -241,8 +243,8 @@ test('bottom nav mobile, ADMIN : un 6e onglet "More" reapparait ; son sheet cont
   render(<App />);
   await waitFor(() => expect(screen.getByLabelText('More')).toBeInTheDocument());
 
-  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'More'].includes(l));
-  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bets', 'Bankroll', 'More']);
+  const libelles = screen.getAllByRole('button').map(b => b.getAttribute('aria-label')).filter(l => ['Home', 'Search', 'Analyses', 'Bankroll', 'More'].includes(l));
+  expect(libelles).toEqual(['Home', 'Search', 'Analyses', 'Bankroll', 'More']);
   expect(screen.getByLabelText('More').querySelector('svg line')).toBeInTheDocument(); // icone hamburger (3 lignes), pas 3 points
 
   fireEvent.click(screen.getByLabelText('More'));
