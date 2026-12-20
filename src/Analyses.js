@@ -3336,12 +3336,14 @@ function AnneauMatchup({ pourcentage, taille = 120, epaisseur = 10 }) {
 // couleur de la stat (memes couleurs que les onglets des lignes maison) ; l'ecart en % est vert au-dessus,
 // orange en dessous. Sous 5 matchs, barres attenuees. Chaque ligne a sa propre echelle (tirs ~3, buts ~0,3).
 const STATS_COMPARAISON = [
-  { champ: 'shots', label: 'Tirs', couleur: '#3b82f6' },
-  { champ: 'goals', label: 'Buts', couleur: '#22c55e' },
-  { champ: 'assists', label: 'Passes', couleur: '#a78bfa' },
-  { champ: 'points', label: 'Points', couleur: '#f97316' },
-  { champ: 'powerPlayPoints', label: 'PPP', couleur: '#eab308' },
+  { champ: 'shots', label: 'Tirs', couleur: '#3b82f6', echelle: 6 },
+  { champ: 'goals', label: 'Buts', couleur: '#22c55e', echelle: 1 },
+  { champ: 'assists', label: 'Passes', couleur: '#a78bfa', echelle: 1.5 },
+  { champ: 'points', label: 'Points', couleur: '#f97316', echelle: 2 },
+  { champ: 'powerPlayPoints', label: 'PPP', couleur: '#eab308', echelle: 1 },
 ];
+// echelle = valeur par match qui remplit la ligne (fixe par stat) : le trait de sa moyenne et la barre se
+// placent sur la meme echelle, donc le trait bouge d'un joueur et d'une stat a l'autre.
 const SAISONS_REFERENCE_COMPARAISON = 2;
 const MIN_MATCHS_COMPARAISON = 5;
 
@@ -3356,19 +3358,18 @@ function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide 
         <div style={{ color: 'var(--c-white)', fontSize: '14px', fontWeight: '800' }}>{titre}</div>
         <div style={{ color: 'var(--c-666)', fontSize: '11px', whiteSpace: 'nowrap' }}>{matchs.length} MJ</div>
       </div>
-      {STATS_COMPARAISON.map(({ champ, label, couleur: couleurStat }) => {
+      {STATS_COMPARAISON.map(({ champ, label, couleur: couleurStat, echelle }) => {
         const v = moy(matchs, champ);
         const m = moy(reference, champ);
-        // Trait de sa moyenne toujours au centre (50 %) : barre a mi-chemin = dans sa moyenne, pleine = 2x sa moyenne.
-        const largeur = m > 0 ? Math.min(v / (2 * m), 1) * 100 : (v > 0 ? 100 : 0);
-        const posTrait = m > 0 ? 50 : 0;
+        const largeur = Math.min(v / echelle, 1) * 100;
+        const posTrait = Math.min(m / echelle, 1) * 100;
         const dessus = v >= m;
         const ecart = m > 0 ? Math.round(((v - m) / m) * 100) : null;
         return (
           <div key={champ} style={{ display: 'grid', gridTemplateColumns: '52px 1fr 96px', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
             <span style={{ color: 'var(--c-888)', fontSize: '12px' }}>{label}</span>
             <div style={{ position: 'relative', height: '16px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '4px' }}>
-              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${largeur}%`, backgroundColor: couleurStat, opacity: petit ? 0.4 : 1, borderRadius: '4px', transition: 'width 0.3s ease' }} />
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${largeur}%`, backgroundColor: couleurStat, borderRadius: '4px', transition: 'width 0.3s ease' }} />
               <div title={`Sa moyenne : ${m.toFixed(2)}`} style={{ position: 'absolute', left: `${posTrait}%`, top: '-4px', bottom: '-4px', width: '2px', backgroundColor: 'var(--c-white)' }} />
             </div>
             <span style={{ textAlign: 'right', fontSize: '12px', whiteSpace: 'nowrap' }}>
