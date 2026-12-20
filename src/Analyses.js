@@ -3333,8 +3333,6 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
   const { chargementGardien, gardienPartant } = useGardienPartant(adversaireAbbrev, seasonId);
 
   const matchsVsGardien = gardienPartant ? matchsVsAdversaire.filter(m => m.gardienAdversaireId === gardienPartant.id) : [];
-  const statsVsGardien = aggregerMatchs(matchsVsGardien, moyennePtsSaison);
-  const statsVsEquipe = aggregerMatchs(matchsVsAdversaire, moyennePtsSaison);
 
   const chargementGoalieH2H = chargementDetails || chargementGardien;
   // Les details enrichis (hits/blocages, score, gardien adverse) arrivent apres le game log de base :
@@ -3429,7 +3427,7 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
               </div>
               <span style={{ color: '#f97316', fontSize: '14px' }}>→</span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px', marginBottom: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px' }}>
               <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
                 <div style={{ fontSize: '16px', fontWeight: '900', color: '#f97316' }}>{gardienPartant.gaa}</div>
                 <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>GAA</div>
@@ -3439,60 +3437,7 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
                 <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>SV%</div>
               </div>
             </div>
-            <div style={{ borderTop: '1px solid var(--c-1a1a1a)', paddingTop: '10px' }}>
-              <div style={{ color: 'var(--c-666)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '0.5px', marginBottom: '8px' }}>HISTORIQUE FACE À CE GARDIEN</div>
-              {chargementGoalieH2H ? (
-                <p style={{ color: 'var(--c-666)', fontSize: '12px', margin: 0 }}>Analyse de l'historique...</p>
-              ) : statsVsGardien.nb === 0 ? (
-                <div style={{ textAlign: 'center', padding: '10px 0' }}>
-                  <div style={{ fontSize: '22px', marginBottom: '4px' }}>🆕</div>
-                  <div style={{ color: 'var(--c-white)', fontWeight: '700', fontSize: '13px' }}>Premier affrontement</div>
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-                  <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-                    <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{statsVsGardien.moy.goals}</div>
-                    <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>B/MATCH · {statsVsGardien.nb} MJ</div>
-                  </div>
-                  <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-                    <div style={{ fontSize: '15px', fontWeight: '900', color: '#f97316' }}>{statsVsGardien.moy.points}</div>
-                    <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>PTS/MATCH</div>
-                  </div>
-                  <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-                    <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{statsVsGardien.moy.shots}</div>
-                    <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>TIRS/MATCH</div>
-                  </div>
-                </div>
-              )}
-            </div>
           </>
-        )}
-      </div>
-
-      <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: pad, marginBottom: '12px' }}>
-        <div style={{ color: 'var(--c-666)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '10px' }}>HISTORIQUE FACE À {adversaireAbbrev}</div>
-        {chargement ? (
-          <p style={{ color: 'var(--c-666)', fontSize: '12px', margin: 0 }}>Chargement...</p>
-        ) : statsVsEquipe.nb === 0 ? (
-          <div style={{ textAlign: 'center', padding: '10px 0' }}>
-            <div style={{ fontSize: '22px', marginBottom: '4px' }}>🆕</div>
-            <div style={{ color: 'var(--c-white)', fontWeight: '700', fontSize: '13px' }}>Premier affrontement</div>
-          </div>
-        ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-            <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-              <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{statsVsEquipe.moy.goals}</div>
-              <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>B/MATCH · {statsVsEquipe.nb} MJ</div>
-            </div>
-            <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-              <div style={{ fontSize: '15px', fontWeight: '900', color: '#f97316' }}>{statsVsEquipe.moy.points}</div>
-              <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>PTS/MATCH</div>
-            </div>
-            <div style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
-              <div style={{ fontSize: '15px', fontWeight: '900', color: 'var(--c-white)' }}>{statsVsEquipe.moy.shots}</div>
-              <div style={{ fontSize: '9px', color: 'var(--c-555)' }}>TIRS/MATCH</div>
-            </div>
-          </div>
         )}
       </div>
 
