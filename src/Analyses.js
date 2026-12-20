@@ -3304,15 +3304,73 @@ function AnneauMatchup({ pourcentage, taille = 120, epaisseur = 10 }) {
   );
 }
 
+// Comparaison face-a-face vs moyenne : une ligne par stat (Tirs, Buts, Passes, Points, PPP).
+// Barre = moyenne par match contre l'adversaire (ou le gardien), trait vertical = moyenne du joueur sur la
+// meme periode (3 dernieres saisons), verte au-dessus / orange en dessous. Sous 5 matchs, barres en gris :
+// l'echantillon est trop petit pour conclure. Chaque ligne a sa propre echelle (tirs ~3, buts ~0,3).
+const STATS_COMPARAISON = [
+  { champ: 'shots', label: 'Tirs' },
+  { champ: 'goals', label: 'Buts' },
+  { champ: 'assists', label: 'Passes' },
+  { champ: 'points', label: 'Points' },
+  { champ: 'powerPlayPoints', label: 'PPP' },
+];
+const MIN_MATCHS_COMPARAISON = 5;
+
+function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide }) {
+  if (chargement) return <p style={{ color: 'var(--c-666)', fontSize: '12px', margin: 0 }}>Chargement...</p>;
+  if (matchs.length === 0) return <p style={{ color: 'var(--c-666)', fontSize: '12px', margin: 0 }}>{messageVide}</p>;
+  const moy = (liste, champ) => (liste.length ? liste.reduce((s, m) => s + (m[champ] || 0), 0) / liste.length : 0);
+  const petit = matchs.length < MIN_MATCHS_COMPARAISON;
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '14px', gap: '8px' }}>
+        <div style={{ color: 'var(--c-white)', fontSize: '14px', fontWeight: '800' }}>{titre}</div>
+        <div style={{ color: 'var(--c-666)', fontSize: '11px', whiteSpace: 'nowrap' }}>{matchs.length} MJ</div>
+      </div>
+      {STATS_COMPARAISON.map(({ champ, label }) => {
+        const v = moy(matchs, champ);
+        const m = moy(reference, champ);
+        const max = Math.max(v, m, 0.01) * 1.35;
+        const dessus = v >= m;
+        const ecart = m > 0 ? Math.round(((v - m) / m) * 100) : null;
+        const couleur = petit ? 'var(--c-555)' : dessus ? '#22c55e' : '#f97316';
+        return (
+          <div key={champ} style={{ display: 'grid', gridTemplateColumns: '52px 1fr 96px', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+            <span style={{ color: 'var(--c-888)', fontSize: '12px' }}>{label}</span>
+            <div style={{ position: 'relative', height: '16px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '4px' }}>
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(v / max) * 100}%`, backgroundColor: couleur, borderRadius: '4px', transition: 'width 0.3s ease' }} />
+              <div title={`Sa moyenne : ${m.toFixed(2)}`} style={{ position: 'absolute', left: `${(m / max) * 100}%`, top: '-4px', bottom: '-4px', width: '2px', backgroundColor: 'var(--c-white)' }} />
+            </div>
+            <span style={{ textAlign: 'right', fontSize: '12px', whiteSpace: 'nowrap' }}>
+              <b style={{ color: 'var(--c-white)' }}>{v.toFixed(2)}</b>
+              {ecart != null && (
+                <span style={{ color: petit ? 'var(--c-666)' : dessus ? '#22c55e' : '#f97316', marginLeft: '6px' }}>{ecart > 0 ? '+' : ''}{ecart} %</span>
+              )}
+            </span>
+          </div>
+        );
+      })}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px', fontSize: '10px', color: 'var(--c-666)' }}>
+        <span><span style={{ display: 'inline-block', width: '2px', height: '10px', backgroundColor: 'var(--c-white)', verticalAlign: '-1px', marginRight: '5px' }} />sa moyenne ({reference.length} MJ, 3 dernières saisons)</span>
+        <span>barre = moyenne par match face à face</span>
+      </div>
+      {petit && (
+        <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--c-666)' }}>
+          Petit échantillon (moins de {MIN_MATCHS_COMPARAISON} matchs) : à prendre comme indication seulement.
+        </div>
+      )}
+    </div>
+  );
+}
+
 function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaison, onBack }) {
   const isMobile = useIsMobile();
   const seasonId = useSaisonCourante();
   const pad = isMobile ? '14px' : '20px';
 
   const [ongletHistorique, setOngletHistorique] = useState('equipe');
-  const [categorieHistorique, setCategorieHistorique] = useState('PTS');
   const [gardienSelectionne, setGardienSelectionne] = useState(null);
-  const [matchDetailSelectionne, setMatchDetailSelectionne] = useState(null);
   const [donutScores, setDonutScores] = useState(null);
 
   useEffect(() => {
@@ -3327,9 +3385,9 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
   const donutInfo = donutScores ? donutScores[String(joueur.id)] : null;
 
   const { data: predictionsData } = usePredictions();
-  const matchupModele = trouverPrediction(predictionsData, { playerId: joueur.id, name: joueur.nom, team: joueur.equipe, opp: adversaireAbbrev })?.matchup || null;
+  const matchupModele = trouverPrediction(predictionsData, { playerId: joueur.id, name: joueur.nom, team: joueur.equipe, opp: adversaireAbbrev, date: prochainMatch?.gameDate })?.matchup || null;
 
-  const { chargement, chargementDetails, matchsVsAdversaire } = useHistoriqueVsAdversaire(joueur.id, adversaireAbbrev, seasonId);
+  const { chargement, chargementDetails, historiqueComplet, matchsVsAdversaire } = useHistoriqueVsAdversaire(joueur.id, adversaireAbbrev, seasonId);
   const { chargementGardien, gardienPartant } = useGardienPartant(adversaireAbbrev, seasonId);
 
   const matchsVsGardien = gardienPartant ? matchsVsAdversaire.filter(m => m.gardienAdversaireId === gardienPartant.id) : [];
@@ -3337,25 +3395,10 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
   const chargementGoalieH2H = chargementDetails || chargementGardien;
   // Les details enrichis (hits/blocages, score, gardien adverse) arrivent apres le game log de base :
   // on attend chargementDetails pour la vue "equipe" des que ces champs peuvent etre affiches/filtres.
-  const chargementHistoriqueEquipe = chargement || chargementDetails;
-  const categoriesDisponibles = CATEGORIES_MATCHUP.filter(c => c.disponiblePour.includes(ongletHistorique));
-  const categorieActive = CATEGORIES_MATCHUP.find(c => c.cle === categorieHistorique) || CATEGORIE_PTS_DEFAUT;
-
-  const changerOngletHistorique = (id) => {
-    setOngletHistorique(id);
-    if (!CATEGORIES_MATCHUP.find(c => c.cle === categorieHistorique)?.disponiblePour.includes(id)) {
-      setCategorieHistorique('PTS');
-    }
-  };
-
   // Navigation interne (apres tous les hooks, meme pattern que FicheJoueur pour matchupOuvert).
   if (gardienSelectionne) {
     return <FicheJoueur joueur={gardienSelectionne} onBack={() => setGardienSelectionne(null)} />;
   }
-  if (matchDetailSelectionne) {
-    return <DetailMatchHistorique match={matchDetailSelectionne} joueurNom={joueur.nom} onBack={() => setMatchDetailSelectionne(null)} />;
-  }
-
   const selectionnerGardien = () => {
     if (!gardienPartant) return;
     setGardienSelectionne({ id: gardienPartant.id, nom: gardienPartant.nom, equipe: adversaireAbbrev, position: 'G', numero: '' });
@@ -3441,40 +3484,30 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
         )}
       </div>
 
-      {/* Historique detaille : liste des matchs, filtrable vs cette equipe / vs ce gardien, par categorie */}
+      {/* Face a face vs moyenne : toutes les stats d'un coup, vs cette equipe ou vs ce gardien */}
       <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-1a1a1a)', padding: pad }}>
-        <div style={{ display: 'flex', gap: '5px', marginBottom: '10px', overflowX: 'auto', paddingBottom: '2px' }}>
+        <div style={{ display: 'flex', gap: '5px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '2px' }}>
           {[['equipe', 'vs Cette Équipe'], ['gardien', 'vs Ce Gardien']].map(([id, label]) => (
-            <button key={id} onClick={() => changerOngletHistorique(id)} style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', backgroundColor: ongletHistorique === id ? '#3b82f6' : 'var(--c-161616)', color: ongletHistorique === id ? 'white' : 'var(--c-888)', fontSize: '12px', fontWeight: ongletHistorique === id ? 'bold' : 'normal', transition: 'background-color 0.2s ease' }}>{label}</button>
-          ))}
-        </div>
-
-        <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', overflowX: 'auto', paddingBottom: '2px' }}>
-          {categoriesDisponibles.map(cat => (
-            <button key={cat.cle} onClick={() => setCategorieHistorique(cat.cle)} style={{ padding: '6px 12px', borderRadius: '7px', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', backgroundColor: categorieHistorique === cat.cle ? '#f97316' : 'var(--c-161616)', color: categorieHistorique === cat.cle ? 'white' : 'var(--c-777)', fontSize: '11px', fontWeight: categorieHistorique === cat.cle ? '700' : '500', transition: 'background-color 0.2s ease' }}>{cat.label}</button>
+            <button key={id} onClick={() => setOngletHistorique(id)} style={{ padding: '8px 14px', borderRadius: '8px', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap', backgroundColor: ongletHistorique === id ? '#3b82f6' : 'var(--c-161616)', color: ongletHistorique === id ? 'white' : 'var(--c-888)', fontSize: '12px', fontWeight: ongletHistorique === id ? 'bold' : 'normal', transition: 'background-color 0.2s ease' }}>{label}</button>
           ))}
         </div>
 
         {ongletHistorique === 'equipe' && (
-          <CategorieHistorique
-            chargement={chargementHistoriqueEquipe}
+          <ComparaisonMoyenne
+            chargement={chargement}
             matchs={matchsVsAdversaire}
-            categorie={categorieActive}
-            moyennePtsSaison={moyennePtsSaison}
+            reference={historiqueComplet}
             titre={`Face à ${adversaireAbbrev}`}
             messageVide="Aucun affrontement contre cette équipe lors des 3 dernières saisons."
-            onSelectMatch={setMatchDetailSelectionne}
           />
         )}
         {ongletHistorique === 'gardien' && (
-          <CategorieHistorique
+          <ComparaisonMoyenne
             chargement={chargementGoalieH2H}
             matchs={matchsVsGardien}
-            categorie={categorieActive}
-            moyennePtsSaison={moyennePtsSaison}
+            reference={historiqueComplet}
             titre={gardienPartant ? `Face à ${gardienPartant.nom}` : 'Face à ce gardien'}
             messageVide="Premier affrontement contre ce gardien lors des 3 dernières saisons."
-            onSelectMatch={setMatchDetailSelectionne}
           />
         )}
       </div>

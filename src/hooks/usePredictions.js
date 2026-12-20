@@ -1,5 +1,5 @@
 // usePredictions.js
-// Lit public/data/predictions_latest.json (produit chaque matin par predict_daily.py).
+// Lit public/data/predictions_latest.json (produit chaque matin par predict_daily.py : matchs du jour + du lendemain).
 // Un seul téléchargement par session : toutes les fiches partagent le même résultat.
 import { useEffect, useState } from 'react';
 
@@ -35,16 +35,18 @@ const normaliser = (s) =>
     .toLowerCase();
 
 // Trouve la prédiction d'un joueur : par ID NHL d'abord, sinon par nom (+ équipe si fournie).
-export function trouverPrediction(data, { playerId, name, team, opp } = {}) {
+// Le fichier contient les matchs du jour ET du lendemain (champ « date » par joueur) : un joueur peut donc
+// apparaître deux fois (deux soirs de suite) -> on filtre sur l'adversaire et, si fournie, la date du match.
+export function trouverPrediction(data, { playerId, name, team, opp, date } = {}) {
   if (!data?.joueurs) return null;
+  const ok = (j) => (!opp || j.opp === opp) && (!date || !j.date || j.date === date);
   let p = null;
-  if (playerId != null) p = data.joueurs.find((j) => String(j.playerId) === String(playerId));
+  if (playerId != null) p = data.joueurs.find((j) => String(j.playerId) === String(playerId) && ok(j));
   if (!p && name) {
     const n = normaliser(name);
-    p = data.joueurs.find((j) => normaliser(j.name) === n && (!team || j.team === team));
+    p = data.joueurs.find((j) => normaliser(j.name) === n && (!team || j.team === team) && ok(j));
   }
-  if (p && opp && p.opp !== opp) return null; // la prédiction ne concerne pas ce matchup
-  return p;
+  return p || null;
 }
 
 export default function usePredictions() {

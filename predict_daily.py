@@ -29,7 +29,7 @@ import json
 import math
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -552,22 +552,40 @@ def main():
         "modele": LIBELLE_MODELE, "variables": TOUTES_VARIABLES, "alertes": alertes, "resultats": modeles,
     })
 
-    print(f"\nMatchs du {date_str}...")
-    matchs = matchs_du_jour(date_str)
-    print(f"  {len(matchs)} matchs")
+    # Matchs du jour ET du lendemain : les probabilités sont visibles dès la veille (au matin), puis
+    # recalculées le matin même avec les matchs de la veille inclus. Mêmes modèles pour les deux dates.
     joueurs, equipes = etat_joueurs(j), etat_equipes(e)
-    preds = predire(matchs, joueurs, equipes, modeles, date_str, tables_h2h(j))
-    print(f"  {len(preds)} joueurs projetés")
+    h2h = tables_h2h(j)
+    demain_str = (aujourd_hui + timedelta(days=1)).isoformat()
+    par_date = {}
+    for d in (date_str, demain_str):
+        print(f"\nMatchs du {d}...")
+        m = matchs_du_jour(d)
+        print(f"  {len(m)} matchs")
+        p = predire(m, joueurs, equipes, modeles, d, h2h)
+        for x in m:
+            x["date"] = d
+        for x in p:
+            x["date"] = d
+        print(f"  {len(p)} joueurs projetés")
+        par_date[d] = (m, p)
+
+    lois = {nom: {"loi": m["loi"], **({"r": m["r"]} if "r" in m else {})} for nom, m in modeles.items()}
+    infos_modele = {"libelle": LIBELLE_MODELE, "version": date_str, "n_lignes": int(len(t)),
+                    "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date()), "lois": lois}
 
     contenu = {
-        "date": date_str, "genere_le": genere,
-        "modele": {"libelle": LIBELLE_MODELE, "version": date_str, "n_lignes": int(len(t)),
-                   "donnees_jusqu_au": str(pd.to_datetime(j["date"]).max().date()),
-                   "lois": {nom: {"loi": m["loi"], **({"r": m["r"]} if "r" in m else {})} for nom, m in modeles.items()}},
-        "matchs": matchs, "joueurs": preds,
+        "date": date_str, "dates": [date_str, demain_str], "genere_le": genere, "modele": infos_modele,
+        "matchs": par_date[date_str][0] + par_date[demain_str][0],
+        "joueurs": par_date[date_str][1] + par_date[demain_str][1],
     }
     ecrire_json(FICHIER_LATEST, contenu)
-    ecrire_json(os.path.join(DOSSIER_HISTO, f"predictions_{date_str}.json"), contenu)
+    # Historique : un fichier par date de match. Celui du lendemain est une projection de la veille,
+    # remplacée demain matin par la version du jour même (c'est elle qui sert aux backtests).
+    for d, (m, p) in par_date.items():
+        ecrire_json(os.path.join(DOSSIER_HISTO, f"predictions_{d}.json"),
+                    {"date": d, "genere_le": genere, "modele": infos_modele, "matchs": m, "joueurs": p,
+                     "projection_veille": d != date_str})
     print("✅ TERMINÉ")
 
 

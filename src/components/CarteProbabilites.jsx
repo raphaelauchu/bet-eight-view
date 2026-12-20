@@ -64,8 +64,10 @@ export default function CarteProbabilites({ playerId, playerName, team, opp, dat
   const [lignes, setLignes] = useState(() => Object.fromEntries(STATS.map((s) => [s.cle, s.defaut])));
   const [info, setInfo] = useState(null); // 'plus' | 'moins' | null : explication ouverte
 
-  const pred = trouverPrediction(data, { playerId, name: playerName, team, opp });
-  const autreJour = data?.date && dateMatch && data.date !== dateMatch;
+  const pred = trouverPrediction(data, { playerId, name: playerName, team, opp, date: dateMatch });
+  const datesDispo = data?.dates || (data?.date ? [data.date] : []);
+  const autreJour = dateMatch && datesDispo.length > 0 && !datesDispo.includes(dateMatch);
+  const projectionVeille = pred?.date && data?.date && pred.date > data.date; // match de demain
 
   const stat = STATS.find((s) => s.cle === statCle);
   const ligne = lignes[statCle];
@@ -186,11 +188,14 @@ export default function CarteProbabilites({ playerId, playerName, team, opp, dat
       {loading ? (
         <p style={sMessage}>Chargement...</p>
       ) : autreJour ? (
-        <p style={sMessage}>Les probabilités de ce match seront calculées le matin du match.</p>
+        <p style={sMessage}>Les probabilités de ce match seront disponibles la veille du match, en matinée.</p>
       ) : error || !pred ? (
         <p style={sMessage}>Aucune projection : joueur absent de l'alignement ou pas encore assez de matchs joués.</p>
       ) : (
         <>
+          {projectionVeille && (
+            <p style={{ ...sMessage, marginBottom: '10px' }}>Projection de la veille : mise à jour le matin du match.</p>
+          )}
           {/* Choix de la statistique */}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
             {STATS.map((s) => (
