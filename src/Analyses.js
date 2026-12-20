@@ -3305,16 +3305,18 @@ function AnneauMatchup({ pourcentage, taille = 120, epaisseur = 10 }) {
 }
 
 // Comparaison face-a-face vs moyenne : une ligne par stat (Tirs, Buts, Passes, Points, PPP).
-// Barre = moyenne par match contre l'adversaire (ou le gardien), trait vertical = moyenne du joueur sur la
-// meme periode (3 dernieres saisons), verte au-dessus / orange en dessous. Sous 5 matchs, barres en gris :
-// l'echantillon est trop petit pour conclure. Chaque ligne a sa propre echelle (tirs ~3, buts ~0,3).
+// Barre = moyenne par match contre l'adversaire (ou le gardien) sur les 3 dernieres saisons (peu de matchs),
+// trait vertical = moyenne du joueur contre toute la ligue sur les 2 dernieres saisons. Couleur de barre =
+// couleur de la stat (memes couleurs que les onglets des lignes maison) ; l'ecart en % est vert au-dessus,
+// orange en dessous. Sous 5 matchs, barres attenuees. Chaque ligne a sa propre echelle (tirs ~3, buts ~0,3).
 const STATS_COMPARAISON = [
-  { champ: 'shots', label: 'Tirs' },
-  { champ: 'goals', label: 'Buts' },
-  { champ: 'assists', label: 'Passes' },
-  { champ: 'points', label: 'Points' },
-  { champ: 'powerPlayPoints', label: 'PPP' },
+  { champ: 'shots', label: 'Tirs', couleur: '#3b82f6' },
+  { champ: 'goals', label: 'Buts', couleur: '#22c55e' },
+  { champ: 'assists', label: 'Passes', couleur: '#a78bfa' },
+  { champ: 'points', label: 'Points', couleur: '#f97316' },
+  { champ: 'powerPlayPoints', label: 'PPP', couleur: '#eab308' },
 ];
+const SAISONS_REFERENCE_COMPARAISON = 2;
 const MIN_MATCHS_COMPARAISON = 5;
 
 function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide }) {
@@ -3328,18 +3330,17 @@ function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide 
         <div style={{ color: 'var(--c-white)', fontSize: '14px', fontWeight: '800' }}>{titre}</div>
         <div style={{ color: 'var(--c-666)', fontSize: '11px', whiteSpace: 'nowrap' }}>{matchs.length} MJ</div>
       </div>
-      {STATS_COMPARAISON.map(({ champ, label }) => {
+      {STATS_COMPARAISON.map(({ champ, label, couleur: couleurStat }) => {
         const v = moy(matchs, champ);
         const m = moy(reference, champ);
         const max = Math.max(v, m, 0.01) * 1.35;
         const dessus = v >= m;
         const ecart = m > 0 ? Math.round(((v - m) / m) * 100) : null;
-        const couleur = petit ? 'var(--c-555)' : dessus ? '#22c55e' : '#f97316';
         return (
           <div key={champ} style={{ display: 'grid', gridTemplateColumns: '52px 1fr 96px', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
             <span style={{ color: 'var(--c-888)', fontSize: '12px' }}>{label}</span>
             <div style={{ position: 'relative', height: '16px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '4px' }}>
-              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(v / max) * 100}%`, backgroundColor: couleur, borderRadius: '4px', transition: 'width 0.3s ease' }} />
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(v / max) * 100}%`, backgroundColor: couleurStat, opacity: petit ? 0.4 : 1, borderRadius: '4px', transition: 'width 0.3s ease' }} />
               <div title={`Sa moyenne : ${m.toFixed(2)}`} style={{ position: 'absolute', left: `${(m / max) * 100}%`, top: '-4px', bottom: '-4px', width: '2px', backgroundColor: 'var(--c-white)' }} />
             </div>
             <span style={{ textAlign: 'right', fontSize: '12px', whiteSpace: 'nowrap' }}>
@@ -3352,8 +3353,8 @@ function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide 
         );
       })}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '4px', fontSize: '10px', color: 'var(--c-666)' }}>
-        <span><span style={{ display: 'inline-block', width: '2px', height: '10px', backgroundColor: 'var(--c-white)', verticalAlign: '-1px', marginRight: '5px' }} />sa moyenne ({reference.length} MJ, 3 dernières saisons)</span>
-        <span>barre = moyenne par match face à face</span>
+        <span><span style={{ display: 'inline-block', width: '2px', height: '10px', backgroundColor: 'var(--c-white)', verticalAlign: '-1px', marginRight: '5px' }} />sa moyenne vs toute la ligue ({reference.length} MJ, {SAISONS_REFERENCE_COMPARAISON} dernières saisons)</span>
+        <span>barre = moyenne par match face à face (3 dernières saisons)</span>
       </div>
       {petit && (
         <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--c-666)' }}>
@@ -3391,10 +3392,12 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
   const { chargementGardien, gardienPartant } = useGardienPartant(adversaireAbbrev, seasonId);
 
   const matchsVsGardien = gardienPartant ? matchsVsAdversaire.filter(m => m.gardienAdversaireId === gardienPartant.id) : [];
+  // Reference du graphique de comparaison : tous ses matchs (toute la ligue) des 2 dernieres saisons.
+  const saisonsReference = getSeasonsRecentes(seasonId, SAISONS_REFERENCE_COMPARAISON);
+  const matchsReference = historiqueComplet.filter(m => saisonsReference.includes(m.seasonId));
 
+  // Le gardien adverse de chaque match vient du boxscore (chargementDetails), charge apres le game log.
   const chargementGoalieH2H = chargementDetails || chargementGardien;
-  // Les details enrichis (hits/blocages, score, gardien adverse) arrivent apres le game log de base :
-  // on attend chargementDetails pour la vue "equipe" des que ces champs peuvent etre affiches/filtres.
   // Navigation interne (apres tous les hooks, meme pattern que FicheJoueur pour matchupOuvert).
   if (gardienSelectionne) {
     return <FicheJoueur joueur={gardienSelectionne} onBack={() => setGardienSelectionne(null)} />;
@@ -3496,7 +3499,7 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
           <ComparaisonMoyenne
             chargement={chargement}
             matchs={matchsVsAdversaire}
-            reference={historiqueComplet}
+            reference={matchsReference}
             titre={`Face à ${adversaireAbbrev}`}
             messageVide="Aucun affrontement contre cette équipe lors des 3 dernières saisons."
           />
@@ -3505,7 +3508,7 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
           <ComparaisonMoyenne
             chargement={chargementGoalieH2H}
             matchs={matchsVsGardien}
-            reference={historiqueComplet}
+            reference={matchsReference}
             titre={gardienPartant ? `Face à ${gardienPartant.nom}` : 'Face à ce gardien'}
             messageVide="Premier affrontement contre ce gardien lors des 3 dernières saisons."
           />
