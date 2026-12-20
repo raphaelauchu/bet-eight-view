@@ -41,6 +41,19 @@
   --color-accent: #f97316;
   --color-positive: #22c55e;
   --color-negative: #ef4444;
+  /* Carte/input "encastre" bleu-gris tres sombre (src/ProfileSetup.js, meme style que
+     src/Onboarding.js) -- distinct de --color-card (gris neutre) : alias direct des anciennes
+     constantes locales CARD_BG/CARD_BORDER pour que ce bloc reste theme-aware sans perdre sa
+     teinte bleutee en sombre. */
+  --color-inset-bg: #121824;
+  --color-inset-border: #232b3a;
+  /* Barres flottantes translucides (src/AppNav.js : BottomNav pilule + MobileTopBar) -- fond
+     sombre fige a l'origine, jamais theme-aware ; sans ca la pastille d'onglet actif (qui, elle,
+     utilise deja var(--c-white)) devient invisible en theme clair (cercle quasi-noir sur fond
+     deja quasi-noir). */
+  --color-bottomnav-bg: rgba(20,20,20,0.92);
+  --color-bottomnav-border: rgba(255,255,255,0.08);
+  --color-topbar-bg: rgba(8,8,8,0.95);
 }
 
 :root[data-theme="light"] {
@@ -73,6 +86,11 @@
   --color-accent: #f97316;
   --color-positive: #15803d;
   --color-negative: #b91c1c;
+  --color-inset-bg: #eef1f6;
+  --color-inset-border: #d7dbe3;
+  --color-bottomnav-bg: rgba(255,255,255,0.85);
+  --color-bottomnav-border: rgba(0,0,0,0.08);
+  --color-topbar-bg: rgba(255,255,255,0.9);
 }
 
 body {
@@ -391,7 +409,7 @@ body {
   align-items: start;
 }
 
-.analyse-col-watchlist, .analyse-col-savedpicks {
+.analyse-col-watchlist {
   position: sticky;
   top: 16px;
   max-height: calc(100vh - 32px);
@@ -4511,6 +4529,12 @@ body {
   min-height: 100dvh;
   width: 100%;
   overflow-x: hidden;
+  /* Fond ambiant (.go2-bg) TOUJOURS sombre (design fixe, independant du theme global de l'app
+     -- voir le bloc d'explication sous @media max-width:767px plus bas, qui ne fixait ce meme
+     --c-white qu'a partir de ce seuil). Sans ce pin, --c-white resout a #141414 en theme clair
+     (:root[data-theme="light"]), rendant tout le texte du parcours guide invisible sur ce fond
+     sombre des 768px et plus -- meme bogue que corrige en mobile, etendu ici au bureau/tablette. */
+  --c-white: #ffffff;
   color: var(--c-white);
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   display: flex;
@@ -4905,13 +4929,10 @@ body {
 @media (max-width: 767px) {
   html { overflow-x: hidden; }
 
-  /* ----- 1) Lisibilite : .go2-shell herite de `color: var(--c-white)` (ligne ~4453), qui VAUT
-     #141414 en theme clair (voir :root[data-theme="light"] tout en haut du fichier) -- fond
-     TOUJOURS sombre de .go2-bg, texte TOUJOURS clair attendu. Redefinir la variable ICI (sur
-     .go2-shell, uniquement sous ce seuil) force sa resolution a #ffffff pour TOUT le sous-arbre
-     (titres, champs, apercu...) sans toucher au bureau ni a la variable globale -- une seule
-     ligne corrige tous les `var(--c-white)` du parcours d'un coup (voir le fond de ce fichier
-     pour la liste des selecteurs concernes). */
+  /* ----- 1) Lisibilite : le meme pin --c-white: #ffffff existe maintenant aussi sur la regle
+     de base .go2-shell (ligne ~4509, corrige pour le bureau/tablette) -- cette redeclaration ICI
+     est donc redondante mais inoffensive (meme valeur), conservee pour ne pas toucher a la
+     cascade existante sous ce seuil. */
   .go2-shell { --c-white: #ffffff; color: #ffffff; }
 
   /* ----- 2) Pas de grande carte sur mobile : les champs/le texte reposent directement sur le

@@ -76,7 +76,7 @@ export function AddAccountBody({ t, utilisateur, existingKinds, onCreated }) {
         <div style={labelStyle}>{t('bank_starting_balance_label')}</div>
         <input style={inputStyle} type="number" min="0" step="0.01" placeholder="0.00" value={soldeDepart} onChange={e => setSoldeDepart(e.target.value)} />
       </div>
-      {erreur && <div style={{ color: '#ef4444', fontSize: '12px' }}>{erreur}</div>}
+      {erreur && <div style={{ color: 'var(--color-negative)', fontSize: '12px' }}>{erreur}</div>}
       <div style={{ display: 'flex', gap: '10px' }}>
         <button onClick={() => setKind(null)} style={secondaryBtn}>{t('back_btn')}</button>
         <button onClick={creer} disabled={saving || (kind === 'other' && !nomAutre.trim())} style={{ ...primaryBtn, flex: 1, opacity: saving ? 0.7 : 1 }}>

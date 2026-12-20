@@ -393,8 +393,8 @@ export function ShareStatsSheet({ t, lang, bets, bankroll, hideAmountsInitial = 
   );
 
   const boutonAction = (
-    <button onClick={partager} style={{ width: '100%', marginTop: '10px', padding: '15px', minHeight: '48px', boxSizing: 'border-box', borderRadius: '12px', border: 'none', backgroundColor: '#0a0a0a', color: 'white', fontSize: '14px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-      <IconShare color="white" size={16} />
+    <button onClick={partager} style={{ width: '100%', marginTop: '10px', padding: '15px', minHeight: '48px', boxSizing: 'border-box', borderRadius: '12px', border: 'none', backgroundColor: 'var(--c-0a0a0a)', color: 'var(--color-text)', fontSize: '14px', fontWeight: '800', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+      <IconShare color="var(--color-text)" size={16} />
       {isMobile ? t('share_cta_share') : t('share_cta_download')}
     </button>
   );

@@ -64,9 +64,6 @@ function mockConnecte({ isAdmin = false } = {}) {
       const resultat = { data: { avatar_url: null, username: 'Alex', first_name: null, last_name: null, profile_completed_at: '2026-01-01T00:00:00.000Z' } };
       return { select: () => ({ eq: () => ({ single: () => Promise.resolve(resultat), maybeSingle: () => Promise.resolve(resultat) }) }) };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     return mockQuery({ data: [], error: null });
   });
   // is_admin() (useIsAdmin, voir src/App.js) : `data` compare strictement a `true` -- un simple
@@ -83,8 +80,8 @@ beforeEach(() => {
   try { window.localStorage.clear(); } catch { /* ignore */ }
 });
 
-test('onglet Analyses : controle segmente Matchs/Modeles, bascule sans changer de page, memorise le dernier choix', async () => {
-  mockConnecte();
+test('onglet Analyses, ADMIN : controle segmente Matchs/Modeles, bascule sans changer de page, memorise le dernier choix', async () => {
+  mockConnecte({ isAdmin: true });
   render(<App />);
 
   await waitFor(() => expect(screen.getByLabelText('Analyses')).toBeInTheDocument());
@@ -108,8 +105,8 @@ test('onglet Analyses : controle segmente Matchs/Modeles, bascule sans changer d
   expect(window.localStorage.getItem('betrics_stats_sous_onglet')).toBe('matchs');
 });
 
-test('?page=props (ancienne route Modeles, liens/signets existants) redirige vers Analyses > Modeles', async () => {
-  mockConnecte();
+test('?page=props (ancienne route Modeles, liens/signets existants) redirige vers Analyses > Modeles, ADMIN', async () => {
+  mockConnecte({ isAdmin: true });
   window.history.pushState({}, '', '/?page=props');
   render(<App />);
 
@@ -118,14 +115,49 @@ test('?page=props (ancienne route Modeles, liens/signets existants) redirige ver
   expect(screen.getByLabelText('Analyses')).toBeInTheDocument(); // bien sur l'onglet Analyses, pas une page a part
 });
 
-test('le dernier onglet Matchs/Modeles choisi est memorise d\'une visite a l\'autre (localStorage)', async () => {
+test('le dernier onglet Matchs/Modeles choisi est memorise d\'une visite a l\'autre (localStorage), ADMIN', async () => {
+  window.localStorage.setItem('betrics_stats_sous_onglet', 'modeles');
+  mockConnecte({ isAdmin: true });
+  render(<App />);
+
+  await waitFor(() => expect(screen.getByLabelText('Analyses')).toBeInTheDocument());
+  fireEvent.click(screen.getByLabelText('Analyses'));
+  await waitFor(() => expect(screen.getByText('MODELES_STUB')).toBeInTheDocument());
+});
+
+// ===================== Modeles reserve aux admins (19 decembre 2026, meme mecanisme que Pool) ====
+test('onglet Analyses, utilisateur normal : pas de controle segmente Matchs/Modeles, matchs affiches directement', async () => {
+  mockConnecte();
+  render(<App />);
+
+  await waitFor(() => expect(screen.getByLabelText('Analyses')).toBeInTheDocument());
+  fireEvent.click(screen.getByLabelText('Analyses'));
+
+  await waitFor(() => expect(screen.getByText('ANALYSES_MATCHS_STUB')).toBeInTheDocument());
+  expect(screen.queryByText('Games')).not.toBeInTheDocument();
+  expect(screen.queryByText('Models')).not.toBeInTheDocument();
+  // La puce NHL / "NFL - Bientot" reste affichee (inchangee), seule la bascule est cachee.
+  expect(screen.getByText('NHL')).toBeInTheDocument();
+});
+
+test('?page=props, utilisateur normal : retombe sur Games, jamais de rendu de Modeles (meme en forcant l\'ancienne route)', async () => {
+  mockConnecte();
+  window.history.pushState({}, '', '/?page=props');
+  render(<App />);
+
+  await waitFor(() => expect(screen.getByText('ANALYSES_MATCHS_STUB')).toBeInTheDocument());
+  expect(screen.queryByText('MODELES_STUB')).not.toBeInTheDocument();
+});
+
+test('utilisateur normal, statsSousOnglet="modeles" force via localStorage (ex-admin, etat manipule) : retombe sur Games', async () => {
   window.localStorage.setItem('betrics_stats_sous_onglet', 'modeles');
   mockConnecte();
   render(<App />);
 
   await waitFor(() => expect(screen.getByLabelText('Analyses')).toBeInTheDocument());
   fireEvent.click(screen.getByLabelText('Analyses'));
-  await waitFor(() => expect(screen.getByText('MODELES_STUB')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('ANALYSES_MATCHS_STUB')).toBeInTheDocument());
+  expect(screen.queryByText('MODELES_STUB')).not.toBeInTheDocument();
 });
 
 test('plus d\'onglet "Models" dans la navigation principale (fusionne dans Analyses)', async () => {

@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { getUrl } from './nhlApi';
 
-// Donnees partagees Picks (saved_picks) / Watchlist (watchlist_items), utilisees par la carte
-// "Holdings/Watchlist" de l'accueil (src/Home.js, HoldingsWatchlistCard) et sa vue agrandie.
-// Reutilise les memes tables que l'onglet Analyses (voir AnalysesFlux dans src/Analyses.js)
-// mais avec sa propre lecture/realtime -- LECTURE + retrait seulement : ajouter un favori ou
-// "placer" un pick reste une action du contexte Analyses (match/joueur), pas dupliquee ici
-// pour ne pas diverger de cette logique.
+// Donnees Watchlist (watchlist_items), utilisees par la carte "Watchlist" de l'accueil
+// (src/Home.js, HoldingsWatchlistCard) et sa vue agrandie. Reutilise la meme table que
+// l'onglet Analyses (voir AnalysesFlux dans src/Analyses.js) mais avec sa propre lecture/
+// realtime -- LECTURE + retrait seulement : ajouter un favori reste une action du contexte
+// Analyses (match/joueur), pas dupliquee ici pour ne pas diverger de cette logique.
 
 export function IconExpand({ color = 'currentColor', size = 16 }) {
   return (
@@ -48,7 +47,6 @@ async function resolverNomJoueur(id) {
 
 export function useFavorisData(utilisateur) {
   const [watchlist, setWatchlist] = useState([]);
-  const [savedPicks, setSavedPicks] = useState([]);
   const [classement, setClassement] = useState([]);
   const [nomsJoueurs, setNomsJoueurs] = useState({});
   const [chargement, setChargement] = useState(true);
@@ -70,20 +68,12 @@ export function useFavorisData(utilisateur) {
       supabase.from('watchlist_items').select('*').eq('user_id', utilisateur.id).order('created_at', { ascending: false })
         .then(({ data }) => { if (!annule) setWatchlist(data || []); });
     }
-    function rechargerPicks() {
-      supabase.from('saved_picks').select('*').eq('user_id', utilisateur.id).eq('status', 'saved').order('created_at', { ascending: false })
-        .then(({ data }) => { if (!annule) setSavedPicks(data || []); });
-    }
     rechargerWatchlist();
-    rechargerPicks();
     setChargement(false);
     const chWatch = supabase.channel(`favoris_watchlist_${utilisateur.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'watchlist_items', filter: `user_id=eq.${utilisateur.id}` }, rechargerWatchlist)
       .subscribe();
-    const chPicks = supabase.channel(`favoris_picks_${utilisateur.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saved_picks', filter: `user_id=eq.${utilisateur.id}` }, rechargerPicks)
-      .subscribe();
-    return () => { annule = true; supabase.removeChannel(chWatch); supabase.removeChannel(chPicks); };
+    return () => { annule = true; supabase.removeChannel(chWatch); };
   }, [utilisateur?.id]);
 
   // Les favoris "joueur" ne stockent que ref_id (id NHL) en base, jamais de nom -- resolu ici
@@ -113,9 +103,8 @@ export function useFavorisData(utilisateur) {
   }
 
   async function retirerWatchlist(item) { await supabase.from('watchlist_items').delete().eq('id', item.id); }
-  async function retirerPick(id) { await supabase.from('saved_picks').delete().eq('id', id); }
 
-  return { watchlist, savedPicks, chargement, libelleWatchlist, retirerWatchlist, retirerPick };
+  return { watchlist, chargement, libelleWatchlist, retirerWatchlist };
 }
 
 const styleTh = { textAlign: 'left', fontSize: '11px', color: 'var(--c-555)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px', padding: '10px 12px', borderBottom: '1px solid var(--c-1a1a1a)', whiteSpace: 'nowrap' };
@@ -123,43 +112,6 @@ const styleTd = { padding: '12px', fontSize: '13px', color: 'var(--c-ccc)', bord
 
 export function EtatVideFavoris({ texte }) {
   return <div style={{ textAlign: 'center', color: 'var(--c-555)', fontSize: '13px', padding: '28px 10px' }}>{texte}</div>;
-}
-
-export function TablePicks({ t, lang, picks, onRemove, chargement }) {
-  if (chargement) return <EtatVideFavoris texte={t('favoris_chargement')} />;
-  if (picks.length === 0) return <EtatVideFavoris texte={t('favoris_picks_vide')} />;
-  return (
-    <div style={{ overflowX: 'auto' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '680px' }}>
-        <thead>
-          <tr>
-            <th style={styleTh}>{t('favoris_col_nom')}</th>
-            <th style={styleTh}>{t('favoris_col_marche')}</th>
-            <th style={styleTh}>{t('favoris_col_ligne')}</th>
-            <th style={styleTh}>{t('favoris_col_cote')}</th>
-            <th style={styleTh}>{t('favoris_col_mise')}</th>
-            <th style={styleTh}>{t('favoris_col_note')}</th>
-            <th style={styleTh}>{t('favoris_col_date')}</th>
-            <th style={styleTh}></th>
-          </tr>
-        </thead>
-        <tbody>
-          {picks.map(p => (
-            <tr key={p.id}>
-              <td style={{ ...styleTd, fontWeight: '600', color: 'var(--c-white)' }}>{p.label}</td>
-              <td style={styleTd}>{p.market || '—'}</td>
-              <td style={styleTd}>{p.line ?? '—'}</td>
-              <td style={styleTd}>{p.odds ?? '—'}</td>
-              <td style={styleTd}>{p.planned_stake != null ? `$${p.planned_stake}` : '—'}</td>
-              <td style={{ ...styleTd, maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.note || '—'}</td>
-              <td style={styleTd}>{new Date(p.created_at).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA')}</td>
-              <td style={styleTd}><button onClick={() => onRemove(p.id)} aria-label={t('favoris_retirer')} style={{ background: 'none', border: 'none', color: 'var(--c-555)', cursor: 'pointer' }}>✕</button></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
 }
 
 export function TableWatchlist({ t, lang, items, libelle, onRemove, chargement }) {

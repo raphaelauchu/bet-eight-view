@@ -73,12 +73,12 @@ function LigneSportsbook({ t, utilisateur, sb, dejaInscrit, onInscrit }) {
       <div style={{ minWidth: 0 }}>
         <div style={{ fontWeight: '700', fontSize: '14px', color: 'var(--c-white)' }}>{sb.nom}</div>
         <div style={{ fontSize: '12px', color: 'var(--c-666)' }}>{t('sportsbook_coming_soon')}</div>
-        {erreur && <div style={{ fontSize: '11px', color: '#ef4444', marginTop: '2px' }}>{t('sportsbook_error')}</div>}
+        {erreur && <div style={{ fontSize: '11px', color: 'var(--color-negative)', marginTop: '2px' }}>{t('sportsbook_error')}</div>}
       </div>
       <button onClick={mePrevenir} disabled={enCours || dejaInscrit}
         style={{
           flexShrink: 0, padding: '9px 16px', minHeight: '38px', boxSizing: 'border-box', borderRadius: '20px', border: 'none',
-          backgroundColor: dejaInscrit ? 'rgba(34,197,94,0.12)' : '#f97316', color: dejaInscrit ? '#22c55e' : 'white',
+          backgroundColor: dejaInscrit ? 'rgba(34,197,94,0.12)' : '#f97316', color: dejaInscrit ? 'var(--color-positive)' : 'white',
           fontSize: '12.5px', fontWeight: '700', cursor: dejaInscrit ? 'default' : 'pointer', opacity: enCours ? 0.6 : 1,
         }}>
         {dejaInscrit ? t('sportsbook_notified') : t('sportsbook_notify_me')}

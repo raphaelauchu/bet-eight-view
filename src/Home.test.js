@@ -122,7 +122,7 @@ function buildGames(n) {
 test('desktop/tablette : etats vides affiches pour holdings/watchlist, calendrier, matchs et idees quand aucune donnee', async () => {
   render(<HomeDashboard utilisateur={{ id: 'u1', email: 'alex@example.com' }} lang="fr" onGoToBets={noop} onOpenTeamFiche={noop} />);
 
-  await waitFor(() => expect(screen.getByText('Aucun pick sauvegardé pour le moment.')).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText('Aucun favori pour le moment.')).toBeInTheDocument());
   await waitFor(() => expect(screen.getByText('Aucun match')).toBeInTheDocument()); // calendrier vide
   expect(screen.getByText('Aucun match ce jour')).toBeInTheDocument(); // carte matchs vide
   await waitFor(() => expect(screen.getByText(/Pas assez de matchs récents/)).toBeInTheDocument());
@@ -164,7 +164,7 @@ test('desktop/tablette : le bandeau "Bonjour" occupe sa propre rangee, hors de l
   expect(grille.contains(bandeau)).toBe(false);
 });
 
-test('desktop/tablette : Picks/Watchlist bascule sans changer de page et branche la vraie donnee watchlist', async () => {
+test('desktop/tablette : la carte Watchlist (sans onglet Picks) branche la vraie donnee watchlist', async () => {
   supabase.from.mockImplementation((table) => {
     if (table === 'watchlist_items') return mockQuery({ data: [{ id: 'w1', kind: 'team', ref_id: 'MTL', created_at: '2026-01-01T00:00:00Z' }], error: null });
     return mockQuery(tableResult(table));
@@ -177,34 +177,29 @@ test('desktop/tablette : Picks/Watchlist bascule sans changer de page et branche
   });
 
   render(<HomeDashboard utilisateur={{ id: 'u1', email: 'alex@example.com' }} lang="fr" onGoToBets={noop} onOpenTeamFiche={noop} />);
-  await waitFor(() => expect(screen.getByText('Aucun pick sauvegardé pour le moment.')).toBeInTheDocument());
-
-  fireEvent.click(screen.getByText('Watchlist'));
+  // Pas de bascule a faire : la carte affiche directement le contenu Watchlist (plus d'onglet Picks).
   await waitFor(() => expect(screen.getByText('Canadiens de Montréal')).toBeInTheDocument());
+  expect(screen.queryByText('Picks')).not.toBeInTheDocument();
 });
 
 // La section "Mes pools" a ete retiree de l'accueil (redesign navigation Wealthsimple) --
 // plus de carte pools/bouton Ouvrir a tester ici ; PoolHub (src/Pool.js) reste inchange.
 
-test('desktop/tablette : masquer le solde masque aussi ROI, paris recents et Picks (points, pas de $)', async () => {
+test('desktop/tablette : masquer le solde masque aussi ROI et paris recents (points, pas de $)', async () => {
   writeHideAmounts(false); // etat initial deterministe, independant de l'ordre d'execution des tests
   supabase.from.mockImplementation((table) => {
     if (table === 'paris') return mockQuery({ data: [{ id: 'p1', statut: 'gagne', profit: 42, mise: 20, date_pari: new Date().toISOString(), match: 'MTL @ TOR', bookmaker: 'bet365', cote: 1.9 }], error: null });
-    if (table === 'saved_picks') return mockQuery({ data: [{ id: 'sp1', label: 'Connor McDavid - O 1.5 pts', market: 'Points', odds: -110, planned_stake: 20, status: 'saved', created_at: '2026-01-01T00:00:00Z' }], error: null });
     return mockQuery(tableResult(table));
   });
 
   render(<HomeDashboard utilisateur={{ id: 'u1', email: 'alex@example.com' }} lang="fr" onGoToBets={noop} onOpenTeamFiche={noop} />);
-  await waitFor(() => expect(screen.getByText(/Connor McDavid/)).toBeInTheDocument());
-  expect(screen.getByText('+$42.00')).toBeInTheDocument();
-  expect(screen.getByText('-110')).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByText('+$42.00')).toBeInTheDocument());
 
   fireEvent.click(screen.getByLabelText('Masquer le solde'));
 
   expect(screen.queryByText('+$42.00')).not.toBeInTheDocument();
-  expect(screen.queryByText('-110')).not.toBeInTheDocument();
-  // ROI + variation du jour + paris recents + Picks : au moins 4 montants masques simultanement
-  expect(screen.getAllByLabelText('Montant masqué').length).toBeGreaterThanOrEqual(4);
+  // ROI + variation du jour + paris recents : au moins 3 montants masques simultanement
+  expect(screen.getAllByLabelText('Montant masqué').length).toBeGreaterThanOrEqual(3);
 });
 
 test('desktop/tablette : les boutons de periode changent le suffixe du texte de variation', async () => {
@@ -423,7 +418,7 @@ test('mobile : une seule colonne qui reutilise les memes cartes que desktop, dan
   expect(titres.indexOf('Paris récents')).toBeLessThan(titres.indexOf('Calendrier'));
   expect(titres.indexOf('Calendrier')).toBeLessThan(titres.indexOf('Matchs ce soir'));
   expect(titres.indexOf('Matchs ce soir')).toBeLessThan(titres.indexOf('Idées du jour'));
-  // Picks/Watchlist (HoldingsWatchlistCard, meme composant que desktop)
+  // Watchlist (HoldingsWatchlistCard, meme composant que desktop)
   expect(screen.getByText('Watchlist')).toBeInTheDocument();
   // Plus aucune trace de l'ancienne mise en page mobile (Kelly, "Bon retour" generique)
   expect(screen.queryByText('Bon retour')).not.toBeInTheDocument();

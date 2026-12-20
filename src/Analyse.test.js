@@ -1,7 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import {
   AnalysesFlux, tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex,
-  buildSearchGroups, readAnalyseState, writeAnalyseState, formFromSavedPick,
+  buildSearchGroups, readAnalyseState, writeAnalyseState,
   buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence, useWSTheme, SelecteurVueMatch,
 } from './Analyses';
@@ -97,17 +97,6 @@ test('readAnalyseState : ignore une valeur corrompue (pas un objet {tabs:[...]})
   expect(readAnalyseState()).toBeNull();
   window.localStorage.setItem('betrics_analyse_tabs_v1', 'pas du json valide {{{');
   expect(readAnalyseState()).toBeNull();
-});
-
-test('formFromSavedPick : pre-remplit le formulaire d\'ajout de pari existant (reutilise)', () => {
-  const pickJoueur = { kind: 'player', ref_id: '123', label: 'Nick Suzuki', line: 1.5, odds: 1.9, planned_stake: 20 };
-  const f1 = formFromSavedPick(pickJoueur);
-  expect(f1.type_bet).toBe('Prop joueur');
-  expect(f1.ligne).toBe(1.5);
-  const pickEquipe = { kind: 'team', ref_id: 'MTL', label: 'Canadiens de Montréal', odds: 2.1 };
-  const f2 = formFromSavedPick(pickEquipe);
-  expect(f2.type_bet).toBe('Moneyline');
-  expect(f2.equipe).toBe('MTL');
 });
 
 // ===================== Fonctions pures : matchup (tendances, H2H, forme) =====================
@@ -223,7 +212,6 @@ beforeEach(() => {
   global.fetch = jest.fn(mockFetch);
   supabase.from.mockImplementation((table) => {
     if (table === 'watchlist_items') return mockQuery({ data: [], error: null });
-    if (table === 'saved_picks') return mockQuery({ data: [], error: null });
     return mockQuery({ data: [], error: null });
   });
   supabase.channel.mockImplementation(() => ({ on: () => ({ subscribe: () => ({}) }) }));
@@ -238,10 +226,10 @@ test('etat vide : calendrier sans match a venir, liste de suivi vide', async () 
   expect(screen.getByText('Aucun favori')).toBeInTheDocument();
 }, 15000);
 
-// Les picks ("paris a faire") ont ete retires de l'interface le 22 decembre 2026 (refonte
-// navigation Analyse) -- plus aucun bouton/panneau a tester ici, voir
-// "picks caches : aucun point d'entree visible" plus bas pour la couverture correspondante.
-// Les tables/fonctions saved_picks restent intactes cote base (reversible).
+// Les picks ("paris a faire") ont ete entierement supprimes du code le 19 decembre 2026
+// (plus de composants/etat/appels Supabase cote Analyse) -- voir "picks supprimes : aucun
+// point d'entree visible" plus bas. La table saved_picks reste intacte cote base (inutilisee,
+// conservee pour decision ulterieure -- voir supabase/migrations/20261111_watchlist_saved_picks.sql).
 
 test('recherche universelle : cherche un joueur, le clic ouvre un onglet', async () => {
   global.fetch = jest.fn((url) => {
@@ -311,7 +299,6 @@ test('ajout/retrait de favori : le bouton etoile insere puis supprime dans watch
   const del = jest.fn(() => mockQuery({ data: null, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'watchlist_items') return { select: () => mockQuery({ data: [], error: null }), insert, delete: () => ({ eq: del }) };
-    if (table === 'saved_picks') return mockQuery({ data: [], error: null });
     return mockQuery({ data: [], error: null });
   });
 
@@ -326,20 +313,13 @@ test('ajout/retrait de favori : le bouton etoile insere puis supprime dans watch
   await waitFor(() => expect(insert).toHaveBeenCalledWith({ user_id: 'u1', kind: 'player', ref_id: '1' }));
 }, 15000);
 
-test('picks caches : aucun point d\'entree visible (bouton "Sauvegarder un pari", panneau "Paris a faire") malgre un pick existant en base', async () => {
+test('picks supprimes : aucun point d\'entree visible (bouton "Sauvegarder un pari", panneau "Paris a faire") et aucune requete vers saved_picks', async () => {
   global.fetch = jest.fn((url) => {
     const u = String(url);
     if (u.includes('search.d3.nhle.com')) {
       return Promise.resolve({ json: () => Promise.resolve([{ playerId: 1, name: 'Nick Suzuki', teamAbbrev: 'MTL', positionCode: 'C' }]) });
     }
     return mockFetch(url);
-  });
-  supabase.from.mockImplementation((table) => {
-    if (table === 'watchlist_items') return mockQuery({ data: [], error: null });
-    if (table === 'saved_picks') {
-      return mockQuery({ data: [{ id: 'pick-1', kind: 'player', ref_id: '1', label: 'Nick Suzuki', market: 'Points', line: 1.5, odds: 1.9, planned_stake: 10, status: 'saved' }], error: null });
-    }
-    return mockQuery({ data: [], error: null });
   });
 
   render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
@@ -352,6 +332,9 @@ test('picks caches : aucun point d\'entree visible (bouton "Sauvegarder un pari"
   expect(screen.queryByText('Sauvegarder un pari')).not.toBeInTheDocument();
   expect(screen.queryByText('Paris a faire')).not.toBeInTheDocument();
   expect(screen.queryByText(/🎯/)).not.toBeInTheDocument();
+  // Le code ne requete plus jamais saved_picks (supprime, pas seulement cache) : aucun appel
+  // supabase.from('saved_picks', ...) ne doit survenir, meme apres ouverture d'une fiche.
+  expect(supabase.from).not.toHaveBeenCalledWith('saved_picks');
 }, 15000);
 
 test('matchup : changement de periode de tendances (L5/L10/Saison) recalcule les stats affichees', async () => {

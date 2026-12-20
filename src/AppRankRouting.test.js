@@ -59,9 +59,6 @@ function mockSupabaseConnecte() {
         upsert: () => Promise.resolve({ error: null }),
       };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     if (table === 'bankroll_accounts') {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
     }

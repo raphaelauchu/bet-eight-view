@@ -5,8 +5,6 @@ import { getUrl, getSOGParPeriode, calcSOGPeriode, getGameLogJoueur, calcStatsPe
 import { useSaisonCourante, construireSaisonReg, construireSaisonPO, formatSaisonLabel, formatAnneeCourte, seasonIdDepuisDate } from './season';
 import { supabase } from './supabase';
 import { getT } from './i18n';
-import { BetAutoForm, champsDBDepuisForm, TYPES_BET, STAT_VALEURS } from './BetAutoForm';
-import { BOOKMAKERS_SUPPORTES } from './bookmakers';
 import HockeyTicker from './HockeyTicker';
 import { USE_LICENSED_NHL_ASSETS } from './brandAssetsConfig';
 import { playerAvatarUri, teamCrestUri, TeamJersey, TeamAbbrevText, PlayerHelmet, GoalieMask } from './BrandAssets';
@@ -313,11 +311,11 @@ function CarteJoueurLigne({ joueur, onSelect, estChaud, isMobile }) {
           <div style={{ fontSize: '8px', color: 'var(--c-555)' }}>B</div>
         </div>
         <div>
-          <div style={{ fontSize: '11px', fontWeight: '900', color: joueur.assists != null ? 'white' : 'var(--c-444)' }}>{joueur.assists ?? '-'}</div>
+          <div style={{ fontSize: '11px', fontWeight: '900', color: joueur.assists != null ? 'var(--color-text)' : 'var(--c-444)' }}>{joueur.assists ?? '-'}</div>
           <div style={{ fontSize: '8px', color: 'var(--c-555)' }}>A</div>
         </div>
         <div>
-          <div style={{ fontSize: '11px', fontWeight: '900', color: joueur.points != null ? 'white' : 'var(--c-444)' }}>{joueur.points ?? '-'}</div>
+          <div style={{ fontSize: '11px', fontWeight: '900', color: joueur.points != null ? 'var(--color-text)' : 'var(--c-444)' }}>{joueur.points ?? '-'}</div>
           <div style={{ fontSize: '8px', color: 'var(--c-555)' }}>PTS</div>
         </div>
       </div>
@@ -839,13 +837,13 @@ function CarteMatchJoueurs({ match, onOpenMatchup }) {
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--c-222)'}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '14px', flex: 1, minWidth: 0 }}>
-        <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '15px', color: '#fff' }} />
+        <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '15px', color: 'var(--color-text)' }} />
         <span style={{ color: 'var(--c-444)', fontWeight: 'bold', fontSize: '13px' }}>VS</span>
-        <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '15px', color: '#fff' }} title="À domicile" />
+        <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '15px', color: 'var(--color-text)' }} title="À domicile" />
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
         {etat === 'LIVE' || etat === 'CRIT'
-          ? <span style={{ backgroundColor: '#1a0000', color: '#ef4444', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>LIVE</span>
+          ? <span style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: 'var(--color-negative)', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>LIVE</span>
           : <span style={{ color: 'var(--c-666)', fontSize: '12px' }}>{heure}</span>}
         <span style={{ color: 'var(--c-444)', fontSize: '11px' }}>→</span>
       </div>
@@ -1287,7 +1285,7 @@ function PageStatsJoueurs({ onSelectJoueur }) {
                   </div>
                   <div style={{ textAlign: 'center', backgroundColor: 'var(--c-111)', borderRadius: '8px', padding: '8px 14px' }}>
                     <div style={{ fontSize: '11px', color: 'var(--c-555)', marginBottom: '2px' }}>Over {p.line} {p.stat}</div>
-                    <div style={{ fontSize: '20px', fontWeight: '900', color: p.prob >= 0.75 ? '#22c55e' : p.prob >= 0.65 ? '#f97316' : 'var(--c-888)', letterSpacing: '-0.5px' }}>{Math.round(p.prob * 100)}%</div>
+                    <div style={{ fontSize: '20px', fontWeight: '900', color: p.prob >= 0.75 ? 'var(--color-positive)' : p.prob >= 0.65 ? '#f97316' : 'var(--c-888)', letterSpacing: '-0.5px' }}>{Math.round(p.prob * 100)}%</div>
                     <div style={{ fontSize: '10px', color: 'var(--c-444)', marginTop: '2px' }}>L5:{Math.round(p.r5*100)}% L10:{Math.round(p.r10*100)}% L20:{Math.round(p.r20*100)}%</div>
                   </div>
                 </div>
@@ -1772,7 +1770,7 @@ function CarteMatchEquipesDetaille({ match, classement, onSelectEquipe }) {
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '3px', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             {etat === 'LIVE' || etat === 'CRIT'
-              ? <span style={{ backgroundColor: '#1a0000', color: '#ef4444', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>LIVE</span>
+              ? <span style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: 'var(--color-negative)', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>LIVE</span>
               : <span style={{ color: 'var(--c-666)', fontSize: '12px' }}>{heure}</span>}
           </div>
           <div style={{ color: '#f97316', fontSize: '11px' }}>{favori} {Math.max(prob1, prob2)}% · {overUnder}</div>
@@ -1795,7 +1793,7 @@ function CarteMatchEquipesDetaille({ match, classement, onSelectEquipe }) {
                   <div style={{ color: 'var(--c-666)', fontSize: '11px' }}>{wins1}V · {losses1}D · {otl1}DP</div>
                 </div>
               </div>
-              {[['Points', pts1, '#f97316'], ['Win%', `${win1}%`, 'white'], ['Goals/G', gf1.toFixed(2), 'white'], ['GA/G', ga1.toFixed(2), 'white']].map(([l, v, c], i) => (
+              {[['Points', pts1, '#f97316'], ['Win%', `${win1}%`, 'var(--color-text)'], ['Goals/G', gf1.toFixed(2), 'var(--color-text)'], ['GA/G', ga1.toFixed(2), 'var(--color-text)']].map(([l, v, c], i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
                   <span style={{ color: 'var(--c-666)', fontSize: '11px' }}>{l}</span>
                   <span style={{ fontWeight: 'bold', color: c, fontSize: '12px' }}>{v}</span>
@@ -1820,7 +1818,7 @@ function CarteMatchEquipesDetaille({ match, classement, onSelectEquipe }) {
                   <div style={{ color: 'var(--c-666)', fontSize: '11px' }}>{wins2}V · {losses2}D · {otl2}DP</div>
                 </div>
               </div>
-              {[['Points', pts2, '#f97316'], ['Win%', `${win2}%`, 'white'], ['Goals/G', gf2.toFixed(2), 'white'], ['GA/G', ga2.toFixed(2), 'white']].map(([l, v, c], i) => (
+              {[['Points', pts2, '#f97316'], ['Win%', `${win2}%`, 'var(--color-text)'], ['Goals/G', gf2.toFixed(2), 'var(--color-text)'], ['GA/G', ga2.toFixed(2), 'var(--color-text)']].map(([l, v, c], i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px' }}>
                   <span style={{ color: 'var(--c-666)', fontSize: '11px' }}>{l}</span>
                   <span style={{ fontWeight: 'bold', color: c, fontSize: '12px' }}>{v}</span>
@@ -1856,7 +1854,7 @@ function CarteMatchEquipesDetaille({ match, classement, onSelectEquipe }) {
               </div>
               <div style={{ backgroundColor: overUnder === 'OVER' ? 'rgba(249,115,22,0.15)' : 'var(--c-1a1a1a)', border: overUnder === 'OVER' ? '1px solid rgba(249,115,22,0.4)' : '1px solid var(--c-222)', borderRadius: '8px', padding: '8px', textAlign: 'center' }}>
                 <div style={{ color: 'var(--c-666)', fontSize: '9px', marginBottom: '2px' }}>Rec.</div>
-                <div style={{ fontSize: '12px', fontWeight: 'bold', color: overUnder === 'OVER' ? '#f97316' : 'white' }}>{overUnder}</div>
+                <div style={{ fontSize: '12px', fontWeight: 'bold', color: overUnder === 'OVER' ? '#f97316' : 'var(--color-text)' }}>{overUnder}</div>
               </div>
             </div>
           </div>
@@ -1875,7 +1873,7 @@ function orangeParTirs(val) {
   return '#E65100';
 }
 
-function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur, lineupDF, saison = construireSaisonReg(seasonIdDepuisDate()), isFavorite, onToggleFavorite, onSavePick }) {
+function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur, lineupDF, saison = construireSaisonReg(seasonIdDepuisDate()), isFavorite, onToggleFavorite }) {
   const isMobile = useIsMobile();
   const [ongletPeriode, setOngletPeriode] = useState('SZN');
   const [ongletShot, setOngletShot] = useState('SZN');
@@ -2172,12 +2170,6 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
             style={{ backgroundColor: 'transparent', color: isFavorite ? '#f97316' : 'var(--c-666)', border: `1px solid ${isFavorite ? '#f97316' : 'var(--c-333)'}`, padding: '7px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', minWidth: '44px', minHeight: '44px' }}
           >{isFavorite ? '★' : '☆'}</button>
         )}
-        {onSavePick && (
-          <button
-            onClick={() => onSavePick({ kind: 'team', ref_id: abbrev, label: nom })}
-            style={{ backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', padding: '7px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', minHeight: '44px' }}
-          >Sauvegarder un pari</button>
-        )}
       </div>
       <div style={{ display: 'flex', gap: '4px', marginBottom: '16px', backgroundColor: 'var(--c-0d0d0d)', borderRadius: '10px', padding: '4px', border: '1px solid var(--c-161616)', width: 'fit-content' }}>
         <button onClick={() => setOngletFiche('stats')} style={{ padding: '8px 18px', borderRadius: '7px', border: 'none', cursor: 'pointer', backgroundColor: ongletFiche === 'stats' ? '#f97316' : 'transparent', color: ongletFiche === 'stats' ? 'white' : 'var(--c-555)', fontSize: '13px', fontWeight: ongletFiche === 'stats' ? '600' : 'normal' }}>Stats</button>
@@ -2194,7 +2186,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ color: '#f97316', fontWeight: 'bold', fontSize: '14px' }}>{pts} pts</span>
             <span style={{ color: 'var(--c-888)', fontSize: '13px' }}>{wins}W · {losses}L · {otl}OT</span>
-            <span style={{ backgroundColor: equipe?.streakCode === 'W' ? 'rgba(249,115,22,0.15)' : 'rgba(239,68,68,0.15)', color: equipe?.streakCode === 'W' ? '#f97316' : '#ef4444', fontSize: '11px', padding: '2px 8px', borderRadius: '20px', fontWeight: 'bold' }}>{streak}</span>
+            <span style={{ backgroundColor: equipe?.streakCode === 'W' ? 'rgba(249,115,22,0.15)' : 'rgba(239,68,68,0.15)', color: equipe?.streakCode === 'W' ? '#f97316' : 'var(--color-negative)', fontSize: '11px', padding: '2px 8px', borderRadius: '20px', fontWeight: 'bold' }}>{streak}</span>
           </div>
         </div>
         <div style={{ textAlign: 'center', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '10px', padding: '10px 14px', border: '1px solid var(--c-222)' }}>
@@ -2240,7 +2232,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
             {ongletPeriode === 'SZN' ? (
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginBottom: '8px' }}>
-                  {[['Pts%', `${ptsPct}%`, '#f97316'], ['Goals/G', (gf / gp).toFixed(2), 'white'], ['GA/G', (ga / gp).toFixed(2), 'white'], ['Diff.', gf - ga > 0 ? `+${gf - ga}` : `${gf - ga}`, gf - ga >= 0 ? '#f97316' : '#ef4444']].map(([l, v, c], i) => (
+                  {[['Pts%', `${ptsPct}%`, '#f97316'], ['Goals/G', (gf / gp).toFixed(2), 'var(--color-text)'], ['GA/G', (ga / gp).toFixed(2), 'var(--color-text)'], ['Diff.', gf - ga > 0 ? `+${gf - ga}` : `${gf - ga}`, gf - ga >= 0 ? '#f97316' : 'var(--color-negative)']].map(([l, v, c], i) => (
                     <div key={i} style={{ textAlign: 'center', padding: '10px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '8px' }}>
                       <div style={{ fontSize: '16px', fontWeight: '900', color: c }}>{v}</div>
                       <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>{l}</div>
@@ -2248,7 +2240,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
                   ))}
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-                  {[['Face-off%', `${faceoffPct}%`, 'white'], ['Home', `${equipe?.homeWins || 0}W-${equipe?.homeLosses || 0}L`, 'white'], ['Away', `${equipe?.roadWins || 0}W-${equipe?.roadLosses || 0}L`, 'white']].map(([l, v, c], i) => (
+                  {[['Face-off%', `${faceoffPct}%`, 'var(--color-text)'], ['Home', `${equipe?.homeWins || 0}W-${equipe?.homeLosses || 0}L`, 'var(--color-text)'], ['Away', `${equipe?.roadWins || 0}W-${equipe?.roadLosses || 0}L`, 'var(--color-text)']].map(([l, v, c], i) => (
                     <div key={i} style={{ textAlign: 'center', padding: '10px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '8px' }}>
                       <div style={{ fontSize: '14px', fontWeight: '900', color: c }}>{v}</div>
                       <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>{l}</div>
@@ -2258,7 +2250,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
               </>
             ) : ongletPeriode === 'L10' ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-                {[[`${l10Wins}V-${l10Losses}D`, 'L10 Record', '#f97316'], [(l10Gf / 10).toFixed(2), 'Goals/G', 'white'], [(l10Ga / 10).toFixed(2), 'GA/G', 'white'], [l10Gf - l10Ga > 0 ? `+${l10Gf - l10Ga}` : `${l10Gf - l10Ga}`, 'Diff', l10Gf - l10Ga >= 0 ? '#f97316' : '#ef4444']].map(([v, l, c], i) => (
+                {[[`${l10Wins}V-${l10Losses}D`, 'L10 Record', '#f97316'], [(l10Gf / 10).toFixed(2), 'Goals/G', 'var(--color-text)'], [(l10Ga / 10).toFixed(2), 'GA/G', 'var(--color-text)'], [l10Gf - l10Ga > 0 ? `+${l10Gf - l10Ga}` : `${l10Gf - l10Ga}`, 'Diff', l10Gf - l10Ga >= 0 ? '#f97316' : 'var(--color-negative)']].map(([v, l, c], i) => (
                   <div key={i} style={{ textAlign: 'center', padding: '10px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '8px' }}>
                     <div style={{ fontSize: '15px', fontWeight: '900', color: c }}>{v}</div>
                     <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>{l}</div>
@@ -2267,7 +2259,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
               </div>
             ) : statsPeriode ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
-                {[[`${statsPeriode.victoires}/${statsPeriode.nb}`, 'Wins', '#f97316'], [statsPeriode.bpMoy, 'Goals/G', 'white'], [statsPeriode.bcMoy, 'GA/G', 'white'], [statsPeriode.bp - statsPeriode.bc > 0 ? `+${statsPeriode.bp - statsPeriode.bc}` : `${statsPeriode.bp - statsPeriode.bc}`, 'Diff', statsPeriode.bp - statsPeriode.bc >= 0 ? '#f97316' : '#ef4444']].map(([v, l, c], i) => (
+                {[[`${statsPeriode.victoires}/${statsPeriode.nb}`, 'Wins', '#f97316'], [statsPeriode.bpMoy, 'Goals/G', 'var(--color-text)'], [statsPeriode.bcMoy, 'GA/G', 'var(--color-text)'], [statsPeriode.bp - statsPeriode.bc > 0 ? `+${statsPeriode.bp - statsPeriode.bc}` : `${statsPeriode.bp - statsPeriode.bc}`, 'Diff', statsPeriode.bp - statsPeriode.bc >= 0 ? '#f97316' : 'var(--color-negative)']].map(([v, l, c], i) => (
                   <div key={i} style={{ textAlign: 'center', padding: '10px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '8px' }}>
                     <div style={{ fontSize: '15px', fontWeight: '900', color: c }}>{v}</div>
                     <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>{l}</div>
@@ -2319,8 +2311,8 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
                   const h = Math.max((bp / maxButs) * 70, 4);
                   return (
                     <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px', height: '90px', justifyContent: 'flex-end' }}>
-                      <span style={{ fontSize: '8px', color: v ? '#f97316' : '#ef4444', fontWeight: 'bold' }}>{bp}-{bc}</span>
-                      <div style={{ width: '100%', height: `${h}px`, backgroundColor: v ? '#f97316' : '#ef4444', borderRadius: '2px 2px 0 0', opacity: 0.85 }} />
+                      <span style={{ fontSize: '8px', color: v ? '#f97316' : 'var(--color-negative)', fontWeight: 'bold' }}>{bp}-{bc}</span>
+                      <div style={{ width: '100%', height: `${h}px`, backgroundColor: v ? '#f97316' : 'var(--color-negative)', borderRadius: '2px 2px 0 0', opacity: 0.85 }} />
                       <div style={{ fontSize: '7px', color: 'var(--c-555)', marginTop: '2px' }}>{m.homeTeam?.abbrev === abbrev ? m.awayTeam?.abbrev : m.homeTeam?.abbrev}</div>
                     </div>
                   );
@@ -2399,8 +2391,8 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
             {analyseMatchup && abbrevAdv && (
               <div style={{ backgroundColor: analyseMatchup.favorable ? 'rgba(249,115,22,0.08)' : 'rgba(239,68,68,0.08)', border: `1px solid ${analyseMatchup.favorable ? 'rgba(249,115,22,0.3)' : 'rgba(239,68,68,0.3)'}`, borderRadius: '10px', padding: '14px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: analyseMatchup.favorable ? '#f97316' : '#ef4444', flexShrink: 0 }} />
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: analyseMatchup.favorable ? '#f97316' : '#ef4444', textTransform: 'uppercase' }}>Matchup Analysis vs {abbrevAdv}</span>
+                  <div style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: analyseMatchup.favorable ? '#f97316' : 'var(--color-negative)', flexShrink: 0 }} />
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: analyseMatchup.favorable ? '#f97316' : 'var(--color-negative)', textTransform: 'uppercase' }}>Matchup Analysis vs {abbrevAdv}</span>
                   <span style={{ marginLeft: 'auto', fontSize: '11px', color: 'var(--c-666)' }}>{abbrev} {analyseMatchup.scoreEq} — {analyseMatchup.scoreAdv} {abbrevAdv}</span>
                 </div>
                 <p style={{ margin: 0, fontSize: '12px', color: 'var(--c-ccc)', lineHeight: '1.6' }}>{analyseMatchup.conclusion}</p>
@@ -2429,7 +2421,7 @@ function FicheEquipe({ equipe, equipeAdverse, classement, onBack, onSelectJoueur
   );
 }
 
-function FicheJoueur({ joueur, onBack, onSelectTeam, isFavorite, onToggleFavorite, onSavePick }) {
+function FicheJoueur({ joueur, onBack, onSelectTeam, isFavorite, onToggleFavorite }) {
   const isMobile = useIsMobile();
   const [statsAvancees, setStatsAvancees] = useState(null);
   const [dernierMatchs, setDernierMatchs] = useState([]);
@@ -2762,12 +2754,6 @@ const getMatchsChart = () => {
             style={{ backgroundColor: 'transparent', color: isFavorite ? '#f97316' : 'var(--c-666)', border: `1px solid ${isFavorite ? '#f97316' : 'var(--c-333)'}`, padding: '7px 12px', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', minWidth: '44px', minHeight: '44px' }}
           >{isFavorite ? '★' : '☆'}</button>
         )}
-        {onSavePick && (
-          <button
-            onClick={() => onSavePick({ kind: 'player', ref_id: String(joueur.id), label: joueur.nom })}
-            style={{ backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', padding: '7px 14px', borderRadius: '8px', cursor: 'pointer', fontSize: '12px', minHeight: '44px' }}
-          >Sauvegarder un pari</button>
-        )}
         {!isGardien && (
           <button
             onClick={() => prochainAdversaire && setAnalyseAvanceeOuverte(true)}
@@ -2833,7 +2819,7 @@ const getMatchsChart = () => {
             <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: pad, marginBottom: '14px' }}>
              <div style={{ color: 'var(--c-555)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '8px' }}>{(modeStats === 'playoffs' ? 'PLAYOFFS' : 'REGULAR SEASON') + ' · ' + formatAnneeCourte(seasonId)}</div>
            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginBottom: '6px' }}>
-                {[['GOALS', statsAvancees.goals, '#f97316'], ['AST', statsAvancees.assists, 'white'], ['PTS', statsAvancees.points, 'white'], ['+/-', (statsAvancees.plusMinus ?? 0) >= 0 ? `+${statsAvancees.plusMinus}` : statsAvancees.plusMinus, (statsAvancees.plusMinus ?? 0) >= 0 ? '#f97316' : '#ef4444']].map(([l, v, c], i) => (
+                {[['GOALS', statsAvancees.goals, '#f97316'], ['AST', statsAvancees.assists, 'var(--color-text)'], ['PTS', statsAvancees.points, 'var(--color-text)'], ['+/-', (statsAvancees.plusMinus ?? 0) >= 0 ? `+${statsAvancees.plusMinus}` : statsAvancees.plusMinus, (statsAvancees.plusMinus ?? 0) >= 0 ? '#f97316' : 'var(--color-negative)']].map(([l, v, c], i) => (
                   <div key={i} style={{ textAlign: 'center', padding: '8px 4px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '7px' }}>
                     <div style={{ fontSize: '18px', fontWeight: '900', color: c }}>{v ?? '-'}</div>
                     <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '2px' }}>{l}</div>
@@ -2861,7 +2847,7 @@ const getMatchsChart = () => {
  
           {isGardien && (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '14px' }}>
-              {[['GAA', statsAvancees?.gaa, '#f97316'], ['SV%', statsAvancees?.svp, '#f97316'], ['Wins', statsAvancees?.wins, 'white'], ['Losses', statsAvancees?.losses, 'white'], ['Shutouts', statsAvancees?.shutouts, 'white'], ['GP', statsAvancees?.gamesStarted, 'var(--c-666)']].map(([l, v, c], i) => (
+              {[['GAA', statsAvancees?.gaa, '#f97316'], ['SV%', statsAvancees?.svp, '#f97316'], ['Wins', statsAvancees?.wins, 'var(--color-text)'], ['Losses', statsAvancees?.losses, 'var(--color-text)'], ['Shutouts', statsAvancees?.shutouts, 'var(--color-text)'], ['GP', statsAvancees?.gamesStarted, 'var(--c-666)']].map(([l, v, c], i) => (
                 <div key={i} style={{ backgroundColor: 'var(--c-111)', borderRadius: '10px', border: '1px solid var(--c-222)', padding: '12px', textAlign: 'center' }}>
                   <div style={{ fontSize: '20px', fontWeight: '900', color: c }}>{v ?? '-'}</div>
                   <div style={{ fontSize: '10px', color: 'var(--c-666)', marginTop: '3px' }}>{l}</div>
@@ -2910,7 +2896,7 @@ const getMatchsChart = () => {
                     <span style={{ color: 'var(--c-555)', fontSize: '9px' }}>0</span>
                   </div>
                   <div style={{ marginLeft: '26px', position: 'relative' }}>
-                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: `${24 + (moyenne / maxVal) * 110}px`, height: '1px', backgroundColor: 'rgba(255,255,255,0.2)', zIndex: 1 }} />
+                    <div style={{ position: 'absolute', left: 0, right: 0, bottom: `${24 + (moyenne / maxVal) * 110}px`, height: '1px', backgroundColor: 'var(--c-444)', zIndex: 1 }} />
                     <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '134px' }}>
                       {matchsFiltres.map((m, i) => {
                         const val = getValeurMatch(m, ongletStat);
@@ -2918,14 +2904,14 @@ const getMatchsChart = () => {
                         const estAuDessus = val >= moyenne;
                         return (
                           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px', height: '134px', justifyContent: 'flex-end' }}>
-                           <span style={{ fontSize: '8px', color: estAuDessus ? '#f97316' : '#ef4444', fontWeight: 'bold' }}>
+                           <span style={{ fontSize: '8px', color: estAuDessus ? '#f97316' : 'var(--color-negative)', fontWeight: 'bold' }}>
   {ongletStat === 'TOI' ? (() => {
     const min = Math.floor(val);
     const sec = String(Math.round((val - min) * 60)).padStart(2, '0');
     return `${min}:${sec}`;
   })() : val}
 </span>
-                            <div style={{ width: '100%', height: `${h}px`, backgroundColor: estAuDessus ? '#f97316' : '#ef4444', borderRadius: '2px 2px 0 0', opacity: 0.85 }} />
+                            <div style={{ width: '100%', height: `${h}px`, backgroundColor: estAuDessus ? '#f97316' : 'var(--color-negative)', borderRadius: '2px 2px 0 0', opacity: 0.85 }} />
                             <div style={{ width: '100%', height: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                               <span style={{ fontSize: '7px', color: 'var(--c-555)' }}>{m.gameDate ? m.gameDate.slice(5) : ''}</span>
                               <span style={{ fontSize: '7px', color: 'var(--c-444)' }}>{m.opponentAbbrev || ''}</span>
@@ -2965,7 +2951,7 @@ const getMatchsChart = () => {
                     </div>
                     <div style={{ backgroundColor: edgeValue && getPctAuDessusEdge() >= 70 ? 'rgba(249,115,22,0.15)' : 'var(--c-1a1a1a)', border: edgeValue && getPctAuDessusEdge() >= 70 ? '1px solid rgba(249,115,22,0.4)' : '1px solid transparent', borderRadius: '10px', padding: '10px', textAlign: 'center' }}>
                       <div style={{ fontSize: '9px', color: 'var(--c-666)', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '6px' }}>OVER EDGE</div>
-                      <div style={{ fontSize: '24px', fontWeight: '900', color: edgeValue ? (getPctAuDessusEdge() >= 70 ? '#f97316' : getPctAuDessusEdge() >= 50 ? 'white' : '#ef4444') : 'var(--c-444)' }}>{edgeValue ? `${getPctAuDessusEdge()}%` : '-'}</div>
+                      <div style={{ fontSize: '24px', fontWeight: '900', color: edgeValue ? (getPctAuDessusEdge() >= 70 ? '#f97316' : getPctAuDessusEdge() >= 50 ? 'var(--color-text)' : 'var(--color-negative)') : 'var(--c-444)' }}>{edgeValue ? `${getPctAuDessusEdge()}%` : '-'}</div>
                       <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '4px' }}>{ongletPeriode === 'L5' ? 'LAST 5' : ongletPeriode === 'L10' ? 'LAST 10' : 'LAST 20'}</div>
                     </div>
                     <div style={{ backgroundColor: 'var(--c-1a1a1a)', borderRadius: '10px', padding: '10px', textAlign: 'center' }}>
@@ -3290,7 +3276,7 @@ function useGardienPartant(adversaireAbbrev, seasonId) {
 // dans FicheAnalyseAvancee (accessible depuis un bouton dedie sur FicheJoueur).
 // Couleur du score de matchup (donut) : rouge/orange < 40%, jaune 40-60%, vert > 60%.
 function couleurScoreMatchup(pct) {
-  if (pct >= 60) return '#22c55e';
+  if (pct >= 60) return 'var(--color-positive)';
   if (pct >= 40) return '#eab308';
   return '#f97316';
 }
@@ -3304,7 +3290,7 @@ function AnneauMatchup({ pourcentage, taille = 120, epaisseur = 10 }) {
   return (
     <div style={{ position: 'relative', width: taille, height: taille }}>
       <svg width={taille} height={taille} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={taille / 2} cy={taille / 2} r={rayon} fill="none" stroke="#1a1a1a" strokeWidth={epaisseur} />
+        <circle cx={taille / 2} cy={taille / 2} r={rayon} fill="none" stroke="var(--c-1a1a1a)" strokeWidth={epaisseur} />
         <circle
           cx={taille / 2} cy={taille / 2} r={rayon} fill="none" stroke={couleur} strokeWidth={epaisseur}
           strokeDasharray={circonference} strokeDashoffset={offset} strokeLinecap="round"
@@ -3312,7 +3298,7 @@ function AnneauMatchup({ pourcentage, taille = 120, epaisseur = 10 }) {
         />
       </svg>
       <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ fontSize: '26px', fontWeight: '900', color: 'white' }}>{Math.round(pourcentage)}%</div>
+        <div style={{ fontSize: '26px', fontWeight: '900', color: 'var(--color-text)' }}>{Math.round(pourcentage)}%</div>
       </div>
     </div>
   );
@@ -3406,12 +3392,12 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
             <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '10px' }}>
               <AnneauMatchup pourcentage={matchupModele.score} />
             </div>
-            <div style={{ textAlign: 'center', fontSize: '12px', color: '#aaa' }}>
+            <div style={{ textAlign: 'center', fontSize: '12px', color: 'var(--c-aaa)' }}>
               {matchupModele.effet > 0.01 ? 'Matchup favorable' : matchupModele.effet < -0.01 ? 'Matchup difficile' : 'Matchup neutre'}
               {' : '}
-              <b style={{ color: 'white' }}>{matchupModele.effet >= 0 ? '+' : ''}{Math.round(matchupModele.effet * 100)} %</b> de production attendue
+              <b style={{ color: 'var(--color-text)' }}>{matchupModele.effet >= 0 ? '+' : ''}{Math.round(matchupModele.effet * 100)} %</b> de production attendue
             </div>
-            <div style={{ textAlign: 'center', fontSize: '10px', color: '#555', marginTop: '4px' }}>
+            <div style={{ textAlign: 'center', fontSize: '10px', color: 'var(--c-555)', marginTop: '4px' }}>
               {matchupModele.historique ? `par rapport à ses matchs contre les autres équipes` : `par rapport à un adversaire moyen de la ligue`}
             </div>
           </>
@@ -3830,7 +3816,7 @@ function CategorieHistorique({ chargement, matchs, categorie, moyennePtsSaison, 
               <div style={{ fontSize: '12px', color: 'var(--c-white)', fontWeight: '600' }}>
                 VS <span title={m.homeRoadFlag === 'H' ? undefined : 'À domicile'}>{m.opponentAbbrev}</span>
                 {m.resultatMatch && (
-                  <span style={{ color: m.resultatMatch === 'V' ? '#22c55e' : m.resultatMatch === 'D' ? '#ef4444' : 'var(--c-888)', fontWeight: '900', marginLeft: '6px' }}>
+                  <span style={{ color: m.resultatMatch === 'V' ? 'var(--color-positive)' : m.resultatMatch === 'D' ? 'var(--color-negative)' : 'var(--c-888)', fontWeight: '900', marginLeft: '6px' }}>
                     {m.resultatMatch} {m.scoreEquipe}-{m.scoreAdverse}
                   </span>
                 )}
@@ -3841,7 +3827,7 @@ function CategorieHistorique({ chargement, matchs, categorie, moyennePtsSaison, 
               {colonnesBase.map(c => (
                 <div key={c.champ}>
                   <div style={{ color: 'var(--c-666)', fontSize: '9px' }}>{c.l}</div>
-                  <div style={{ color: c.champ === categorie.champ ? '#f97316' : (c.champ === 'points' ? '#3b82f6' : 'white'), fontWeight: 'bold' }}>{c.v(m)}</div>
+                  <div style={{ color: c.champ === categorie.champ ? '#f97316' : (c.champ === 'points' ? '#3b82f6' : 'var(--color-text)'), fontWeight: 'bold' }}>{c.v(m)}</div>
                 </div>
               ))}
               {colonneCategorie && (
@@ -3874,7 +3860,7 @@ function DetailMatchHistorique({ match, joueurNom, onBack }) {
           </div>
         </div>
         {match.resultatMatch && (
-          <div style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', backgroundColor: match.resultatMatch === 'V' ? 'rgba(34,197,94,0.12)' : match.resultatMatch === 'D' ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.06)', color: match.resultatMatch === 'V' ? 'var(--color-positive)' : match.resultatMatch === 'D' ? 'var(--color-negative)' : 'var(--c-888)', fontSize: '13px', fontWeight: '900' }}>
+          <div style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', backgroundColor: match.resultatMatch === 'V' ? 'rgba(34,197,94,0.12)' : match.resultatMatch === 'D' ? 'rgba(239,68,68,0.12)' : 'var(--c-1a1a1a)', color: match.resultatMatch === 'V' ? 'var(--color-positive)' : match.resultatMatch === 'D' ? 'var(--color-negative)' : 'var(--c-888)', fontSize: '13px', fontWeight: '900' }}>
             {match.resultatMatch === 'V' ? 'Victoire' : match.resultatMatch === 'D' ? 'Défaite' : 'Nul'} {match.scoreEquipe}-{match.scoreAdverse}
           </div>
         )}
@@ -3882,7 +3868,7 @@ function DetailMatchHistorique({ match, joueurNom, onBack }) {
       <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: '20px', marginBottom: '14px' }}>
         <div style={{ color: 'var(--c-555)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px' }}>PERFORMANCE DE {(joueurNom || '').toUpperCase()}</div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-          {[['BUTS', match.goals, '#f97316'], ['PASSES', match.assists, 'white'], ['POINTS', match.points, '#f97316'], ['TIRS', match.shots, 'white'], ['MISES EN ÉCHEC', match.hits ?? '-', 'white'], ['BLOQUÉS', match.blockedShots ?? '-', 'white']].map(([l, v, c], i) => (
+          {[['BUTS', match.goals, '#f97316'], ['PASSES', match.assists, 'var(--color-text)'], ['POINTS', match.points, '#f97316'], ['TIRS', match.shots, 'var(--color-text)'], ['MISES EN ÉCHEC', match.hits ?? '-', 'var(--color-text)'], ['BLOQUÉS', match.blockedShots ?? '-', 'var(--color-text)']].map(([l, v, c], i) => (
             <div key={i} style={{ textAlign: 'center', padding: '10px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '10px' }}>
               <div style={{ fontSize: '18px', fontWeight: '900', color: c }}>{v}</div>
               <div style={{ fontSize: '9px', color: 'var(--c-555)', marginTop: '3px' }}>{l}</div>
@@ -3916,8 +3902,11 @@ function LigneProjectionStat({ cle, projection, ligneEdge, enEdition, onEditer, 
 
   const ligneActive = ligneEdge !== '' && ligneEdge != null ? parseFloat(ligneEdge) : projection.ligneDefaut;
   const probabilite = probabiliteDepassement(projection.valeur, projection.ecartType, ligneActive);
-  const couleurFiabilite = projection.fiabilite === 'Élevée' ? '#22c55e' : projection.fiabilite === 'Moyenne' ? '#f97316' : '#ef4444';
-  const couleurProb = probabilite >= 55 ? '#22c55e' : probabilite <= 45 ? '#ef4444' : 'var(--c-888)';
+  const couleurFiabilite = projection.fiabilite === 'Élevée' ? 'var(--color-positive)' : projection.fiabilite === 'Moyenne' ? '#f97316' : 'var(--color-negative)';
+  const couleurProb = probabilite >= 55 ? 'var(--color-positive)' : probabilite <= 45 ? 'var(--color-negative)' : 'var(--c-888)';
+  // Bordure translucide en rgba (pas de suffixe alpha hex concatene a couleurProb : c'est
+  // desormais une reference var(--color-...), pas un hex, donc `${couleurProb}55` serait invalide).
+  const bordureProb = probabilite >= 55 ? 'rgba(34,197,94,0.35)' : probabilite <= 45 ? 'rgba(239,68,68,0.35)' : 'rgba(136,136,136,0.35)';
 
   return (
     <div style={{ backgroundColor: 'var(--c-1a1a1a)', borderRadius: '12px', padding: '16px' }}>
@@ -3954,7 +3943,7 @@ function LigneProjectionStat({ cle, projection, ligneEdge, enEdition, onEditer, 
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
-        <div style={{ textAlign: 'center', padding: '10px', backgroundColor: probabilite >= 50 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', border: `1px solid ${couleurProb}55`, borderRadius: '8px' }}>
+        <div style={{ textAlign: 'center', padding: '10px', backgroundColor: probabilite >= 50 ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)', border: `1px solid ${bordureProb}`, borderRadius: '8px' }}>
           <div style={{ fontSize: '20px', fontWeight: '900', color: couleurProb }}>{probabilite}%</div>
           <div style={{ fontSize: '9px', color: 'var(--c-888)', marginTop: '2px' }}>DE DÉPASSER {ligneActive} {label.toUpperCase()}</div>
         </div>
@@ -4338,7 +4327,7 @@ function FicheJoueurStats({ joueur, onBack, onAnalyser }) {
                   <div style={{ fontSize: '12px', color: 'var(--c-white)', fontWeight: '600' }}>
                     VS <span title={m.homeRoadFlag === 'H' ? undefined : 'À domicile'}>{m.opponentAbbrev}</span>
                     {m.scoreEquipe != null && (
-                      <span style={{ color: m.resultatMatch === 'V' ? '#22c55e' : m.resultatMatch === 'D' ? '#ef4444' : 'var(--c-888)', fontWeight: '900', marginLeft: '6px' }}>
+                      <span style={{ color: m.resultatMatch === 'V' ? 'var(--color-positive)' : m.resultatMatch === 'D' ? 'var(--color-negative)' : 'var(--c-888)', fontWeight: '900', marginLeft: '6px' }}>
                         {m.resultatMatch} {m.scoreEquipe}-{m.scoreAdverse}
                       </span>
                     )}
@@ -4413,17 +4402,17 @@ function BracketPlayoffs({ bracket }) {
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px', opacity: gagne && gagne !== top?.id ? 0.4 : 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <TeamAbbrevText teamAbbrev={top?.abbrev} style={{ fontSize: '11px' }} />
-            <span style={{ fontWeight: 'bold', fontSize: '13px', color: gagne === top?.id ? '#f97316' : 'white' }}>{top?.abbrev}</span>
+            <span style={{ fontWeight: 'bold', fontSize: '13px', color: gagne === top?.id ? '#f97316' : 'var(--color-text)' }}>{top?.abbrev}</span>
           </div>
-          <span style={{ fontWeight: '900', fontSize: '16px', color: gagne === top?.id ? '#f97316' : 'white' }}>{top?.wins}</span>
+          <span style={{ fontWeight: '900', fontSize: '16px', color: gagne === top?.id ? '#f97316' : 'var(--color-text)' }}>{top?.wins}</span>
         </div>
         <div style={{ height: '1px', backgroundColor: 'var(--c-222)', marginBottom: '4px' }} />
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', opacity: gagne && gagne !== bot?.id ? 0.4 : 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <TeamAbbrevText teamAbbrev={bot?.abbrev} style={{ fontSize: '11px' }} />
-            <span style={{ fontWeight: 'bold', fontSize: '13px', color: gagne === bot?.id ? '#f97316' : 'white' }}>{bot?.abbrev}</span>
+            <span style={{ fontWeight: 'bold', fontSize: '13px', color: gagne === bot?.id ? '#f97316' : 'var(--color-text)' }}>{bot?.abbrev}</span>
           </div>
-          <span style={{ fontWeight: '900', fontSize: '16px', color: gagne === bot?.id ? '#f97316' : 'white' }}>{bot?.wins}</span>
+          <span style={{ fontWeight: '900', fontSize: '16px', color: gagne === bot?.id ? '#f97316' : 'var(--color-text)' }}>{bot?.wins}</span>
         </div>
         {gagne && <div style={{ textAlign: 'center', fontSize: '9px', color: '#f97316', marginTop: '4px' }}>✓ {gagne === top?.id ? top?.abbrev : bot?.abbrev} wins</div>}
       </div>
@@ -5225,8 +5214,8 @@ function Analyses({ onLigueChange }) {
 // ===================== Analyse : espace de travail unifie (equipe + joueur), style TradingView =====================
 // Fusionne les anciens ecrans separes "Analyser une Equipe" / "Analyser un Joueur" en UN seul
 // espace : recherche universelle, onglets d'analyses ouvertes, liste de suivi (favoris,
-// watchlist_items) et paris a faire (saved_picks). Reutilise FicheJoueur/FicheEquipe tels
-// quels pour le panneau central -- aucune logique de stats n'est dupliquee ici.
+// watchlist_items). Reutilise FicheJoueur/FicheEquipe tels quels pour le panneau central --
+// aucune logique de stats n'est dupliquee ici.
 
 const ANALYSE_STORAGE_KEY = 'betrics_analyse_tabs_v1';
 
@@ -5292,24 +5281,6 @@ function readAnalyseState() {
 
 function writeAnalyseState(state) {
   try { window.localStorage.setItem(ANALYSE_STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
-}
-
-// Formulaire BetAutoForm pre-rempli a partir d'un pari sauvegarde (bouton "Placer").
-function formFromSavedPick(pick) {
-  return {
-    bookmaker: BOOKMAKERS_SUPPORTES[0],
-    type_bet: pick.kind === 'team' ? 'Moneyline' : 'Prop joueur',
-    joueur_ou_equipe: pick.label || '',
-    stat_pariee: STAT_VALEURS[0],
-    over_under: 'over',
-    ligne: pick.line ?? '',
-    mise: pick.planned_stake ?? '',
-    cote: pick.odds ?? '',
-    equipe: pick.kind === 'team' ? pick.ref_id : '',
-    adversaire: '',
-    date_match: '',
-    game_id: '',
-  };
 }
 
 // Reconstruit les infos minimales d'un joueur (nom/equipe/poste/numero) a partir de son id,
@@ -5521,7 +5492,7 @@ export function SelecteurVueMatch({ t, vue, onChange }) {
 // decembre 2026). `vue`/`onChangeVue` sont portes par le parent (AnalysesFlux, memorises par
 // onglet pour la session -- voir vueParOnglet) plutot qu'un etat local, pour survivre a un
 // changement d'onglet (ce composant est demonte/remonte a chaque bascule d'onglet actif).
-function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick, vue = 'equipes', onChangeVue }) {
+function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, vue = 'equipes', onChangeVue }) {
   const isMobile = useIsMobile();
   const match = matchTab.match;
   const awayAbbrev = match.awayTeam?.abbrev;
@@ -5638,12 +5609,6 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
               <IconStarSmall filled={isFav} size={16} />
             </button>
           )}
-          {onSavePick && (
-            <button onClick={() => onSavePick({ kind: 'team', ref_id: abbrev, label: matchTab.nom, market: t('analyse_market_moneyline'), odds: '' })}
-              style={{ background: 'none', border: '1px solid var(--c-333)', borderRadius: '7px', cursor: 'pointer', color: 'var(--c-888)', fontSize: '10px', padding: '4px 8px' }}>
-              {t('analyse_savedpicks_title')}
-            </button>
-          )}
         </div>
       </div>
     );
@@ -5667,7 +5632,7 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
         </div>
         {forme.length > 0 && (
           <div style={{ display: 'flex', gap: '2px', flexDirection: aDroite ? 'row-reverse' : 'row' }}>
-            {forme.map((r, i) => <span key={i} style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: r === 'W' ? '#22c55e' : '#ef4444', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', fontWeight: '800', color: 'white' }}>{r}</span>)}
+            {forme.map((r, i) => <span key={i} style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: r === 'W' ? 'var(--color-positive)' : 'var(--color-negative)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', fontWeight: '800', color: 'white' }}>{r}</span>)}
           </div>
         )}
       </div>
@@ -5777,7 +5742,7 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
                     {blesses.map((b, i) => (
                       <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
                         <span style={{ fontSize: '12px', color: 'var(--c-ccc)' }}>{b.name}</span>
-                        <span style={{ fontSize: '10px', fontWeight: '700', color: '#ef4444', whiteSpace: 'nowrap' }}>{libelleStatutBlessure(t, b.status)}</span>
+                        <span style={{ fontSize: '10px', fontWeight: '700', color: 'var(--color-negative)', whiteSpace: 'nowrap' }}>{libelleStatutBlessure(t, b.status)}</span>
                       </div>
                     ))}
                   </div>
@@ -5804,7 +5769,7 @@ function FormeRecenteStrip({ t, forme }) {
   return (
     <div style={{ display: 'flex', gap: '3px' }}>
       {forme.map((f, i) => (
-        <span key={i} style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: f.positif ? '#22c55e' : '#ef4444', display: 'inline-block' }} />
+        <span key={i} style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: f.positif ? 'var(--color-positive)' : 'var(--color-negative)', display: 'inline-block' }} />
       ))}
     </div>
   );
@@ -6076,7 +6041,7 @@ function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove }) {
                   <div style={{ fontSize: '12.5px', fontWeight: '600', color: 'var(--c-white)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.label}</div>
                   <FormeRecenteStrip t={t} forme={formeCache[cacheKey]} />
                 </div>
-                <button onClick={e => { e.stopPropagation(); onRemove(w); }} aria-label={t('analyse_savedpicks_delete')}
+                <button onClick={e => { e.stopPropagation(); onRemove(w); }} aria-label={t('analyse_watchlist_remove')}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', minWidth: '28px', minHeight: '28px' }}>
                   <IconStarSmall filled size={16} />
                 </button>
@@ -6086,144 +6051,6 @@ function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove }) {
         </div>
       )}
     </div>
-  );
-}
-
-// ===================== Paris a faire (saved picks) =====================
-
-function SavedPickRow({ t, pick, onSave, onDelete, onPlace }) {
-  const [edition, setEdition] = useState(false);
-  const [champs, setChamps] = useState({ market: pick.market || '', line: pick.line ?? '', odds: pick.odds ?? '', planned_stake: pick.planned_stake ?? '', note: pick.note || '' });
-
-  function champ(nom, label, type = 'text') {
-    return (
-      <div>
-        <div style={{ fontSize: '10px', color: 'var(--c-555)', marginBottom: '3px' }}>{label}</div>
-        <input type={type} value={champs[nom]} onChange={e => setChamps({ ...champs, [nom]: e.target.value })}
-          style={{ width: '100%', padding: '7px 8px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '7px', color: 'var(--c-white)', fontSize: '12px', boxSizing: 'border-box', outline: 'none' }} />
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '12px', padding: '12px', border: '1px solid var(--c-1a1a1a)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '8px', marginBottom: edition ? '10px' : 0 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--c-white)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pick.label}</div>
-          {!edition && (
-            <div style={{ fontSize: '11px', color: 'var(--c-666)', marginTop: '2px' }}>
-              {pick.market || '—'}{pick.line != null ? ` · ${pick.line}` : ''}{pick.odds != null ? ` · ${t('analyse_savedpicks_field_odds')} ${pick.odds}` : ''}{pick.planned_stake != null ? ` · $${pick.planned_stake}` : ''}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {edition && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-          {champ('market', t('analyse_savedpicks_field_market'))}
-          {champ('line', t('analyse_savedpicks_field_line'), 'number')}
-          {champ('odds', t('analyse_savedpicks_field_odds'), 'number')}
-          {champ('planned_stake', t('analyse_savedpicks_field_stake'), 'number')}
-          <div style={{ gridColumn: '1 / -1' }}>{champ('note', t('analyse_savedpicks_field_note'))}</div>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '8px' }}>
-        {edition ? (
-          <>
-            <button onClick={() => { onSave(pick.id, champs); setEdition(false); }} style={{ minHeight: '36px', padding: '6px 12px', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '7px', cursor: 'pointer', fontSize: '11.5px', fontWeight: '700' }}>{t('analyse_savedpicks_save')}</button>
-            <button onClick={() => setEdition(false)} style={{ minHeight: '36px', padding: '6px 12px', backgroundColor: 'transparent', color: 'var(--c-666)', border: '1px solid var(--c-333)', borderRadius: '7px', cursor: 'pointer', fontSize: '11.5px' }}>{t('analyse_savedpicks_cancel')}</button>
-          </>
-        ) : (
-          <>
-            <button onClick={() => onPlace(pick)} style={{ minHeight: '36px', padding: '6px 12px', backgroundColor: 'rgba(34,197,94,0.12)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.3)', borderRadius: '7px', cursor: 'pointer', fontSize: '11.5px', fontWeight: '700' }}>{t('analyse_savedpicks_place')}</button>
-            <button onClick={() => setEdition(true)} style={{ minHeight: '36px', padding: '6px 12px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '7px', cursor: 'pointer', fontSize: '11.5px' }}>{t('analyse_savedpicks_edit')}</button>
-            <button onClick={() => onDelete(pick.id)} style={{ minHeight: '36px', padding: '6px 12px', backgroundColor: 'transparent', color: 'var(--c-666)', border: '1px solid var(--c-333)', borderRadius: '7px', cursor: 'pointer', fontSize: '11.5px' }}>{t('analyse_savedpicks_delete')}</button>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function SavedPicksPanel({ t, picks, onSave, onDelete, onPlace }) {
-  return (
-    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '14px', height: '100%', overflowY: 'auto' }}>
-      <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--c-white)', marginBottom: '12px' }}>{t('analyse_savedpicks_title')}</div>
-      {picks.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '24px 8px' }}>
-          <div style={{ fontSize: '22px', marginBottom: '6px' }}>🎯</div>
-          <div style={{ fontSize: '12.5px', color: 'var(--c-555)', fontWeight: '600', marginBottom: '4px' }}>{t('analyse_savedpicks_empty_title')}</div>
-          <div style={{ fontSize: '11.5px', color: 'var(--c-333)' }}>{t('analyse_savedpicks_empty_sub')}</div>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          {picks.map(p => <SavedPickRow key={p.id} t={t} pick={p} onSave={onSave} onDelete={onDelete} onPlace={onPlace} />)}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ===================== Modales : sauvegarder un pari / placer un pari =====================
-
-function ModalShell({ title, onClose, children }) {
-  return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-      <div onClick={e => e.stopPropagation()} style={{ backgroundColor: 'var(--c-111)', border: '1px solid var(--c-222)', borderRadius: '16px', padding: '20px', width: '100%', maxWidth: '420px', maxHeight: '85vh', overflowY: 'auto' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--c-white)' }}>{title}</div>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--c-666)', fontSize: '18px', cursor: 'pointer', minWidth: '32px', minHeight: '32px' }}>✕</button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function SavePickModal({ t, cible, onClose, onConfirm }) {
-  // Pre-rempli depuis la cible (match/marche/cote deja affiches sur l'analyse d'origine, ex.
-  // le bouton "Sauvegarder un pari" d'un matchup) : le formulaire reste modifiable ensuite.
-  const [champs, setChamps] = useState({
-    market: cible.market || '', line: cible.line ?? '', odds: cible.odds ?? '', planned_stake: '', note: '',
-  });
-  function champ(nom, label, type = 'text') {
-    return (
-      <div style={{ marginBottom: '10px' }}>
-        <div style={{ fontSize: '11px', color: 'var(--c-555)', marginBottom: '4px' }}>{label}</div>
-        <input type={type} value={champs[nom]} onChange={e => setChamps({ ...champs, [nom]: e.target.value })}
-          style={{ width: '100%', padding: '9px 10px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-222)', borderRadius: '8px', color: 'var(--c-white)', fontSize: '13px', boxSizing: 'border-box', outline: 'none' }} />
-      </div>
-    );
-  }
-  return (
-    <ModalShell title={t('analyse_save_pick_modal_title')} onClose={onClose}>
-      <div style={{ fontSize: '14px', fontWeight: '700', color: 'var(--c-white)', marginBottom: '14px' }}>{cible.label}</div>
-      {champ('market', t('analyse_savedpicks_field_market'))}
-      {champ('line', t('analyse_savedpicks_field_line'), 'number')}
-      {champ('odds', t('analyse_savedpicks_field_odds'), 'number')}
-      {champ('planned_stake', t('analyse_savedpicks_field_stake'), 'number')}
-      {champ('note', t('analyse_savedpicks_field_note'))}
-      <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-        <button onClick={onClose} style={{ flex: 1, padding: '10px', backgroundColor: 'transparent', color: 'var(--c-666)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', minHeight: '44px' }}>{t('analyse_save_pick_cancel')}</button>
-        <button onClick={() => onConfirm(champs)} style={{ flex: 1, padding: '10px', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', minHeight: '44px' }}>{t('analyse_save_pick_confirm')}</button>
-      </div>
-    </ModalShell>
-  );
-}
-
-function PlacePickModal({ t, pick, onClose, onConfirm }) {
-  const [form, setForm] = useState(() => formFromSavedPick(pick));
-  return (
-    <ModalShell title={t('analyse_place_pick_modal_title')} onClose={onClose}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginBottom: '14px' }}>
-        <BetAutoForm form={form} setForm={setForm} t={t} />
-      </div>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <button onClick={onClose} style={{ flex: 1, padding: '10px', backgroundColor: 'transparent', color: 'var(--c-666)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', minHeight: '44px' }}>{t('analyse_place_pick_cancel')}</button>
-        <button onClick={() => onConfirm(form)} disabled={!form.mise || !form.cote} style={{ flex: 1, padding: '10px', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', minHeight: '44px', opacity: (!form.mise || !form.cote) ? 0.5 : 1 }}>{t('analyse_place_pick_confirm')}</button>
-      </div>
-    </ModalShell>
   );
 }
 
@@ -6265,12 +6092,7 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
 
   const [watchlist, setWatchlist] = useState([]);
   const [formeCache, setFormeCache] = useState({});
-  const [savedPicks, setSavedPicks] = useState([]);
-
-  const [savePickCible, setSavePickCible] = useState(null); // {kind, ref_id, label}
-  const [placePick, setPlacePick] = useState(null); // ligne saved_picks
   const [showWatchlistDrawer, setShowWatchlistDrawer] = useState(false);
-  const [showSavedPicksDrawer, setShowSavedPicksDrawer] = useState(false);
 
   useEffect(() => { if (onLigueChange) onLigueChange('nhl'); }, []);
 
@@ -6365,21 +6187,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [watchlist, seasonId]);
 
-  // ===== Paris a faire (Supabase, realtime) =====
-  useEffect(() => {
-    if (!utilisateur?.id) return;
-    let annule = false;
-    function recharger() {
-      supabase.from('saved_picks').select('*').eq('user_id', utilisateur.id).eq('status', 'saved').order('created_at', { ascending: false })
-        .then(({ data }) => { if (!annule) setSavedPicks(data || []); });
-    }
-    recharger();
-    const channel = supabase.channel(`saved_picks_${utilisateur.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saved_picks', filter: `user_id=eq.${utilisateur.id}` }, recharger)
-      .subscribe();
-    return () => { annule = true; supabase.removeChannel(channel); };
-  }, [utilisateur?.id]);
-
   function openPlayerTab(joueur) {
     const { tabs: nextTabs, activeKey: nextKey } = openOrActivateTab(tabs, { kind: 'player', id: String(joueur.id), nom: joueur.nom, equipe: joueur.equipe, position: joueur.position, numero: joueur.numero });
     setTabs(nextTabs); setActiveKey(nextKey);
@@ -6419,36 +6226,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
 
   async function removeFavorite(item) {
     await supabase.from('watchlist_items').delete().eq('id', item.id);
-  }
-
-  async function confirmSavePick(champs) {
-    if (!utilisateur?.id || !savePickCible) return;
-    await supabase.from('saved_picks').insert({
-      user_id: utilisateur.id, kind: savePickCible.kind, ref_id: savePickCible.ref_id, label: savePickCible.label,
-      market: champs.market || null, line: champs.line !== '' ? parseFloat(champs.line) : null,
-      odds: champs.odds !== '' ? parseFloat(champs.odds) : null, planned_stake: champs.planned_stake !== '' ? parseFloat(champs.planned_stake) : null,
-      note: champs.note || null, status: 'saved',
-    });
-    setSavePickCible(null);
-  }
-
-  async function saveSavedPickEdit(id, champs) {
-    await supabase.from('saved_picks').update({
-      market: champs.market || null, line: champs.line !== '' ? parseFloat(champs.line) : null,
-      odds: champs.odds !== '' ? parseFloat(champs.odds) : null, planned_stake: champs.planned_stake !== '' ? parseFloat(champs.planned_stake) : null,
-      note: champs.note || null,
-    }).eq('id', id);
-  }
-
-  async function deleteSavedPick(id) {
-    await supabase.from('saved_picks').delete().eq('id', id);
-  }
-
-  async function confirmPlacePick(form) {
-    if (!utilisateur?.id || !placePick) return;
-    await supabase.from('bets_auto').insert({ user_id: utilisateur.id, statut: 'pending', ...champsDBDepuisForm(form, t) });
-    await supabase.from('saved_picks').update({ status: 'placed' }).eq('id', placePick.id);
-    setPlacePick(null);
   }
 
   const activeTab = tabs.find(tb => tabKey(tb) === activeKey) || null;
@@ -6855,7 +6632,7 @@ export {
   LOGOS_NHL, LOGOS_NHL_REAL, useIsMobile, useIsDesktopWide, getDateStr, useSaisonCourante, chargerProchaineSemaineAvecMatchs,
   formatSemaineDe, calculerFavoriMatch,
   tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex, buildSearchGroups,
-  readAnalyseState, writeAnalyseState, formFromSavedPick,
+  readAnalyseState, writeAnalyseState,
   buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence,
 };

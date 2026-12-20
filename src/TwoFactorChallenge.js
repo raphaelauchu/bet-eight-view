@@ -71,7 +71,7 @@ export function TwoFactorChallenge({ lang, onVerified, onLogout }) {
           <input id="twofa-challenge-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
             inputMode="numeric" autoFocus maxLength={6} placeholder="000000"
             style={{ width: '100%', padding: '14px', textAlign: 'center', fontSize: '22px', letterSpacing: '6px', backgroundColor: 'var(--c-080808)', border: '1px solid var(--c-222)', borderRadius: '12px', color: 'var(--c-white)', boxSizing: 'border-box', outline: 'none' }} />
-          {erreur && <p style={{ color: '#ef4444', fontSize: '13px', margin: '12px 0 0' }}>{erreur}</p>}
+          {erreur && <p style={{ color: 'var(--color-negative)', fontSize: '13px', margin: '12px 0 0' }}>{erreur}</p>}
           <button type="submit" disabled={!pret || chargement || code.length !== 6}
             style={{
               width: '100%', marginTop: '18px', padding: '14px',

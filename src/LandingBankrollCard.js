@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  computeAccountBalance, computeAtRisk, computePeriodStats, computeBankrollSeries, signColor,
+  computeAccountBalance, computeAtRisk, computePeriodStats, computeBankrollSeries,
 } from './bankrollCalc';
 import { MiniSparkline } from './Bankroll';
 import { BetRow } from './BetRow';
@@ -82,7 +82,12 @@ export default function LandingBankrollCard({ t }) {
   }, [transactions, bets, period]);
   const recentBets = useMemo(() => [...bets].sort((a, b) => new Date(b.dateSettlement || b.datePlaced) - new Date(a.dateSettlement || a.datePlaced)).slice(0, 3), [bets]);
 
-  const couleurCourbe = signColor(periodStats.profit, 'var(--c-666)');
+  // Carte marketing toujours sombre (fond #141414 fixe, voir .landing2-card dans index.css,
+  // independant du theme Clair/Sombre/Systeme de l'app connectee) -- signColor() retourne des
+  // variables CSS qui, elles, suivent ce theme global : les reutiliser ici ferait apparaitre un
+  // vert/rouge fonce illisible sur ce fond toujours sombre quand l'app est en theme clair.
+  // Litteraux fixes = memes valeurs que celles deja resolues en theme sombre, inchange.
+  const couleurCourbe = periodStats.profit > 0 ? '#22c55e' : periodStats.profit < 0 ? '#ef4444' : '#666';
 
   return (
     <div className="landing2-card landing2-bankroll-card">
@@ -138,7 +143,7 @@ export default function LandingBankrollCard({ t }) {
       <div className="landing2-bankroll-stats">
         <div className="landing2-prop-stat">
           <span className="landing2-prop-stat-label">{t('home_stat_roi')}</span>
-          <span className="landing2-prop-stat-value" style={{ color: signColor(periodStats.roi, 'var(--ws-text)') }}>{periodStats.roi >= 0 ? '+' : ''}{periodStats.roi.toFixed(1)}%</span>
+          <span className="landing2-prop-stat-value" style={{ color: periodStats.roi > 0 ? '#22c55e' : periodStats.roi < 0 ? '#ef4444' : 'var(--ws-text)' }}>{periodStats.roi >= 0 ? '+' : ''}{periodStats.roi.toFixed(1)}%</span>
         </div>
         <div className="landing2-prop-stat">
           <span className="landing2-prop-stat-label">{t('home_stat_win_rate')}</span>

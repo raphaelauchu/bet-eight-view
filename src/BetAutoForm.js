@@ -26,8 +26,8 @@ export function mapperStatDepuisIA(valeur) {
   return '';
 }
 
-export const champStyle = { width: '100%', padding: '10px 12px', backgroundColor: '#0d0d0d', border: '1px solid #1f1f1f', borderRadius: '8px', color: 'white', fontSize: '14px', boxSizing: 'border-box', outline: 'none' };
-export const labelStyle = { color: '#555', fontSize: '12px', marginBottom: '6px', fontWeight: '500' };
+export const champStyle = { width: '100%', padding: '10px 12px', backgroundColor: 'var(--c-0d0d0d)', border: '1px solid var(--c-1f1f1f)', borderRadius: '8px', color: 'var(--c-white)', fontSize: '14px', boxSizing: 'border-box', outline: 'none' };
+export const labelStyle = { color: 'var(--c-555)', fontSize: '12px', marginBottom: '6px', fontWeight: '500' };
 
 // Construit un objet form (utilise par BetAutoForm) a partir d'une ligne bets_auto existante.
 // `oddsFormat` (defaut 'decimal') : la cote STOCKEE reste toujours decimale (data.cote) -- ce
@@ -135,8 +135,8 @@ export function BetAutoForm({ form, setForm, t, accounts, onCreateAccount, oddsF
       {accounts && accounts.length === 0 && onCreateAccount ? (
         // Aucun compte du tout : propose explicitement d'en creer un avant d'enregistrer
         // (jamais de compte cache/par defaut cree a la place) -- voir onCreateAccount.
-        <div style={{ padding: '14px', borderRadius: '10px', border: '1px dashed #333', backgroundColor: '#0d0d0d', textAlign: 'center' }}>
-          <p style={{ margin: '0 0 10px', color: '#888', fontSize: '13px' }}>{t('bank_form_no_account_yet')}</p>
+        <div style={{ padding: '14px', borderRadius: '10px', border: '1px dashed var(--c-333)', backgroundColor: 'var(--c-0d0d0d)', textAlign: 'center' }}>
+          <p style={{ margin: '0 0 10px', color: 'var(--c-888)', fontSize: '13px' }}>{t('bank_form_no_account_yet')}</p>
           <button type="button" onClick={creerEtSelectionnerCompte} style={{ padding: '9px 16px', borderRadius: '20px', border: 'none', backgroundColor: '#f97316', color: 'white', fontWeight: '700', fontSize: '13px', cursor: 'pointer' }}>
             {t('bank_add_account_cta')}
           </button>

@@ -323,8 +323,8 @@ function IconEye({ barre, color = 'currentColor', size = 18 }) {
 
 function changeColor(change) {
   if (change == null) return 'var(--c-555)';
-  if (change > 0) return '#22c55e';
-  if (change < 0) return '#ef4444';
+  if (change > 0) return 'var(--color-positive)';
+  if (change < 0) return 'var(--color-negative)';
   return 'var(--c-white)';
 }
 

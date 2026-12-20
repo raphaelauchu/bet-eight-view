@@ -561,27 +561,6 @@ function PropsPage({ lang = 'en' }) {
   );
 }
 
-// Nombre de paris sauvegardes (saved_picks, status='saved') pour le badge sur l'onglet
-// Analyses de la sidebar/bottom nav. Abonnement realtime : reste a jour quand l'espace de
-// travail Analyse sauvegarde/supprime/place un pari, sans avoir a faire remonter l'etat.
-function useSavedPicksCount(utilisateur) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    if (!utilisateur?.id) { setCount(0); return; }
-    function recharger() {
-      supabase.from('saved_picks').select('id', { count: 'exact', head: true }).eq('user_id', utilisateur.id).eq('status', 'saved')
-        .then(({ count: n }) => setCount(n || 0));
-    }
-    recharger();
-    const channel = supabase.channel(`saved_picks_count_${utilisateur.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'saved_picks', filter: `user_id=eq.${utilisateur.id}` }, recharger)
-      .subscribe();
-    return () => supabase.removeChannel(channel);
-  }, [utilisateur?.id]);
-  return count;
-}
-
-
 // ===================== Historique du navigateur pour l'auth/l'onboarding (refonte du 27 nov 2026) ====
 // L'ecran de connexion/inscription (src/Auth.js) et les 5 etapes d'onboarding (src/Onboarding.js,
 // AVANT l'inscription) vivent chacun derriere leur propre parametre d'URL -- ?auth=signin|signup
@@ -856,14 +835,10 @@ function AppInner() {
   const [pendingOpenPlayer, setPendingOpenPlayer] = useState(null);
   const [pendingInsightsPeriod, setPendingInsightsPeriod] = useState('all');
   const isMobile = useIsMobile();
-  // Appele sans condition (regle des hooks) : utilisateur peut passer de null a connecte entre
-  // deux rendus, un hook appele seulement dans la branche "if (utilisateur)" plus bas
-  // changerait d'ordre d'appel entre les rendus. Le hook lui-meme gere deja utilisateur=null.
-  const savedPicksCount = useSavedPicksCount(utilisateur);
   // Titre/meta SEO d'une page legale (src/LegalPage.js) -- appele sans condition (regle des
-  // hooks, meme raison que useSavedPicksCount ci-dessus) : `legalRoute` peut passer de null a une
-  // valeur entre deux rendus (clic sur un lien legal) sans jamais changer l'ordre des hooks.
-  // legalPageMeta/useDocumentMeta n'appliquent rien quand title/description sont absents.
+  // hooks) : `legalRoute` peut passer de null a une valeur entre deux rendus (clic sur un lien
+  // legal) sans jamais changer l'ordre des hooks. legalPageMeta/useDocumentMeta n'appliquent
+  // rien quand title/description sont absents.
   const legalMeta = legalRoute ? legalPageMeta(legalRoute.page, legalRoute.lang) : {};
   useDocumentMeta({ title: legalMeta.title, description: legalMeta.description, path: window.location.pathname });
 
@@ -1585,7 +1560,13 @@ function AppInner() {
       // ModelesFlux intact) derriere un controle segmente -- voir plus bas, pres du selecteur
       // NHL/NFL. Chaque composant reste monte/demonte entierement au changement d'onglet (pas de
       // rendu simultane), comme avant quand c'etaient deux pages separees.
-      statsSousOnglet === 'modeles' ? (
+      // Modeles reserve aux admins (19 decembre 2026, meme mecanisme que Pool : isAdmin via
+      // useIsAdmin) -- `isAdmin` vaut false par defaut tant que le RPC is_admin() n'a pas
+      // repondu, donc jamais de rendu furtif de ModelesFlux pour un non-admin, meme si
+      // statsSousOnglet vaut 'modeles' (ancien ?page=props, localStorage perime d'une session ou
+      // l'utilisateur etait admin, ou etat force manuellement) : on retombe systematiquement sur
+      // AnalysesFlux (Matchs/Games).
+      (isAdmin && statsSousOnglet === 'modeles') ? (
         <ModelesFlux />
       ) : (
         <AnalysesFlux onLigueChange={(l) => setLigueAnalyses(l)} lang={lang} utilisateur={utilisateur}
@@ -1640,14 +1621,20 @@ function AppInner() {
               <div style={{ padding: '6px 16px', borderRadius: '20px', backgroundColor: '#f97316', color: 'white', fontSize: '12px', fontWeight: 'bold' }}>NHL</div>
               <div style={{ padding: '6px 16px', borderRadius: '20px', backgroundColor: 'var(--c-1a1a1a)', border: '1px solid var(--c-222)', color: 'var(--c-555)', fontSize: '12px', cursor: 'not-allowed' }}>NFL · Bientôt</div>
             </div>
-            <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--c-0d0d0d)', borderRadius: '10px', padding: '3px', border: '1px solid var(--c-161616)' }}>
-              {[['matchs', t('analyses_tab_matches')], ['modeles', t('nav_tab_models')]].map(([cle, libelle]) => (
-                <button key={cle} onClick={() => choisirStatsSousOnglet(cle)}
-                  style={{ padding: '7px 18px', minHeight: '38px', boxSizing: 'border-box', borderRadius: '7px', border: 'none', cursor: 'pointer', backgroundColor: statsSousOnglet === cle ? '#f97316' : 'transparent', color: statsSousOnglet === cle ? 'white' : 'var(--c-555)', fontSize: '12.5px', fontWeight: statsSousOnglet === cle ? '700' : '600' }}>
-                  {libelle}
-                </button>
-              ))}
-            </div>
+            {/* Bascule Matchs/Modeles reservee aux admins -- un utilisateur normal voit
+                directement les matchs, sans aucun controle segmente (voir aussi le rendu
+                conditionnel de ModelesFlux plus bas, qui retombe sur AnalysesFlux dans tous les
+                cas pour un non-admin). */}
+            {isAdmin && (
+              <div style={{ display: 'flex', gap: '4px', backgroundColor: 'var(--c-0d0d0d)', borderRadius: '10px', padding: '3px', border: '1px solid var(--c-161616)' }}>
+                {[['matchs', t('analyses_tab_matches')], ['modeles', t('nav_tab_models')]].map(([cle, libelle]) => (
+                  <button key={cle} onClick={() => choisirStatsSousOnglet(cle)}
+                    style={{ padding: '7px 18px', minHeight: '38px', boxSizing: 'border-box', borderRadius: '7px', border: 'none', cursor: 'pointer', backgroundColor: statsSousOnglet === cle ? '#f97316' : 'transparent', color: statsSousOnglet === cle ? 'white' : 'var(--c-555)', fontSize: '12.5px', fontWeight: statsSousOnglet === cle ? '700' : '600' }}>
+                    {libelle}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

@@ -62,9 +62,6 @@ function mockSupabaseConnecte({ isAdmin, profilesRow = null }) {
         upsert: (payload) => { row = { ...(row || {}), ...payload }; return Promise.resolve({ error: null }); },
       };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     if (table === 'user_bookmakers' || table === 'bankroll_accounts') {
       return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }), insert: () => Promise.resolve({ error: null }) };
     }

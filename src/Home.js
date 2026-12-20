@@ -6,7 +6,7 @@ import { getUrl } from './nhlApi';
 import { useIsMobile, getDateStr } from './Analyses';
 import { titreBetAuto } from './betDisplay';
 import { WealthsimpleChart } from './WealthsimpleChart';
-import { useFavorisData, IconExpand, IconFilter, IconStarFilled, TablePicks, TableWatchlist, EtatVideFavoris } from './Favoris';
+import { useFavorisData, IconExpand, IconFilter, IconStarFilled, TableWatchlist, EtatVideFavoris } from './Favoris';
 import { ShareStatsButton } from './ShareStats';
 import { AddSportsbookButton, SportsbookWaitlistBody } from './SportsbookWaitlist';
 import { AddAccountBody } from './AddAccountBody';
@@ -485,7 +485,7 @@ function TonightGamesCard({ t, lang, loading, games, selectedDate, todayStr, onO
                     <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-white)' }} title="À domicile">{home}</span>
                   </div>
                   {isLive ? (
-                    <span style={{ backgroundColor: 'rgba(239,68,68,0.1)', color: '#ef4444', fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '20px' }}>LIVE</span>
+                    <span style={{ backgroundColor: 'rgba(239,68,68,0.1)', color: 'var(--color-negative)', fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '20px' }}>LIVE</span>
                   ) : (
                     <span style={{ color: 'var(--c-555)', fontSize: '12px' }}>{heure}</span>
                   )}
@@ -545,27 +545,13 @@ function WeekCalendarCard({ t, loading, week, selectedDate, onSelectDate }) {
   );
 }
 
-// ===================== Holdings/Watchlist (style Wealthsimple) : Picks + Watchlist =====================
-// Branche sur les vraies donnees watchlist_items/saved_picks (src/Favoris.js, useFavorisData)
-// -- avant cette carte disait juste "pas encore disponible", desormais lecture + retrait reels.
-// Ajouter un favori ou "placer" un pick reste une action du contexte Analyses (match/joueur).
-
-function SegmentTabsFavoris({ onglet, setOnglet, t }) {
-  function TabBtn({ k, label }) {
-    const actif = onglet === k;
-    return (
-      <button onClick={() => setOnglet(k)} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0 0 6px', fontSize: '14px', fontWeight: actif ? '800' : '600', color: actif ? 'var(--c-white)' : 'var(--c-555)', borderBottom: actif ? '2px solid #f97316' : '2px solid transparent' }}>
-        {label}
-      </button>
-    );
-  }
-  return (
-    <div style={{ display: 'flex', gap: '16px' }}>
-      <TabBtn k="picks" label={t('favoris_tab_picks')} />
-      <TabBtn k="watchlist" label={t('favoris_tab_watchlist')} />
-    </div>
-  );
-}
+// ===================== Watchlist (style Wealthsimple) =====================
+// Branche sur les vraies donnees watchlist_items (src/Favoris.js, useFavorisData) -- avant
+// cette carte disait juste "pas encore disponible", desormais lecture + retrait reels.
+// Ajouter un favori reste une action du contexte Analyses (match/joueur). Les "Picks" (paris
+// a faire) ont ete retires de cette carte (fonctionnalite entierement supprimee, voir
+// src/Favoris.js et la migration 20261111_watchlist_saved_picks.sql pour la table devenue
+// inutilisee, conservee en base).
 
 function filtrerParRecherche(items, libelleFn, recherche) {
   if (!recherche) return items;
@@ -575,25 +561,6 @@ function filtrerParRecherche(items, libelleFn, recherche) {
 
 function iconBtnStyle(actif) {
   return { background: 'none', border: '1px solid var(--c-222)', borderRadius: '8px', width: '30px', height: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', backgroundColor: actif ? 'rgba(249,115,22,0.1)' : 'transparent' };
-}
-
-function LignePick({ p, t, hideAmounts }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', padding: '10px 0', borderTop: '1px solid var(--c-111)' }}>
-      <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: '13px', fontWeight: '600', color: 'var(--c-white)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.label}</div>
-        <div style={{ fontSize: '11px', color: 'var(--c-666)' }}>{p.market || '—'}{p.line != null ? ` ${p.line}` : ''}</div>
-      </div>
-      {hideAmounts ? (
-        <MaskedDots t={t} />
-      ) : (
-        <div style={{ textAlign: 'right', flexShrink: 0 }}>
-          <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--c-white)' }}>{p.odds ?? '—'}</div>
-          {p.planned_stake != null && <div style={{ fontSize: '11px', color: 'var(--c-555)' }}>${p.planned_stake}</div>}
-        </div>
-      )}
-    </div>
-  );
 }
 
 function LigneWatchlist({ w, libelle, t, onRemove }) {
@@ -610,7 +577,7 @@ function LigneWatchlist({ w, libelle, t, onRemove }) {
   );
 }
 
-function HoldingsModal({ t, lang, onglet, setOnglet, picks, watchlist, libelle, onRemovePick, onRemoveWatchlist, chargement, onClose }) {
+function HoldingsModal({ t, lang, watchlist, libelle, onRemoveWatchlist, chargement, onClose }) {
   const isMobile = useIsMobile();
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.6)', zIndex: 2200, display: 'flex', alignItems: isMobile ? 'stretch' : 'center', justifyContent: 'center', padding: isMobile ? 0 : '20px' }} onClick={onClose}>
@@ -626,34 +593,30 @@ function HoldingsModal({ t, lang, onglet, setOnglet, picks, watchlist, libelle, 
               <IconBack />
             </button>
           )}
-          <SegmentTabsFavoris onglet={onglet} setOnglet={setOnglet} t={t} />
+          <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '700' }}>{t('favoris_tab_watchlist')}</h3>
           {!isMobile && (
             <button onClick={onClose} style={{ background: 'none', border: '1px solid var(--c-222)', borderRadius: '8px', color: 'var(--c-888)', padding: '6px 12px', cursor: 'pointer', fontSize: '12px' }}>{t('favoris_retour')}</button>
           )}
         </div>
-        {onglet === 'picks'
-          ? <TablePicks t={t} lang={lang} picks={picks} onRemove={onRemovePick} chargement={chargement} />
-          : <TableWatchlist t={t} lang={lang} items={watchlist} libelle={libelle} onRemove={onRemoveWatchlist} chargement={chargement} />}
+        <TableWatchlist t={t} lang={lang} items={watchlist} libelle={libelle} onRemove={onRemoveWatchlist} chargement={chargement} />
       </div>
     </div>,
     document.body
   );
 }
 
-function HoldingsWatchlistCard({ t, lang, utilisateur, hideAmounts }) {
-  const { watchlist, savedPicks, chargement, libelleWatchlist, retirerWatchlist, retirerPick } = useFavorisData(utilisateur);
-  const [onglet, setOnglet] = useState('picks');
+function HoldingsWatchlistCard({ t, lang, utilisateur }) {
+  const { watchlist, chargement, libelleWatchlist, retirerWatchlist } = useFavorisData(utilisateur);
   const [agrandi, setAgrandi] = useState(false);
   const [filtreOuvert, setFiltreOuvert] = useState(false);
   const [recherche, setRecherche] = useState('');
 
-  const picksFiltres = filtrerParRecherche(savedPicks, p => p.label || '', recherche);
   const watchlistFiltree = filtrerParRecherche(watchlist, libelleWatchlist, recherche);
 
   return (
     <div style={cardStyle}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
-        <SegmentTabsFavoris onglet={onglet} setOnglet={setOnglet} t={t} />
+        <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '700', letterSpacing: '-0.3px' }}>{t('favoris_tab_watchlist')}</h3>
         <div style={{ display: 'flex', gap: '6px' }}>
           <button onClick={() => setFiltreOuvert(o => !o)} aria-label={t('favoris_filtrer')} style={iconBtnStyle(filtreOuvert)}>
             <IconFilter color={filtreOuvert ? '#f97316' : 'var(--c-888)'} />
@@ -672,18 +635,16 @@ function HoldingsWatchlistCard({ t, lang, utilisateur, hideAmounts }) {
       <div style={{ marginTop: '6px' }}>
         {chargement ? (
           <EtatVideFavoris texte={t('favoris_chargement')} />
-        ) : onglet === 'picks' ? (
-          picksFiltres.length === 0 ? <EtatVideFavoris texte={t('favoris_picks_vide')} /> : picksFiltres.map(p => <LignePick key={p.id} p={p} t={t} hideAmounts={hideAmounts} />)
+        ) : watchlistFiltree.length === 0 ? (
+          <EtatVideFavoris texte={t('favoris_watchlist_vide')} />
         ) : (
-          watchlistFiltree.length === 0 ? <EtatVideFavoris texte={t('favoris_watchlist_vide')} /> : watchlistFiltree.map(w => <LigneWatchlist key={w.id} w={w} libelle={libelleWatchlist} t={t} onRemove={retirerWatchlist} />)
+          watchlistFiltree.map(w => <LigneWatchlist key={w.id} w={w} libelle={libelleWatchlist} t={t} onRemove={retirerWatchlist} />)
         )}
       </div>
 
       {agrandi && (
-        <HoldingsModal t={t} lang={lang} onglet={onglet} setOnglet={setOnglet}
-          picks={savedPicks} watchlist={watchlist} libelle={libelleWatchlist}
-          onRemovePick={retirerPick} onRemoveWatchlist={retirerWatchlist}
-          chargement={chargement} onClose={() => setAgrandi(false)} />
+        <HoldingsModal t={t} lang={lang} watchlist={watchlist} libelle={libelleWatchlist}
+          onRemoveWatchlist={retirerWatchlist} chargement={chargement} onClose={() => setAgrandi(false)} />
       )}
     </div>
   );
@@ -781,7 +742,7 @@ function DesktopHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPe
         <div className="home-side-col">
           <WeekCalendarCard t={t} loading={weekLoading} week={week} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <TonightGamesCard t={t} lang={lang} loading={weekLoading} games={selectedDayGames} selectedDate={selectedDate} todayStr={todayStr} onOpenTeam={onOpenTeamFiche} />
-          <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} hideAmounts={hideAmounts} />
+          <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} />
           <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} />
         </div>
       </div>
@@ -802,7 +763,7 @@ function DesktopHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPe
 // Une seule colonne qui reutilise EXACTEMENT les memes cartes que desktop/tablette (plus de
 // JSX ni de logique dupliques) dans l'ordre demande : Bonjour, Bankroll (courbe + periodes +
 // Valeur/Rendement), stats ROI/Taux/Paris actifs, Calendrier (defilement horizontal), Matchs du
-// jour (4 + "Voir plus"), Picks/Watchlist, Idees du jour, Paris recents.
+// jour (4 + "Voir plus"), Watchlist, Idees du jour, Paris recents.
 
 function MobileHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPerformance, onOpenTeamFiche }) {
   const {
@@ -856,7 +817,7 @@ function MobileHomeDashboard({ t, lang, utilisateur, data, onGoToBets, onGoToPer
 
       <TonightGamesCard t={t} lang={lang} loading={weekLoading} games={selectedDayGames} selectedDate={selectedDate} todayStr={todayStr} onOpenTeam={onOpenTeamFiche} />
 
-      <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} hideAmounts={hideAmounts} />
+      <HoldingsWatchlistCard t={t} lang={lang} utilisateur={utilisateur} />
 
       <DailyIdeasCard t={t} loading={ideasLoading} ideas={dailyIdeas} />
 

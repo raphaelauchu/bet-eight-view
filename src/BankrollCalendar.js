@@ -160,7 +160,7 @@ export function BankrollCalendar({ t, lang, bets, hideAmounts }) {
         </button>
         <div style={{ textAlign: 'center' }}>
           <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--c-white)', textTransform: 'capitalize' }}>{titreMois}</div>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: monthProfit >= 0 ? '#22c55e' : '#ef4444', marginTop: '2px' }}>
+          <div style={{ fontSize: '12px', fontWeight: '700', color: monthProfit >= 0 ? 'var(--color-positive)' : 'var(--color-negative)', marginTop: '2px' }}>
             {t('bank_cal_month_profit')}: {hideAmounts ? <MaskedDots t={t} count={3} size={5} /> : `${monthProfit >= 0 ? '+' : ''}$${monthProfit.toFixed(2)}`}
           </div>
         </div>

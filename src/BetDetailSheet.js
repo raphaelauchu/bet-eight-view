@@ -29,7 +29,11 @@ function formatDate(d) {
   try { return new Date(d).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }); } catch { return d; }
 }
 
-const boutonAction = (couleur) => ({ padding: '10px 12px', backgroundColor: `${couleur}1a`, color: couleur, border: `1px solid ${couleur}4d`, borderRadius: '8px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '600', flex: 1, minHeight: '40px' });
+// `couleur` : variable CSS (var(--color-positive) etc) pour le texte -- jamais un hex concatene
+// avec un suffixe alpha, qui empecherait le theme clair/sombre de s'appliquer. `teinteRgb` :
+// composantes rgb (ex. "34,197,94") de la MEME couleur, pour un fond/bordure translucides qui
+// restent lisibles sur une carte sombre OU claire sans variable dediee.
+const boutonAction = (couleur, teinteRgb) => ({ padding: '10px 12px', backgroundColor: `rgba(${teinteRgb},0.1)`, color: couleur, border: `1px solid rgba(${teinteRgb},0.3)`, borderRadius: '8px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '600', flex: 1, minHeight: '40px' });
 
 function champManuel(form, setForm, nom, label, props = {}) {
   return (
@@ -150,7 +154,7 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
   return (
     <DetailPanel title={mode === 'edit' ? t('bet_detail_edit_title') : t('bet_detail_title')} onClose={onClose}>
       {type === 'auto' && mode === 'view' && (
-        <div style={{ display: 'inline-block', marginBottom: '12px', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '600', backgroundColor: 'rgba(249,115,22,0.1)', color: '#f97316', border: '1px solid rgba(249,115,22,0.3)' }}>
+        <div style={{ display: 'inline-block', marginBottom: '12px', padding: '3px 10px', borderRadius: '20px', fontSize: '11px', fontWeight: '600', backgroundColor: 'rgba(249,115,22,0.1)', color: 'var(--color-accent)', border: '1px solid rgba(249,115,22,0.3)' }}>
           📷 {t('bets_import_btn')}
         </div>
       )}
@@ -191,13 +195,13 @@ function BetDetailSheet({ item, onClose, lang = 'en', onDelete, onMarkStatut, on
           </div>
 
           <div style={{ display: 'flex', gap: '8px', marginTop: '20px' }}>
-            <button onClick={() => onMarkStatut(item, 'gagne')} style={boutonAction('#22c55e')}>{t('bets_won')}</button>
-            <button onClick={() => onMarkStatut(item, 'perdu')} style={boutonAction('#ef4444')}>{t('bets_lost')}</button>
-            <button onClick={() => onMarkStatut(item, 'annule')} style={boutonAction('#888888')}>{t('bets_cancelled_badge')}</button>
+            <button onClick={() => onMarkStatut(item, 'gagne')} style={boutonAction('var(--color-positive)', '34,197,94')}>{t('bets_won')}</button>
+            <button onClick={() => onMarkStatut(item, 'perdu')} style={boutonAction('var(--color-negative)', '239,68,68')}>{t('bets_lost')}</button>
+            <button onClick={() => onMarkStatut(item, 'annule')} style={boutonAction('var(--c-888)', '136,136,136')}>{t('bets_cancelled_badge')}</button>
           </div>
           <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
-            <button onClick={() => setMode('edit')} style={{ ...boutonAction('#f97316'), backgroundColor: 'transparent', border: '1px solid var(--c-333)', color: 'var(--c-ccc)' }}>{t('bet_detail_edit_btn')}</button>
-            <button onClick={supprimer} style={{ ...boutonAction('#ef4444'), backgroundColor: 'transparent', border: '1px solid var(--c-333)', color: '#ef4444' }}>{t('bet_detail_delete_btn')}</button>
+            <button onClick={() => setMode('edit')} style={{ ...boutonAction('var(--color-accent)', '249,115,22'), backgroundColor: 'transparent', border: '1px solid var(--c-333)', color: 'var(--c-ccc)' }}>{t('bet_detail_edit_btn')}</button>
+            <button onClick={supprimer} style={{ ...boutonAction('var(--color-negative)', '239,68,68'), backgroundColor: 'transparent', border: '1px solid var(--c-333)', color: 'var(--color-negative)' }}>{t('bet_detail_delete_btn')}</button>
           </div>
         </>
       )}

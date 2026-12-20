@@ -19,8 +19,8 @@ import DeleteAccountModal from './DeleteAccountModal';
 // avant. Ecrit directement dans Supabase (jamais dans localStorage comme l'onboarding pre-compte).
 
 const ORANGE = '#f97316';
-const CARD_BG = '#121824';
-const CARD_BORDER = '1px solid #232b3a';
+const CARD_BG = 'var(--color-inset-bg)';
+const CARD_BORDER = '1px solid var(--color-inset-border)';
 
 const inputStyle = { width: '100%', padding: '13px 14px', backgroundColor: CARD_BG, border: CARD_BORDER, borderRadius: '14px', color: 'var(--c-white)', fontSize: '14px', boxSizing: 'border-box', outline: 'none' };
 const selectStyle = { ...inputStyle, cursor: 'pointer' };

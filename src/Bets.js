@@ -445,9 +445,9 @@ export function BetsPage({ lang = 'en' }) {
       </div>
 
       {erreurAction && (
-        <div style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+        <div style={{ backgroundColor: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--color-negative)', borderRadius: '10px', padding: '12px 16px', marginBottom: '16px', fontSize: '13px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
           <span>{erreurAction}</span>
-          <button onClick={() => setErreurAction('')} style={{ backgroundColor: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '16px' }}>✕</button>
+          <button onClick={() => setErreurAction('')} style={{ backgroundColor: 'transparent', border: 'none', color: 'var(--color-negative)', cursor: 'pointer', fontSize: '16px' }}>✕</button>
         </div>
       )}
 
@@ -489,7 +489,7 @@ export function BetsPage({ lang = 'en' }) {
       <input ref={fileInputRef} type="file" accept="image/*,.heic,.heif" onChange={onFichierChoisi} style={{ display: 'none' }} />
 
       {erreurImport && (
-        <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', padding: '10px 14px', marginTop: '12px', fontSize: '13px', color: '#ef4444' }}>
+        <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', padding: '10px 14px', marginTop: '12px', fontSize: '13px', color: 'var(--color-negative)' }}>
           {erreurImport}
         </div>
       )}

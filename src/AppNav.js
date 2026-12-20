@@ -418,7 +418,7 @@ export function BottomNav({ tabs, activeId, onSelectTab }) {
       <div style={{
         width: '80%', maxWidth: '360px', height: '64px', boxSizing: 'border-box',
         marginBottom: 'max(12px, calc(12px + env(safe-area-inset-bottom)))',
-        backgroundColor: 'rgba(20,20,20,0.92)', borderRadius: '32px', border: '1px solid rgba(255,255,255,0.08)',
+        backgroundColor: 'var(--color-bottomnav-bg)', borderRadius: '32px', border: '1px solid var(--color-bottomnav-border)',
         backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
         padding: '6px', display: 'flex', justifyContent: 'space-around', alignItems: 'center',
         boxShadow: '0 8px 30px rgba(0,0,0,0.45)', pointerEvents: 'auto',
@@ -490,7 +490,7 @@ export const MOBILE_TOPBAR_HEIGHT = 54;
 
 export function MobileTopBar({ title, onGoHome, utilisateur, avatarUrl, displayName, username, firstName, themePref, setThemePref, lang, setLang, onGoToProfile, onGoToSettings, onLogout, onGoToRank, t, isAdmin, onGoToAdmin }) {
   return (
-    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, width: '100%', backgroundColor: 'rgba(8,8,8,0.95)', padding: '10px 14px', paddingTop: 'calc(10px + env(safe-area-inset-top))', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '8px', zIndex: 250, backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--c-161616)', boxSizing: 'border-box' }}>
+    <div style={{ position: 'fixed', top: 0, left: 0, right: 0, width: '100%', backgroundColor: 'var(--color-topbar-bg)', padding: '10px 14px', paddingTop: 'calc(10px + env(safe-area-inset-top))', display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: '8px', zIndex: 250, backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--c-161616)', boxSizing: 'border-box' }}>
       <button onClick={onGoHome} aria-label="Betrics" style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', display: 'flex', alignItems: 'center', justifySelf: 'start' }}>
         <img src="/logo192.png" alt="" style={{ width: '30px', height: '30px', borderRadius: '8px' }} />
       </button>

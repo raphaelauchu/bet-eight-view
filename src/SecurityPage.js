@@ -140,7 +140,7 @@ function PasswordModal({ t, utilisateur, onClose }) {
 
         {succes ? (
           <>
-            <p style={{ color: '#22c55e', fontSize: '14px', margin: '0 0 18px' }}>{t('security_password_change_success')}</p>
+            <p style={{ color: 'var(--color-positive)', fontSize: '14px', margin: '0 0 18px' }}>{t('security_password_change_success')}</p>
             <button type="button" onClick={onClose}
               style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: '700' }}>
               {t('security_password_modal_cancel')}
@@ -160,7 +160,7 @@ function PasswordModal({ t, utilisateur, onClose }) {
                 <input id="pwd-modal-confirm" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} style={inputStyle} />
               </Champ>
             </div>
-            {erreur && <p style={{ margin: '12px 0 0', color: '#ef4444', fontSize: '13px' }}>{erreur}</p>}
+            {erreur && <p style={{ margin: '12px 0 0', color: 'var(--color-negative)', fontSize: '13px' }}>{erreur}</p>}
             <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
               <button type="button" onClick={onClose} disabled={chargement}
                 style={{ flex: 1, padding: '12px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-333)', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' }}>
@@ -255,7 +255,7 @@ function SectionConnexionsRecentes({ t, lang }) {
       <p style={{ margin: '8px 0 16px', fontSize: '12px', color: 'var(--c-555)' }}>{t('security_sessions_note')}</p>
 
       {succesAutres ? (
-        <p style={{ margin: '0 0 16px', color: '#22c55e', fontSize: '13px' }}>{t('security_other_devices_success')}</p>
+        <p style={{ margin: '0 0 16px', color: 'var(--color-positive)', fontSize: '13px' }}>{t('security_other_devices_success')}</p>
       ) : !confirmAutres ? (
         <button type="button" onClick={() => setConfirmAutres(true)} style={{ ...pilulesSuppressionStyle, marginBottom: '18px' }}>
           {t('security_other_devices_btn')}
@@ -278,7 +278,7 @@ function SectionConnexionsRecentes({ t, lang }) {
 
       {sessions === null ? null : erreur ? (
         <div>
-          <p style={{ color: '#ef4444', fontSize: '13px', margin: '0 0 10px' }}>{t('security_sessions_error')}</p>
+          <p style={{ color: 'var(--color-negative)', fontSize: '13px', margin: '0 0 10px' }}>{t('security_sessions_error')}</p>
           <button type="button" onClick={() => setTentative(n => n + 1)}
             style={{ padding: '9px 16px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>
             {t('security_sessions_retry')}
@@ -301,7 +301,7 @@ function SectionConnexionsRecentes({ t, lang }) {
                   <td style={{ padding: '10px 10px 10px 0', fontSize: '13px', color: 'var(--c-ccc)', whiteSpace: 'nowrap' }}>{formatDateSession(s.refreshed_at || s.created_at, lang)}</td>
                   <td style={{ padding: '10px 0', fontSize: '13px', color: 'var(--c-ccc)' }}>
                     {libellerAppareil(s.user_agent)}
-                    {s.is_current && <span style={{ color: '#22c55e', fontWeight: '700' }}> · {t('security_sessions_current_badge')}</span>}
+                    {s.is_current && <span style={{ color: 'var(--color-positive)', fontWeight: '700' }}> · {t('security_sessions_current_badge')}</span>}
                   </td>
                 </tr>
               ))}
@@ -411,9 +411,9 @@ export function PasskeyFullScreenPage({ utilisateur, lang, t, onBack }) {
             <li>{t('passkey_point_2')}</li>
             <li>{t('passkey_point_3')}</li>
           </ol>
-          {erreur && <p style={{ margin: '0 0 16px', color: '#ef4444', fontSize: '13px' }}>{erreur}</p>}
+          {erreur && <p style={{ margin: '0 0 16px', color: 'var(--color-negative)', fontSize: '13px' }}>{erreur}</p>}
           <button type="button" onClick={commencer} disabled={inscription}
-            style={{ width: '100%', padding: '14px', backgroundColor: '#000000', color: 'white', border: 'none', borderRadius: '12px', fontSize: '15px', fontWeight: '700', cursor: inscription ? 'default' : 'pointer', opacity: inscription ? 0.7 : 1 }}>
+            style={{ width: '100%', padding: '14px', backgroundColor: 'var(--c-080808)', color: 'var(--color-text)', border: 'none', borderRadius: '12px', fontSize: '15px', fontWeight: '700', cursor: inscription ? 'default' : 'pointer', opacity: inscription ? 0.7 : 1 }}>
             {t('passkey_start_btn')}
           </button>
         </>
@@ -471,7 +471,7 @@ function PasskeyLigne({ t, lang, passkey, onChange }) {
           <p style={{ margin: 0, fontWeight: '700', color: 'var(--c-white)', fontSize: '14px' }}>{nomAffiche}</p>
           <p style={{ margin: '6px 0 0', fontSize: '12px', color: 'var(--c-555)' }}>{t('passkey_created_label')} {dateCreation}</p>
           <p style={{ margin: '2px 0 0', fontSize: '12px', color: 'var(--c-555)' }}>{t('passkey_last_used_label')} : {derniereUtil}</p>
-          {erreur && <p style={{ margin: '8px 0 0', color: '#ef4444', fontSize: '12px' }}>{erreur}</p>}
+          {erreur && <p style={{ margin: '8px 0 0', color: 'var(--color-negative)', fontSize: '12px' }}>{erreur}</p>}
           {!confirmSuppr ? (
             <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
               <button type="button" onClick={() => setRenommage(true)}
@@ -503,7 +503,7 @@ function PasskeyLigne({ t, lang, passkey, onChange }) {
         <div>
           <input value={nomDraft} onChange={e => setNomDraft(e.target.value)} placeholder={t('passkey_rename_placeholder')}
             maxLength={120} style={inputStyle} autoFocus />
-          {erreur && <p style={{ margin: '8px 0 0', color: '#ef4444', fontSize: '12px' }}>{erreur}</p>}
+          {erreur && <p style={{ margin: '8px 0 0', color: 'var(--color-negative)', fontSize: '12px' }}>{erreur}</p>}
           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
             <button type="button" onClick={enregistrerNom} disabled={chargement || !nomDraft.trim()}
               style={{ padding: '7px 14px', backgroundColor: '#f97316', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '12.5px', fontWeight: '700', opacity: (chargement || !nomDraft.trim()) ? 0.6 : 1 }}>
@@ -617,8 +617,8 @@ function LoginTab({ utilisateur, t, onLogout }) {
             <Champ label={t('security_confirm_password_label')} id="sec-confirm-password">
               <input id="sec-confirm-password" type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} required style={inputStyle} />
             </Champ>
-            {erreurMdp && <p style={{ margin: 0, color: '#ef4444', fontSize: '13px' }}>{erreurMdp}</p>}
-            {succesMdp && <p style={{ margin: 0, color: '#22c55e', fontSize: '13px' }}>{t('security_password_change_success')}</p>}
+            {erreurMdp && <p style={{ margin: 0, color: 'var(--color-negative)', fontSize: '13px' }}>{erreurMdp}</p>}
+            {succesMdp && <p style={{ margin: 0, color: 'var(--color-positive)', fontSize: '13px' }}>{t('security_password_change_success')}</p>}
             <button type="submit" disabled={savingMdp}
               style={{ padding: '12px 20px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: savingMdp ? 'default' : 'pointer', fontSize: '14px', fontWeight: '700', opacity: savingMdp ? 0.6 : 1 }}>
               {t('security_password_change_submit')}
@@ -631,7 +631,7 @@ function LoginTab({ utilisateur, t, onLogout }) {
         <p style={titreCarteStyle}>{t('security_other_devices_title')}</p>
         <p style={{ margin: '8px 0 14px', color: 'var(--c-555)', fontSize: '12px', lineHeight: 1.6 }}>{t('security_other_devices_desc')}</p>
         {succesAutres ? (
-          <p style={{ margin: 0, color: '#22c55e', fontSize: '13px' }}>{t('security_other_devices_success')}</p>
+          <p style={{ margin: 0, color: 'var(--color-positive)', fontSize: '13px' }}>{t('security_other_devices_success')}</p>
         ) : !confirmAutres ? (
           <button type="button" onClick={() => setConfirmAutres(true)}
             style={{ padding: '10px 18px', backgroundColor: 'transparent', color: 'var(--c-white)', border: '1px solid var(--c-222)', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700' }}>
@@ -744,12 +744,12 @@ function TwoFactorTab({ t }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={carteStyle}>
         <p style={titreCarteStyle}>{t('security_tab_2fa')}</p>
-        <p style={{ margin: '8px 0 0', color: estActive ? '#22c55e' : 'var(--c-555)', fontSize: '14px', fontWeight: '700' }}>
+        <p style={{ margin: '8px 0 0', color: estActive ? 'var(--color-positive)' : 'var(--c-555)', fontSize: '14px', fontWeight: '700' }}>
           {estActive ? t('twofa_status_enabled') : t('twofa_status_disabled')}
         </p>
       </div>
 
-      {succes && <div style={carteStyle}><p style={{ margin: 0, color: '#22c55e', fontSize: '13px' }}>{succes}</p></div>}
+      {succes && <div style={carteStyle}><p style={{ margin: 0, color: 'var(--color-positive)', fontSize: '13px' }}>{succes}</p></div>}
 
       {etat === 'desactive' && (
         <div style={carteStyle}>
@@ -757,7 +757,7 @@ function TwoFactorTab({ t }) {
             <strong style={{ display: 'block', marginBottom: '4px' }}>{t('twofa_warning_title')}</strong>
             {t('twofa_warning_text')}
           </p>
-          {erreur && <p style={{ margin: '0 0 12px', color: '#ef4444', fontSize: '13px' }}>{erreur}</p>}
+          {erreur && <p style={{ margin: '0 0 12px', color: 'var(--color-negative)', fontSize: '13px' }}>{erreur}</p>}
           <button type="button" onClick={demarrerActivation} disabled={chargementAction}
             style={{ padding: '12px 20px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '14px', fontWeight: '700', opacity: chargementAction ? 0.6 : 1 }}>
             {t('twofa_enable_btn')}
@@ -787,7 +787,7 @@ function TwoFactorTab({ t }) {
               <input id="twofa-enroll-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric" maxLength={6} placeholder="000000" style={inputStyle} />
             </Champ>
-            {erreur && <p style={{ margin: 0, color: '#ef4444', fontSize: '13px' }}>{erreur}</p>}
+            {erreur && <p style={{ margin: 0, color: 'var(--color-negative)', fontSize: '13px' }}>{erreur}</p>}
             <div style={{ display: 'flex', gap: '8px' }}>
               <button type="submit" disabled={code.length !== 6 || chargementAction}
                 style={{ padding: '10px 18px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', opacity: (code.length !== 6 || chargementAction) ? 0.6 : 1 }}>
@@ -818,7 +818,7 @@ function TwoFactorTab({ t }) {
               <input id="twofa-disable-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric" maxLength={6} placeholder="000000" style={inputStyle} autoFocus />
             </Champ>
-            {erreur && <p style={{ margin: 0, color: '#ef4444', fontSize: '13px' }}>{erreur}</p>}
+            {erreur && <p style={{ margin: 0, color: 'var(--color-negative)', fontSize: '13px' }}>{erreur}</p>}
             <div style={{ display: 'flex', gap: '8px' }}>
               <button type="submit" disabled={code.length !== 6 || chargementAction}
                 style={{ padding: '10px 18px', backgroundColor: '#ef4444', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '13px', fontWeight: '700', opacity: (code.length !== 6 || chargementAction) ? 0.6 : 1 }}>

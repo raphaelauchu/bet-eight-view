@@ -68,9 +68,6 @@ function mockSupabase({ profilesRow = null, connecteAuDepart = true } = {}) {
     if (table === 'bankroll_accounts') {
       return { insert: (payload) => { accountInserts.push(payload); return Promise.resolve({ error: null }); } };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });

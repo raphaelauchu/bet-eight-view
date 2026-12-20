@@ -207,7 +207,7 @@ function AccountActionsMenu({ t, account, allowDelete, onRename, onArchive, onUn
         <button style={itemStyle} onClick={() => { setOuvert(false); onArchive(); }}>{t('bank_menu_archive')}</button>
       )}
       {allowDelete && (
-        <button style={{ ...itemStyle, color: '#ef4444' }} onClick={() => { setOuvert(false); setSousEcran('delete'); }}>{t('bank_menu_delete')}</button>
+        <button style={{ ...itemStyle, color: 'var(--color-negative)' }} onClick={() => { setOuvert(false); setSousEcran('delete'); }}>{t('bank_menu_delete')}</button>
       )}
     </>
   );
@@ -459,7 +459,7 @@ function MoneySheet({ t, type, account, onClose, onSaved }) {
           <div style={labelStyle}>{t('bank_note')}</div>
           <input style={inputStyle} placeholder={t('bank_note_placeholder')} value={note} onChange={e => setNote(e.target.value)} />
         </div>
-        {erreur && <div style={{ color: '#ef4444', fontSize: '12px' }}>{erreur}</div>}
+        {erreur && <div style={{ color: 'var(--color-negative)', fontSize: '12px' }}>{erreur}</div>}
         <button onClick={confirmer} disabled={saving} style={{ ...primaryBtn, opacity: saving ? 0.7 : 1 }}>{saving ? t('saving_text') : t('confirm_btn')}</button>
       </div>
     </SheetOrModal>
@@ -507,7 +507,7 @@ function AccountBetsTable({ t, lang, bets, hideAmounts }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
         <h3 style={{ margin: 0, fontSize: '15px', fontWeight: '700' }}>{t('bank_recent_bets_title')}</h3>
         {triees.length > 5 && (
-          <button onClick={() => setVoirTout(v => !v)} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer' }}>
+          <button onClick={() => setVoirTout(v => !v)} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontSize: '12.5px', fontWeight: '700', cursor: 'pointer' }}>
             {voirTout ? t('bank_show_less') : t('bank_see_all')}
           </button>
         )}
@@ -728,7 +728,7 @@ export function AccountDetail({ t, lang, utilisateur, account, accounts, onBack,
         {derniereMaj && <div style={{ color: 'var(--c-444)', fontSize: '10.5px' }}>{new Date(`${derniereMaj}T00:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short', day: 'numeric' })}</div>}
       </div>
       <div style={{ fontSize: '18px', fontWeight: '800', color: 'var(--c-white)', marginTop: '4px' }}>{hideAmounts ? <MaskedDots t={t} /> : fmt(netDeposits)}</div>
-      <button onClick={() => setSheet('history')} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: 0, marginTop: '8px' }}>{t('bank_see_history')}</button>
+      <button onClick={() => setSheet('history')} style={{ background: 'none', border: 'none', color: 'var(--color-accent)', fontSize: '12px', fontWeight: '700', cursor: 'pointer', padding: 0, marginTop: '8px' }}>{t('bank_see_history')}</button>
     </div>
   );
 

@@ -143,7 +143,7 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack, onDeleteAccount }) {
     : usernameStatus === 'taken' ? t('profile_taken')
     : usernameStatus === 'invalid' ? t('profile_invalid')
     : null;
-  const usernameColor = usernameStatus === 'available' ? '#22c55e' : (usernameStatus === 'taken' || usernameStatus === 'invalid') ? '#ef4444' : 'var(--c-666)';
+  const usernameColor = usernameStatus === 'available' ? 'var(--color-positive)' : (usernameStatus === 'taken' || usernameStatus === 'invalid') ? 'var(--color-negative)' : 'var(--c-666)';
 
   function ouvrirEditionPseudo() { setPseudoDraft(username); setEditPseudo(true); }
   function annulerPseudo() { setEditPseudo(false); }
@@ -209,7 +209,7 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack, onDeleteAccount }) {
               <div>
                 <p style={labelStyleFlat}>{t('settings_pseudo_label')}</p>
                 <input value={pseudoDraft} onChange={e => setPseudoDraft(e.target.value)} autoFocus
-                  style={{ ...inputStyle, marginTop: '6px', borderColor: usernameStatus === 'taken' || usernameStatus === 'invalid' ? '#ef4444' : usernameStatus === 'available' ? '#22c55e' : 'var(--c-222)' }} />
+                  style={{ ...inputStyle, marginTop: '6px', borderColor: usernameStatus === 'taken' || usernameStatus === 'invalid' ? 'var(--color-negative)' : usernameStatus === 'available' ? 'var(--color-positive)' : 'var(--c-222)' }} />
                 {pseudoDraft.length > 0 && <div style={{ marginTop: '6px', fontSize: '12px', color: usernameColor }}>{usernameMessage}</div>}
                 <EditActions onSave={enregistrerPseudo} onCancel={annulerPseudo} disabled={usernameStatus !== 'available' || savingChamp} t={t} />
               </div>
@@ -266,7 +266,7 @@ function PersonalInfoPage({ utilisateur, lang, t, onBack, onDeleteAccount }) {
                     onChange={v => { setRegionDraft(v); setRegionErreur(''); }}
                     options={regionsDisponibles.map(r => ({ value: r.code, label: t(r.labelKey) }))} />
                 </div>
-                {regionErreur && <p style={{ margin: '8px 0 0', fontSize: '12px', color: '#ef4444', lineHeight: 1.5 }}>{regionErreur}</p>}
+                {regionErreur && <p style={{ margin: '8px 0 0', fontSize: '12px', color: 'var(--color-negative)', lineHeight: 1.5 }}>{regionErreur}</p>}
                 <EditActions onSave={enregistrerRegion} onCancel={annulerRegion} disabled={!regionDraft || savingChamp} t={t} />
               </div>
             )}

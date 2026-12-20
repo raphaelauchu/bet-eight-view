@@ -39,7 +39,7 @@ export function BetRow({ t, title, bookmaker, odds, stake, status, profit, hideA
       ) : hideAmounts ? (
         <MaskedDots t={t} count={3} size={5} />
       ) : (
-        <span style={{ color: gagnant ? '#22c55e' : '#ef4444', fontWeight: '700', fontSize: '14px', flexShrink: 0 }}>
+        <span style={{ color: gagnant ? 'var(--color-positive)' : 'var(--color-negative)', fontWeight: '700', fontSize: '14px', flexShrink: 0 }}>
           {gagnant ? '+' : '-'}${Math.abs(profit || 0).toFixed(2)}
         </span>
       )}

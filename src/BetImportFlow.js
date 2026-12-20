@@ -141,17 +141,17 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
     : form.joueur_ou_equipe || form.type_bet;
 
   return (
-    <div style={{ backgroundColor: '#0d0d0d', borderRadius: '16px', padding: '24px', marginBottom: '20px', border: '1px solid #1a1a1a' }}>
+    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '16px', padding: '24px', marginBottom: '20px', border: '1px solid var(--c-1a1a1a)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
         <div style={{ fontWeight: '700', fontSize: '15px', letterSpacing: '-0.3px' }}>{t('import_title')}</div>
-        <button onClick={onClose} style={{ backgroundColor: 'transparent', border: 'none', color: '#555', cursor: 'pointer', fontSize: '16px' }}>✕</button>
+        <button onClick={onClose} style={{ backgroundColor: 'transparent', border: 'none', color: 'var(--c-555)', cursor: 'pointer', fontSize: '16px' }}>✕</button>
       </div>
 
       {erreur && (
-        <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', color: '#ef4444' }}>
+        <div style={{ backgroundColor: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '8px', padding: '10px 14px', marginBottom: '16px', fontSize: '13px', color: 'var(--color-negative)' }}>
           <div>{erreur}</div>
           {soldeInsuffisant && onAddMoney && (
-            <button onClick={onAddMoney} style={{ background: 'none', border: 'none', padding: 0, marginTop: '6px', color: '#f97316', fontWeight: '700', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}>
+            <button onClick={onAddMoney} style={{ background: 'none', border: 'none', padding: 0, marginTop: '6px', color: 'var(--color-accent)', fontWeight: '700', fontSize: '13px', cursor: 'pointer', textDecoration: 'underline' }}>
               {t('bank_add_money_title')}
             </button>
           )}
@@ -160,9 +160,9 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
 
       {step === 1 && (
         <div>
-          <img src={apercu} alt="screenshot" style={{ width: '100%', maxHeight: '360px', objectFit: 'contain', borderRadius: '12px', marginBottom: '16px', border: '1px solid #222' }} />
+          <img src={apercu} alt="screenshot" style={{ width: '100%', maxHeight: '360px', objectFit: 'contain', borderRadius: '12px', marginBottom: '16px', border: '1px solid var(--c-222)' }} />
           <div style={{ display: 'flex', gap: '10px' }}>
-            <button onClick={onClose} style={{ padding: '11px 20px', backgroundColor: 'transparent', color: '#888', border: '1px solid #333', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' }}>
+            <button onClick={onClose} style={{ padding: '11px 20px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' }}>
               {t('cancel_btn')}
             </button>
             <button onClick={analyser} disabled={analysing} style={{ flex: 1, padding: '11px 20px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' }}>
@@ -178,13 +178,13 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
             <BetAutoForm form={form} setForm={setForm} t={t} accounts={accounts} onCreateAccount={onCreateAccount} oddsFormat={oddsFormat} />
             <div>
               <div style={labelStyle}>{t('import_field_potential')}</div>
-              <div style={{ ...champStyle, backgroundColor: '#080808', color: '#22c55e', fontWeight: '700' }}>
+              <div style={{ ...champStyle, backgroundColor: 'var(--c-080808)', color: 'var(--color-positive)', fontWeight: '700' }}>
                 {gainPotentiel !== null ? `+$${gainPotentiel.toFixed(2)}` : '—'}
               </div>
             </div>
           </div>
           <div style={{ display: 'flex', gap: '10px' }}>
-            <button onClick={onClose} style={{ padding: '11px 20px', backgroundColor: 'transparent', color: '#888', border: '1px solid #333', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' }}>
+            <button onClick={onClose} style={{ padding: '11px 20px', backgroundColor: 'transparent', color: 'var(--c-888)', border: '1px solid var(--c-333)', borderRadius: '8px', cursor: 'pointer', fontSize: '14px' }}>
               {t('cancel_btn')}
             </button>
             <button onClick={confirmerEtEnregistrer} disabled={saving || !form.mise || !form.cote} style={{ flex: 1, padding: '11px 20px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' }}>
@@ -197,13 +197,13 @@ function BetImportFlow({ lang = 'en', apercu, imageBase64, onClose, onImported, 
       {step === 3 && (
         <div style={{ textAlign: 'center', padding: '10px 0' }}>
           <div style={{ fontSize: '28px', marginBottom: '10px' }}>✅</div>
-          <div style={{ fontSize: '16px', fontWeight: '700', color: '#22c55e', marginBottom: '20px' }}>{t('import_saved_title')}</div>
-          <div style={{ backgroundColor: '#111', borderRadius: '12px', padding: '16px', textAlign: 'left', marginBottom: '20px' }}>
+          <div style={{ fontSize: '16px', fontWeight: '700', color: 'var(--color-positive)', marginBottom: '20px' }}>{t('import_saved_title')}</div>
+          <div style={{ backgroundColor: 'var(--c-111)', borderRadius: '12px', padding: '16px', textAlign: 'left', marginBottom: '20px' }}>
             <div style={{ fontWeight: '600', fontSize: '15px', marginBottom: '4px' }}>{resumeType}</div>
-            <div style={{ color: '#f97316', fontSize: '12px', marginBottom: '2px' }}>{form.type_bet}</div>
-            {!estMoneyline && form.equipe && form.adversaire && <div style={{ color: '#888', fontSize: '12px', marginBottom: '2px' }}>{form.equipe} vs {form.adversaire}</div>}
-            <div style={{ color: '#444', fontSize: '12px' }}>{form.bookmaker} · {t('bets_odds')} {form.cote} · ${form.mise}</div>
-            {gainPotentiel !== null && <div style={{ color: '#22c55e', fontSize: '12px', marginTop: '4px' }}>{t('bets_potential_short')}: +${gainPotentiel.toFixed(2)}</div>}
+            <div style={{ color: 'var(--color-accent)', fontSize: '12px', marginBottom: '2px' }}>{form.type_bet}</div>
+            {!estMoneyline && form.equipe && form.adversaire && <div style={{ color: 'var(--c-888)', fontSize: '12px', marginBottom: '2px' }}>{form.equipe} vs {form.adversaire}</div>}
+            <div style={{ color: 'var(--c-444)', fontSize: '12px' }}>{form.bookmaker} · {t('bets_odds')} {form.cote} · ${form.mise}</div>
+            {gainPotentiel !== null && <div style={{ color: 'var(--color-positive)', fontSize: '12px', marginTop: '4px' }}>{t('bets_potential_short')}: +${gainPotentiel.toFixed(2)}</div>}
           </div>
           <button onClick={() => onImported?.()} style={{ width: '100%', padding: '12px', background: 'linear-gradient(135deg, #f97316, #ea580c)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: '600' }}>
             {t('import_back_to_list')}

@@ -53,9 +53,6 @@ function mockSupabase() {
         upsert: (payload) => { upserts.push(payload); return Promise.resolve({ error: null }); },
       };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     return { select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }) };
   });
   supabase.channel.mockReturnValue({ on: () => ({ subscribe: () => ({}) }) });

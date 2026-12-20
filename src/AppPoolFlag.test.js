@@ -65,9 +65,6 @@ function mockSupabaseConnecte({ isAdmin = false } = {}) {
         upsert: () => Promise.resolve({ error: null }),
       };
     }
-    if (table === 'saved_picks') {
-      return { select: () => ({ eq: () => ({ eq: () => Promise.resolve({ count: 0 }) }) }) };
-    }
     return mockQueryVide();
   });
   supabase.rpc.mockImplementation((fn) => (fn === 'is_admin' ? Promise.resolve({ data: isAdmin, error: null }) : Promise.resolve({ data: [], error: null })));
