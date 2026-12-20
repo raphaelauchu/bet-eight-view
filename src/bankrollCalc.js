@@ -380,7 +380,7 @@ export function computeUnrealizedProfit(bets) {
 // pour la couleur de la courbe elle-meme (tendance reelle de la periode affichee).
 export function signColor(value, neutral = 'var(--c-white)') {
   if (!(value > 0) && !(value < 0)) return neutral; // couvre aussi NaN/undefined/null
-  return value > 0 ? '#22c55e' : '#ef4444';
+  return value > 0 ? 'var(--color-positive)' : 'var(--color-negative)';
 }
 
 // ===================== Formatage compact (calendrier) =====================

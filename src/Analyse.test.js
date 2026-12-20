@@ -3,7 +3,7 @@ import {
   AnalysesFlux, tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex,
   buildSearchGroups, readAnalyseState, writeAnalyseState, formFromSavedPick,
   buildMatchTab, aggregerTendanceEquipe,
-  filtrerFaceAFace, formeSequence, useWSTheme,
+  filtrerFaceAFace, formeSequence, useWSTheme, SelecteurVueMatch,
 } from './Analyses';
 import HockeyTicker from './HockeyTicker';
 import { _resetCacheSaisonCourante } from './season';
@@ -232,12 +232,16 @@ beforeEach(() => {
 
 const UTILISATEUR = { id: 'u1', email: 'alex@example.com' };
 
-test('etat vide : calendrier sans match a venir, liste de suivi vide, paris a faire vide', async () => {
+test('etat vide : calendrier sans match a venir, liste de suivi vide', async () => {
   render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
   await waitFor(() => expect(screen.getByText('Aucun match à venir pour le moment')).toBeInTheDocument());
   expect(screen.getByText('Aucun favori')).toBeInTheDocument();
-  expect(screen.getByText('Aucun pari sauvegardé')).toBeInTheDocument();
 }, 15000);
+
+// Les picks ("paris a faire") ont ete retires de l'interface le 22 decembre 2026 (refonte
+// navigation Analyse) -- plus aucun bouton/panneau a tester ici, voir
+// "picks caches : aucun point d'entree visible" plus bas pour la couverture correspondante.
+// Les tables/fonctions saved_picks restent intactes cote base (reversible).
 
 test('recherche universelle : cherche un joueur, le clic ouvre un onglet', async () => {
   global.fetch = jest.fn((url) => {
@@ -322,7 +326,7 @@ test('ajout/retrait de favori : le bouton etoile insere puis supprime dans watch
   await waitFor(() => expect(insert).toHaveBeenCalledWith({ user_id: 'u1', kind: 'player', ref_id: '1' }));
 }, 15000);
 
-test('sauvegarde d\'un pari : le bouton "Sauvegarder un pari" insere dans saved_picks', async () => {
+test('picks caches : aucun point d\'entree visible (bouton "Sauvegarder un pari", panneau "Paris a faire") malgre un pick existant en base', async () => {
   global.fetch = jest.fn((url) => {
     const u = String(url);
     if (u.includes('search.d3.nhle.com')) {
@@ -330,10 +334,11 @@ test('sauvegarde d\'un pari : le bouton "Sauvegarder un pari" insere dans saved_
     }
     return mockFetch(url);
   });
-  const insert = jest.fn(() => Promise.resolve({ data: null, error: null }));
   supabase.from.mockImplementation((table) => {
     if (table === 'watchlist_items') return mockQuery({ data: [], error: null });
-    if (table === 'saved_picks') return { select: () => mockQuery({ data: [], error: null }), insert };
+    if (table === 'saved_picks') {
+      return mockQuery({ data: [{ id: 'pick-1', kind: 'player', ref_id: '1', label: 'Nick Suzuki', market: 'Points', line: 1.5, odds: 1.9, planned_stake: 10, status: 'saved' }], error: null });
+    }
     return mockQuery({ data: [], error: null });
   });
 
@@ -342,32 +347,11 @@ test('sauvegarde d\'un pari : le bouton "Sauvegarder un pari" insere dans saved_
   fireEvent.change(input, { target: { value: 'suzuki' } });
   await waitFor(() => expect(screen.getByText('Nick Suzuki')).toBeInTheDocument());
   fireEvent.click(screen.getByText('Nick Suzuki'));
+  await waitFor(() => expect(screen.getByLabelText('Ajouter a la liste de suivi')).toBeInTheDocument());
 
-  await waitFor(() => expect(screen.getByText('Sauvegarder un pari')).toBeInTheDocument());
-  fireEvent.click(screen.getByText('Sauvegarder un pari'));
-  await waitFor(() => expect(screen.getByText('Sauvegarder')).toBeInTheDocument());
-  fireEvent.click(screen.getByText('Sauvegarder'));
-
-  await waitFor(() => expect(insert).toHaveBeenCalledWith(expect.objectContaining({ user_id: 'u1', kind: 'player', ref_id: '1', status: 'saved' })));
-}, 15000);
-
-test('suppression d\'un pari sauvegarde depuis le panneau "Paris a faire"', async () => {
-  const del = jest.fn(() => mockQuery({ data: null, error: null }));
-  supabase.from.mockImplementation((table) => {
-    if (table === 'watchlist_items') return mockQuery({ data: [], error: null });
-    if (table === 'saved_picks') {
-      return {
-        select: () => mockQuery({ data: [{ id: 'pick-1', kind: 'player', ref_id: '1', label: 'Nick Suzuki', market: 'Points', line: 1.5, odds: 1.9, planned_stake: 10, status: 'saved' }], error: null }),
-        delete: () => ({ eq: del }),
-      };
-    }
-    return mockQuery({ data: [], error: null });
-  });
-
-  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
-  await waitFor(() => expect(screen.getByText('Nick Suzuki')).toBeInTheDocument());
-  fireEvent.click(screen.getByText('Supprimer'));
-  await waitFor(() => expect(del).toHaveBeenCalledWith('id', 'pick-1'));
+  expect(screen.queryByText('Sauvegarder un pari')).not.toBeInTheDocument();
+  expect(screen.queryByText('Paris a faire')).not.toBeInTheDocument();
+  expect(screen.queryByText(/🎯/)).not.toBeInTheDocument();
 }, 15000);
 
 test('matchup : changement de periode de tendances (L5/L10/Saison) recalcule les stats affichees', async () => {
@@ -399,6 +383,39 @@ test('matchup : changement de periode de tendances (L5/L10/Saison) recalcule les
   await waitFor(() => expect(screen.getAllByText('2-0').length).toBeGreaterThan(0));
 }, 15000);
 
+// ===================== Selecteur "Equipes" / "Props joueurs" d'un onglet match =====================
+// Teste en isolation (pas via AnalysesFlux) : ouvrir un onglet match depuis le calendrier
+// passe par le meme fetch du schedule que les 2 echecs preexistants ci-dessus (mock
+// "Canadiens" introuvable), donc non lie a ce selecteur. SelecteurVueMatch est exporte pour
+// pouvoir verifier son comportement (un seul onglet actif, navigation clavier) sans depenser
+// ce flux.
+function tFR(cle) { return cle === 'analyse_view_teams' ? 'Équipes' : 'Props joueurs'; }
+
+test('SelecteurVueMatch : une seule vue active a la fois (aria-selected)', () => {
+  render(<SelecteurVueMatch t={tFR} vue="equipes" onChange={() => {}} />);
+  const onglets = screen.getAllByRole('tab');
+  expect(onglets).toHaveLength(2);
+  expect(onglets.find(o => o.textContent === 'Équipes')).toHaveAttribute('aria-selected', 'true');
+  expect(onglets.find(o => o.textContent === 'Props joueurs')).toHaveAttribute('aria-selected', 'false');
+});
+
+test('SelecteurVueMatch : clic sur "Props joueurs" declenche onChange("props")', () => {
+  const onChange = jest.fn();
+  render(<SelecteurVueMatch t={tFR} vue="equipes" onChange={onChange} />);
+  fireEvent.click(screen.getByText('Props joueurs'));
+  expect(onChange).toHaveBeenCalledWith('props');
+});
+
+test('SelecteurVueMatch : fleches gauche/droite naviguent entre les deux vues', () => {
+  const onChange = jest.fn();
+  render(<SelecteurVueMatch t={tFR} vue="equipes" onChange={onChange} />);
+  const ongletActif = screen.getByText('Équipes');
+  fireEvent.keyDown(ongletActif, { key: 'ArrowRight' });
+  expect(onChange).toHaveBeenCalledWith('props');
+  fireEvent.keyDown(ongletActif, { key: 'ArrowLeft' });
+  expect(onChange).toHaveBeenCalledWith('props'); // boucle : gauche depuis "equipes" (index 0) va au dernier
+});
+
 // ===================== Theme app-wide (dark/light/system) — useWSTheme =====================
 // Pilote le data-theme global (voir src/App.js) ; teste ici en isolation via un petit
 // composant-harnais, independamment du reste de la sidebar.
@@ -420,14 +437,14 @@ beforeEach(() => {
   try { window.localStorage.clear(); } catch {}
 });
 
-test('useWSTheme : sombre par defaut, persiste la preference dans localStorage', () => {
+test('useWSTheme : "systeme" par defaut (22 decembre 2026), persiste la preference dans localStorage', () => {
   render(<ThemeHarness />);
-  expect(screen.getByTestId('mode').textContent).toBe('dark');
-  expect(screen.getByTestId('pref').textContent).toBe('dark');
-  expect(window.localStorage.getItem('betrics_stats_theme')).toBe('dark');
+  expect(screen.getByTestId('pref').textContent).toBe('system');
+  expect(window.localStorage.getItem('betrics_stats_theme')).toBe('system');
 });
 
 test('useWSTheme : toggleTheme bascule dark/light (comportement historique conserve pour les appelants existants)', () => {
+  window.localStorage.setItem('betrics_stats_theme', 'dark');
   render(<ThemeHarness />);
   fireEvent.click(screen.getByText('toggle'));
   expect(screen.getByTestId('mode').textContent).toBe('light');
@@ -441,7 +458,7 @@ test('useWSTheme : preference "system" resout le mode via prefers-color-scheme',
     addListener: jest.fn(), removeListener: jest.fn(),
   }));
   render(<ThemeHarness />);
-  fireEvent.click(screen.getByText('system'));
+  fireEvent.click(screen.getByRole('button', { name: 'system' }));
   expect(screen.getByTestId('pref').textContent).toBe('system');
   expect(screen.getByTestId('mode').textContent).toBe('dark');
 });

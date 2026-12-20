@@ -486,7 +486,7 @@ function TransactionHistorySheet({ t, lang, account, onClose, onChanged }) {
             <div style={{ color: 'var(--c-333)', fontSize: '11px' }}>{new Date(`${tx.occurred_on}T00:00:00`).toLocaleDateString(lang === 'fr' ? 'fr-CA' : 'en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontWeight: '700', fontSize: '15px', color: tx.type === 'deposit' ? '#22c55e' : '#ef4444' }}>{tx.type === 'deposit' ? '+' : '-'}${Number(tx.amount).toFixed(2)}</span>
+            <span style={{ fontWeight: '700', fontSize: '15px', color: tx.type === 'deposit' ? 'var(--color-positive)' : 'var(--color-negative)' }}>{tx.type === 'deposit' ? '+' : '-'}${Number(tx.amount).toFixed(2)}</span>
             <button onClick={() => supprimer(tx)} style={{ backgroundColor: 'transparent', border: '1px solid var(--c-222)', color: 'var(--c-444)', borderRadius: '8px', padding: '4px 8px', cursor: 'pointer', fontSize: '12px' }}>✕</button>
           </div>
         </div>
@@ -696,11 +696,11 @@ export function AccountDetail({ t, lang, utilisateur, account, accounts, onBack,
   const moneyButtons = (
     <div data-testid="bank-block-money-buttons" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
       <button onClick={() => setSheet('deposit')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '18px 10px', borderRadius: '14px', border: '1px solid var(--c-1a1a1a)', backgroundColor: 'var(--c-0d0d0d)', color: 'var(--c-white)', cursor: 'pointer' }}>
-        <IconArrowDownCircle color="#22c55e" />
+        <IconArrowDownCircle color="var(--color-positive)" />
         <span style={{ fontSize: '12.5px', fontWeight: '700' }}>{t('bank_add_money_title')}</span>
       </button>
       <button onClick={() => setSheet('withdraw')} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', padding: '18px 10px', borderRadius: '14px', border: '1px solid var(--c-1a1a1a)', backgroundColor: 'var(--c-0d0d0d)', color: 'var(--c-white)', cursor: 'pointer' }}>
-        <IconArrowUpCircle color="#ef4444" />
+        <IconArrowUpCircle color="var(--color-negative)" />
         <span style={{ fontSize: '12.5px', fontWeight: '700' }}>{t('bank_withdraw_title')}</span>
       </button>
     </div>

@@ -351,8 +351,8 @@ describe('computeUnrealizedProfit', () => {
 
 describe('signColor', () => {
   test('positif -> vert, negatif -> rouge, zero -> neutre (defaut blanc)', () => {
-    expect(signColor(50)).toBe('#22c55e');
-    expect(signColor(-42)).toBe('#ef4444');
+    expect(signColor(50)).toBe('var(--color-positive)');
+    expect(signColor(-42)).toBe('var(--color-negative)');
     expect(signColor(0)).toBe('var(--c-white)');
   });
 
@@ -575,7 +575,7 @@ describe('scenario de reference bout en bout (depot 50$ BET99 + 4 paris)', () =>
   });
 
   test('couleurs : ROI negatif -> rouge, solde a 0 -> neutre (jamais vert ni rouge sur un solde nul)', () => {
-    expect(signColor(computeROI(bets))).toBe('#ef4444');
+    expect(signColor(computeROI(bets))).toBe('var(--color-negative)');
     expect(signColor(computeAccountBalance(transactions, bets))).toBe('var(--c-white)');
   });
 

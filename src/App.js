@@ -1480,7 +1480,7 @@ function AppInner() {
     const tabsPrincipaux = [
       { id: 'home', label: t('nav_tab_home'), Icon: IconHome },
       { id: 'search', label: t('nav_tab_search'), Icon: IconSearch },
-      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart, badge: savedPicksCount },
+      { id: 'stats', label: t('nav_tab_analyses'), Icon: IconBarChart },
       { id: 'bets', label: t('menu_bets'), Icon: IconTicket },
       { id: 'bankroll', label: t('menu_bankroll'), Icon: IconWallet },
     ];

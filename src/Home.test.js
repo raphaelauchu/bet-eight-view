@@ -317,7 +317,7 @@ test('desktop/tablette : jeu de donnees de reference (depot 50$ BET99 + 4 paris)
   expect(screen.queryByText(/\+58\.0%/)).not.toBeInTheDocument();
   // Carte ROI : -42.0%, en rouge (couleur selon le signe du ROI lui-meme).
   const carteRoi = screen.getByText('-42.0%');
-  expect(carteRoi).toHaveStyle({ color: '#ef4444' });
+  expect(carteRoi).toHaveStyle({ color: 'var(--color-negative)' });
   // Taux de reussite 25% (1 gagne / 3 perdus), aucun pari actif (les 4 sont regles).
   expect(screen.getByText('25%')).toBeInTheDocument();
   expect(screen.getByText('0')).toBeInTheDocument();

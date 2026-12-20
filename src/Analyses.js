@@ -428,7 +428,7 @@ function calcLigneMaison(gameLog, champ) {
 // Compare une moyenne a la ligne maison calculee (o[ligne]) : vert si elle l'atteint ou la depasse,
 // rouge sinon. Utilisee pour L5, L10 et Szn.
 function couleurVsLigne(valeur, ligne) {
-  return valeur >= ligne ? '#22c55e' : '#ef4444';
+  return valeur >= ligne ? 'var(--color-positive)' : 'var(--color-negative)';
 }
 
 // Mini sparkline (derniers matchs de la periode, du plus ancien au plus recent) : pas d'axes ni de
@@ -451,7 +451,7 @@ function MiniSparkline({ valeurs, couleur = '#f97316', largeur = 56, hauteur = 2
 // Ligne joueur "ligne maison" : badge "edge" calcule (o[ligne]) + sparkline des derniers matchs +
 // moyennes reelles L5/L10/Szn colorees selon la tendance vs la moyenne saison. Libelle explicite
 // pour ne jamais laisser croire a une vraie cote de bookmaker.
-function CarteLigneMaison({ joueur, ligneMaison, couleurCategorie, onSelect, isMobile }) {
+function CarteLigneMaison({ joueur, ligneMaison, couleurCategorie, onSelect, isMobile, isFavorite, onToggleFavorite }) {
   return (
     <div
       onClick={() => onSelect(joueur)}
@@ -459,7 +459,17 @@ function CarteLigneMaison({ joueur, ligneMaison, couleurCategorie, onSelect, isM
       onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(249,115,22,0.4)'}
       onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--c-222)'}
     >
-      <span style={{ backgroundColor: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.4)', borderRadius: '999px', padding: '3px 7px', fontSize: '10px', fontWeight: '900', flexShrink: 0 }}>o{ligneMaison.ligne}</span>
+      {onToggleFavorite && (
+        <button
+          onClick={e => { e.stopPropagation(); onToggleFavorite('player', String(joueur.id)); }}
+          aria-label={isFavorite ? 'Retirer de la liste de suivi' : 'Ajouter a la liste de suivi'}
+          title={isFavorite ? 'Retirer de la liste de suivi' : 'Ajouter a la liste de suivi'}
+          style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px', flexShrink: 0, minWidth: '28px', minHeight: '28px' }}
+        >
+          <IconStarSmall filled={!!isFavorite} size={14} />
+        </button>
+      )}
+      <span style={{ backgroundColor: 'rgba(34,197,94,0.15)', color: 'var(--color-positive)', border: '1px solid rgba(34,197,94,0.4)', borderRadius: '999px', padding: '3px 7px', fontSize: '10px', fontWeight: '900', flexShrink: 0 }}>o{ligneMaison.ligne}</span>
       {joueur.position === 'G'
         ? <GoalieMask teamAbbrev={joueur.equipe} size={isMobile ? 32 : 38} alt={joueur.nom} />
         : <PlayerHelmet teamAbbrev={joueur.equipe} size={isMobile ? 32 : 38} alt={joueur.nom} />}
@@ -489,7 +499,7 @@ function CarteLigneMaison({ joueur, ligneMaison, couleurCategorie, onSelect, isM
 // Lignes calculees maison (Tirs/Buts/Passes/Points), en deux colonnes (une par equipe). A partir du
 // vrai game log de chaque joueur (getGameLogJoueur), calcule une ligne de reference par categorie et
 // la met en cache par categorie pour eviter de refetcher a chaque changement d'onglet.
-function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, onSelect, isMobile, lineupDF, filtrerAlignement }) {
+function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, onSelect, isMobile, lineupDF, filtrerAlignement, watchlist, onToggleFavorite }) {
   const seasonId = useSaisonCourante();
   const [categorieActive, setCategorieActive] = useState('SOG');
   const [cache, setCache] = useState({});
@@ -543,7 +553,14 @@ function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, o
         </div>
         {avecLigne.length === 0 ? (
           <p style={{ color: 'var(--c-555)', fontSize: '11px', textAlign: 'center', padding: '10px 0' }}>Aucune donnée disponible.</p>
-        ) : avecLigne.map(j => <CarteLigneMaison key={j.id} joueur={j} ligneMaison={lignesCategorie[j.id]} couleurCategorie={couleurCategorieActive} onSelect={onSelect} isMobile={isMobile} />)}
+        ) : avecLigne.map(j => (
+          <CarteLigneMaison
+            key={j.id} joueur={j} ligneMaison={lignesCategorie[j.id]} couleurCategorie={couleurCategorieActive}
+            onSelect={onSelect} isMobile={isMobile}
+            isFavorite={(watchlist || []).some(w => w.kind === 'player' && w.ref_id === String(j.id))}
+            onToggleFavorite={onToggleFavorite}
+          />
+        ))}
       </div>
     );
   };
@@ -575,7 +592,7 @@ function SectionLignesMaison({ roster1, roster2, abbrev1, abbrev2, nom1, nom2, o
 
 // Vue "aperçu du matchup" (tête-à-tête) : logos + cotes + comparaison des gardiens partants +
 // cartes joueurs condensées des deux équipes, cliquables vers FicheJoueur.
-function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
+function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack, watchlist, onToggleFavorite, showBackButton = true }) {
   const isMobile = useIsMobile();
   const [roster1, setRoster1] = useState([]);
   const [roster2, setRoster2] = useState([]);
@@ -653,7 +670,9 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
 
   return (
     <div>
-      <button onClick={onBack} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', padding: 0, marginBottom: '18px' }}>← Retour</button>
+      {showBackButton && (
+        <button onClick={onBack} style={{ background: 'none', border: 'none', color: '#f97316', fontSize: '13px', fontWeight: 'bold', cursor: 'pointer', padding: 0, marginBottom: '18px' }}>← Retour</button>
+      )}
 
       <div style={{ marginBottom: '20px' }}>
         <div style={{ fontSize: '10px', color: 'var(--c-666)', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '8px' }}>Gardiens partants</div>
@@ -666,7 +685,7 @@ function ApercuMatchup({ match, lineupDF, onSelectJoueur, onBack }) {
       {chargement ? (
         <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '20px 0' }}>Chargement des alignements...</p>
       ) : (
-        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} lineupDF={lineupDF} filtrerAlignement={!['OFF', 'FINAL'].includes(match?.gameState)} />
+        <SectionLignesMaison roster1={roster1} roster2={roster2} abbrev1={abbrev1} abbrev2={abbrev2} nom1={nom1} nom2={nom2} onSelect={onSelectJoueur} isMobile={isMobile} lineupDF={lineupDF} filtrerAlignement={!['OFF', 'FINAL'].includes(match?.gameState)} watchlist={watchlist} onToggleFavorite={onToggleFavorite} />
       )}
     </div>
   );
@@ -3855,7 +3874,7 @@ function DetailMatchHistorique({ match, joueurNom, onBack }) {
           </div>
         </div>
         {match.resultatMatch && (
-          <div style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', backgroundColor: match.resultatMatch === 'V' ? 'rgba(34,197,94,0.12)' : match.resultatMatch === 'D' ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.06)', color: match.resultatMatch === 'V' ? '#22c55e' : match.resultatMatch === 'D' ? '#ef4444' : 'var(--c-888)', fontSize: '13px', fontWeight: '900' }}>
+          <div style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', backgroundColor: match.resultatMatch === 'V' ? 'rgba(34,197,94,0.12)' : match.resultatMatch === 'D' ? 'rgba(239,68,68,0.12)' : 'rgba(255,255,255,0.06)', color: match.resultatMatch === 'V' ? 'var(--color-positive)' : match.resultatMatch === 'D' ? 'var(--color-negative)' : 'var(--c-888)', fontSize: '13px', fontWeight: '900' }}>
             {match.resultatMatch === 'V' ? 'Victoire' : match.resultatMatch === 'D' ? 'Défaite' : 'Nul'} {match.scoreEquipe}-{match.scoreAdverse}
           </div>
         )}
@@ -4433,16 +4452,21 @@ function BracketPlayoffs({ bracket }) {
 }
 // ===================== ONGLET STATS — REDESIGN STYLE WEALTHSIMPLE =====================
 
+// positive/negative : chaines var(--color-...) (voir src/index.css) plutot qu'un hex resolu par
+// mode -- se recalibrent tout seuls si les variables CSS changent, jamais un second endroit a
+// synchroniser. Valides partout ou ce champ est utilise comme valeur CSS color/backgroundColor.
 const WS_THEME = {
   dark: {
     bg: '#0a0a0a', panelBg: '#0a0a0a', card: '#111111', cardBorder: '#1a1a1a', cardHover: '#181818',
     text: '#ffffff', textMuted: '#8a8a8a', textFaint: '#555555', accent: '#f97316', accentSoft: 'rgba(249,115,22,0.12)',
     inputBg: '#111111', inputBorder: '#1e1e1e', divider: '#1a1a1a',
+    positive: 'var(--color-positive)', negative: 'var(--color-negative)',
   },
   light: {
     bg: '#f5f5f5', panelBg: '#ffffff', card: '#ffffff', cardBorder: '#e8e8e8', cardHover: '#f0f0f0',
     text: '#1a1a1a', textMuted: '#666666', textFaint: '#9a9a9a', accent: '#f97316', accentSoft: 'rgba(249,115,22,0.10)',
     inputBg: '#f5f5f5', inputBorder: '#e2e2e2', divider: '#ececec',
+    positive: 'var(--color-positive)', negative: 'var(--color-negative)',
   },
 };
 
@@ -4455,8 +4479,10 @@ const WS_THEME = {
 // deux derniers ; le nouveau menu Apparence (src/App.js, ProfileMenuButton) utilise pref/setPref
 // pour le choix explicite a 3 valeurs.
 function useWSTheme() {
+  // "Systeme" par defaut depuis le 22 decembre 2026 (demande explicite) -- un nouvel
+  // utilisateur (rien en localStorage) suit prefers-color-scheme plutot que de forcer le sombre.
   const [pref, setPref] = useState(() => {
-    try { return localStorage.getItem('betrics_stats_theme') || 'dark'; } catch { return 'dark'; }
+    try { return localStorage.getItem('betrics_stats_theme') || 'system'; } catch { return 'system'; }
   });
   const [systemPrefersDark, setSystemPrefersDark] = useState(() => {
     try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch { return true; }
@@ -5453,10 +5479,49 @@ function LigneComparaison({ label, valA, valB, decimales, suffixe, meilleur, col
   );
 }
 
+// Selecteur a deux choix "Equipes" / "Props joueurs" (22 decembre 2026) -- role=tablist/tab
+// standard (fleches gauche/droite + Entree/Espace nativement geres par le bouton), style
+// coherent avec les boutons segmentes du parcours guide (voir .go2-choice-grid/.go2-btn-primary
+// dans src/index.css). Une seule vue visible a la fois, voir MatchupPanel plus bas.
+export function SelecteurVueMatch({ t, vue, onChange }) {
+  const options = [
+    { cle: 'equipes', label: t('analyse_view_teams') },
+    { cle: 'props', label: t('analyse_view_props') },
+  ];
+  function onKeyDown(e, index) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const suivant = (index + (e.key === 'ArrowRight' ? 1 : -1) + options.length) % options.length;
+    onChange(options[suivant].cle);
+  }
+  return (
+    <div role="tablist" aria-label={`${t('analyse_view_teams')} / ${t('analyse_view_props')}`} className="analyse-vue-selecteur">
+      {options.map((o, i) => (
+        <button
+          key={o.cle}
+          type="button"
+          role="tab"
+          aria-selected={vue === o.cle}
+          tabIndex={vue === o.cle ? 0 : -1}
+          onClick={() => onChange(o.cle)}
+          onKeyDown={e => onKeyDown(e, i)}
+          className={`analyse-vue-option${vue === o.cle ? ' analyse-vue-option-active' : ''}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Panneau "matchup" (onglet de type 'match') : face-a-face, tendances par periode, historique
-// face-a-face saison, domicile/exterieur, blesses (Daily Faceoff, voir lineups.py), puis le
-// contenu existant (gardiens/lignes maison) via ApercuMatchup, reutilise tel quel.
-function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick }) {
+// face-a-face saison, domicile/exterieur, blesses (Daily Faceoff, voir lineups.py) dans la vue
+// "Equipes" ; gardiens/lignes maison (ApercuMatchup, reutilise tel quel) dans la vue "Props
+// joueurs" -- une seule vue visible a la fois (selecteur SelecteurVueMatch, refonte du 22
+// decembre 2026). `vue`/`onChangeVue` sont portes par le parent (AnalysesFlux, memorises par
+// onglet pour la session -- voir vueParOnglet) plutot qu'un etat local, pour survivre a un
+// changement d'onglet (ce composant est demonte/remonte a chaque bascule d'onglet actif).
+function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTeam, onSelectJoueur, onBack, watchlist, onToggleFavorite, onSavePick, vue = 'equipes', onChangeVue }) {
   const isMobile = useIsMobile();
   const match = matchTab.match;
   const awayAbbrev = match.awayTeam?.abbrev;
@@ -5557,8 +5622,8 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
   const isFavAway = (watchlist || []).some(w => w.kind === 'team' && w.ref_id === awayAbbrev);
   const isFavHome = (watchlist || []).some(w => w.kind === 'team' && w.ref_id === homeAbbrev);
 
-  const cardStyleLocal = { backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-222)', padding: '16px', marginBottom: '14px' };
-  const sectionTitleLocal = { color: 'var(--c-555)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '10px', textTransform: 'uppercase' };
+  const cardStyleLocal = { backgroundColor: 'var(--color-card)', borderRadius: '18px', border: '1px solid var(--color-border)', padding: '20px', marginBottom: '18px' };
+  const sectionTitleLocal = { color: 'var(--color-text-secondary)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '12px', textTransform: 'uppercase' };
 
   function equipeHeader(abbrev, nom, isFav, isHome) {
     return (
@@ -5637,6 +5702,10 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
         {equipeHeader(homeAbbrev, homeNom, isFavHome, true)}
       </div>
 
+      <SelecteurVueMatch t={t} vue={vue} onChange={onChangeVue || (() => {})} />
+
+      {vue === 'equipes' ? (
+      <>
       <div style={cardStyleLocal}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
           <div style={{ ...sectionTitleLocal, marginBottom: 0 }}>{t('analyse_tendance_title')}</div>
@@ -5719,7 +5788,10 @@ function MatchupPanel({ t, matchTab, classement, lineupDF, seasonId, onSelectTea
         )}
       </div>
 
-      <ApercuMatchup match={match} lineupDF={lineupDF} onSelectJoueur={onSelectJoueur} onBack={onBack} />
+      </>
+      ) : (
+      <ApercuMatchup match={match} lineupDF={lineupDF} onSelectJoueur={onSelectJoueur} watchlist={watchlist} onToggleFavorite={onToggleFavorite} showBackButton={false} />
+      )}
     </div>
   );
 }
@@ -6184,6 +6256,12 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
   const [tabs, setTabs] = useState([]);
   const [activeKey, setActiveKey] = useState(null);
   const [hydrated, setHydrated] = useState(false);
+  // Vue "Equipes"/"Props joueurs" choisie par onglet de match (refonte navigation du 22 decembre
+  // 2026) -- memorisee pour la session (pas persistee en localStorage, contrairement a `tabs` :
+  // demande explicite "pendant la session" seulement), cle = tabKey(tab) pour ne jamais
+  // confondre deux onglets differents. Vit ici (jamais demonte) plutot que dans MatchupPanel
+  // (demonte/remonte a chaque changement d'onglet actif, voir panneauCentral plus bas).
+  const [vueParOnglet, setVueParOnglet] = useState({});
 
   const [watchlist, setWatchlist] = useState([]);
   const [formeCache, setFormeCache] = useState({});
@@ -6393,7 +6471,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
         onSelectTeam={(abbrev) => openTeamTab(abbrev)}
         isFavorite={isActiveFavorite}
         onToggleFavorite={utilisateur?.id ? toggleFavorite : undefined}
-        onSavePick={utilisateur?.id ? setSavePickCible : undefined}
       />
     );
   } else if (activeTab.kind === 'match') {
@@ -6410,7 +6487,8 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
         onBack={() => closeTab(tabKey(activeTab))}
         watchlist={watchlist}
         onToggleFavorite={utilisateur?.id ? toggleFavorite : undefined}
-        onSavePick={utilisateur?.id ? setSavePickCible : undefined}
+        vue={vueParOnglet[tabKey(activeTab)] || 'equipes'}
+        onChangeVue={(v) => setVueParOnglet(prev => ({ ...prev, [tabKey(activeTab)]: v }))}
       />
     );
   } else {
@@ -6427,7 +6505,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
         saison={construireSaisonReg(seasonId)}
         isFavorite={isActiveFavorite}
         onToggleFavorite={utilisateur?.id ? toggleFavorite : undefined}
-        onSavePick={utilisateur?.id ? setSavePickCible : undefined}
       />
     ) : (
       <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--c-555)' }}>{t('analyse_loading')}</div>
@@ -6454,21 +6531,12 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
             {isMobile && (
               <button onClick={() => setShowWatchlistDrawer(true)} style={{ minHeight: '44px', padding: '0 12px', backgroundColor: 'var(--c-111)', border: '1px solid var(--c-222)', borderRadius: '10px', color: 'var(--c-888)', cursor: 'pointer', fontSize: '12px' }}>⭐ {watchlist.length}</button>
             )}
-            {(isMobile || isTablet) && (
-              <button onClick={() => setShowSavedPicksDrawer(true)} style={{ minHeight: '44px', padding: '0 12px', backgroundColor: 'var(--c-111)', border: '1px solid var(--c-222)', borderRadius: '10px', color: 'var(--c-888)', cursor: 'pointer', fontSize: '12px' }}>🎯 {savedPicks.length}</button>
-            )}
           </div>
           <div style={{ marginBottom: '12px' }}>
             <AnalyseTabsBar t={t} tabs={tabs} activeKey={activeKey} onActivate={setActiveKey} onClose={closeTab} />
           </div>
           {panneauCentral}
         </div>
-
-        {isDesktopWide && (
-          <div className="analyse-col-savedpicks">
-            <SavedPicksPanel t={t} picks={savedPicks} onSave={saveSavedPickEdit} onDelete={deleteSavedPick} onPlace={setPlacePick} />
-          </div>
-        )}
       </div>
 
       {showWatchlistDrawer && (
@@ -6476,13 +6544,6 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
           <WatchlistPanel t={t} watchlist={watchlist} formeCache={formeCache} onOpen={onOpenWatchlistItem} onRemove={removeFavorite} />
         </AnalyseDrawer>
       )}
-      {showSavedPicksDrawer && (
-        <AnalyseDrawer t={t} onClose={() => setShowSavedPicksDrawer(false)}>
-          <SavedPicksPanel t={t} picks={savedPicks} onSave={saveSavedPickEdit} onDelete={deleteSavedPick} onPlace={setPlacePick} />
-        </AnalyseDrawer>
-      )}
-      {savePickCible && <SavePickModal t={t} cible={savePickCible} onClose={() => setSavePickCible(null)} onConfirm={confirmSavePick} />}
-      {placePick && <PlacePickModal t={t} pick={placePick} onClose={() => setPlacePick(null)} onConfirm={confirmPlacePick} />}
     </div>
   );
 }

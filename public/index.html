@@ -47,6 +47,28 @@
     <title>Betrics</title>
 
     <!--
+      Theme (dark/light/system, voir src/Analyses.js:useWSTheme) applique AVANT le premier
+      rendu -- sans ce script bloquant, <html> n'a aucun attribut data-theme le temps que React
+      monte et que l'effet correspondant s'execute (apres la premiere peinture), ce qui produit
+      un flash visible du theme sombre par defaut pour un systeme en mode clair (ou l'inverse).
+      Cle localStorage/logique identiques a useWSTheme, volontairement dupliquees ici (ce script
+      s'execute avant tout bundle JS) -- a garder synchronisees si useWSTheme change.
+    -->
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('betrics_stats_theme') || 'system';
+          var mode = pref === 'system'
+            ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+            : pref;
+          document.documentElement.setAttribute('data-theme', mode);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      })();
+    </script>
+
+    <!--
       Donnees structurees minimales (Organization) : nom et description uniquement, aucune
       information non verifiee (adresse, telephone, reseaux sociaux) n'est inventee ici.
     -->
