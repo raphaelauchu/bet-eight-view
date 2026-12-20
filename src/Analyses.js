@@ -3232,6 +3232,32 @@ function useStatsDefenseLigue(seasonId) {
 // la meme fonction (memes parametres) qu'ApercuMatchup et AlignementEquipe, appliquee au roster complet
 // de l'equipe (roster/{abbrev}/current) pour identifier le meme partant partout dans l'app. Les stats
 // (GAA/SV%/departs) du partant trouve sont ensuite completees via club-stats/{abbrev}/now.
+// Matchs du joueur ou ce gardien etait le PARTANT adverse, quelle que soit l'equipe du gardien a ce moment
+// (un gardien echange ou rappele compte aussi contre ses anciennes equipes). On croise le game log du gardien
+// (3 dernieres saisons, departs seulement) avec celui du joueur par gameId ; homeRoadFlag oppose = ils etaient
+// face a face (meme flag = coequipiers, exclu).
+function useMatchsVsGardien(historiqueComplet, gardienId, seasonId) {
+  const [etat, setEtat] = useState({ chargement: true, matchs: [] });
+
+  useEffect(() => {
+    if (!gardienId) { setEtat({ chargement: false, matchs: [] }); return undefined; }
+    let annule = false;
+    setEtat(e => ({ ...e, chargement: true }));
+    Promise.all(getSeasonsRecentes(seasonId, 3).map(s =>
+      fetch(getUrl(`player/${gardienId}/game-log/${s}/2`)).then(r => r.json()).then(d => d.gameLog || []).catch(() => [])
+    )).then(logs => {
+      if (annule) return;
+      const departs = new Map();
+      logs.flat().forEach(g => { if (g.gamesStarted) departs.set(g.gameId, g.homeRoadFlag); });
+      const matchs = historiqueComplet.filter(m => departs.has(m.gameId) && departs.get(m.gameId) !== m.homeRoadFlag);
+      setEtat({ chargement: false, matchs });
+    });
+    return () => { annule = true; };
+  }, [gardienId, seasonId, historiqueComplet]);
+
+  return etat;
+}
+
 function useGardienPartant(adversaireAbbrev, seasonId) {
   const [chargementGardien, setChargementGardien] = useState(true);
   const [gardienPartant, setGardienPartant] = useState(null);
@@ -3333,15 +3359,17 @@ function ComparaisonMoyenne({ chargement, matchs, reference, titre, messageVide 
       {STATS_COMPARAISON.map(({ champ, label, couleur: couleurStat }) => {
         const v = moy(matchs, champ);
         const m = moy(reference, champ);
-        const max = Math.max(v, m, 0.01) * 1.35;
+        // Trait de sa moyenne toujours au centre (50 %) : barre a mi-chemin = dans sa moyenne, pleine = 2x sa moyenne.
+        const largeur = m > 0 ? Math.min(v / (2 * m), 1) * 100 : (v > 0 ? 100 : 0);
+        const posTrait = m > 0 ? 50 : 0;
         const dessus = v >= m;
         const ecart = m > 0 ? Math.round(((v - m) / m) * 100) : null;
         return (
           <div key={champ} style={{ display: 'grid', gridTemplateColumns: '52px 1fr 96px', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
             <span style={{ color: 'var(--c-888)', fontSize: '12px' }}>{label}</span>
             <div style={{ position: 'relative', height: '16px', backgroundColor: 'var(--c-1a1a1a)', borderRadius: '4px' }}>
-              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${(v / max) * 100}%`, backgroundColor: couleurStat, opacity: petit ? 0.4 : 1, borderRadius: '4px', transition: 'width 0.3s ease' }} />
-              <div title={`Sa moyenne : ${m.toFixed(2)}`} style={{ position: 'absolute', left: `${(m / max) * 100}%`, top: '-4px', bottom: '-4px', width: '2px', backgroundColor: 'var(--c-white)' }} />
+              <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${largeur}%`, backgroundColor: couleurStat, opacity: petit ? 0.4 : 1, borderRadius: '4px', transition: 'width 0.3s ease' }} />
+              <div title={`Sa moyenne : ${m.toFixed(2)}`} style={{ position: 'absolute', left: `${posTrait}%`, top: '-4px', bottom: '-4px', width: '2px', backgroundColor: 'var(--c-white)' }} />
             </div>
             <span style={{ textAlign: 'right', fontSize: '12px', whiteSpace: 'nowrap' }}>
               <b style={{ color: 'var(--c-white)' }}>{v.toFixed(2)}</b>
@@ -3388,16 +3416,15 @@ function FicheMatchup({ joueur, adversaireAbbrev, prochainMatch, moyennePtsSaiso
   const { data: predictionsData } = usePredictions();
   const matchupModele = trouverPrediction(predictionsData, { playerId: joueur.id, name: joueur.nom, team: joueur.equipe, opp: adversaireAbbrev, date: prochainMatch?.gameDate })?.matchup || null;
 
-  const { chargement, chargementDetails, historiqueComplet, matchsVsAdversaire } = useHistoriqueVsAdversaire(joueur.id, adversaireAbbrev, seasonId);
+  const { chargement, historiqueComplet, matchsVsAdversaire } = useHistoriqueVsAdversaire(joueur.id, adversaireAbbrev, seasonId);
   const { chargementGardien, gardienPartant } = useGardienPartant(adversaireAbbrev, seasonId);
+  const { chargement: chargementVsGardien, matchs: matchsVsGardien } = useMatchsVsGardien(historiqueComplet, gardienPartant?.id, seasonId);
 
-  const matchsVsGardien = gardienPartant ? matchsVsAdversaire.filter(m => m.gardienAdversaireId === gardienPartant.id) : [];
   // Reference du graphique de comparaison : tous ses matchs (toute la ligue) des 2 dernieres saisons.
   const saisonsReference = getSeasonsRecentes(seasonId, SAISONS_REFERENCE_COMPARAISON);
   const matchsReference = historiqueComplet.filter(m => saisonsReference.includes(m.seasonId));
 
-  // Le gardien adverse de chaque match vient du boxscore (chargementDetails), charge apres le game log.
-  const chargementGoalieH2H = chargementDetails || chargementGardien;
+  const chargementGoalieH2H = chargement || chargementGardien || chargementVsGardien;
   // Navigation interne (apres tous les hooks, meme pattern que FicheJoueur pour matchupOuvert).
   if (gardienSelectionne) {
     return <FicheJoueur joueur={gardienSelectionne} onBack={() => setGardienSelectionne(null)} />;
