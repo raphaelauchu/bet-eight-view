@@ -79,6 +79,97 @@ function ecrireStatsSousOnglet(valeur) {
 // d'ecriture sur cette page. Le contenu historique (methodologie des props, sources de donnees,
 // changelog -- 01 a 05 plus bas) est conserve tel quel sous un trait fin, inchange par cette
 // refonte.
+// Methodologie de la "Qualite du matchup" (FicheMatchup) : documentation interne du calcul fait par
+// predict_daily.py, avec les parametres du jour (K, echelle) lus dans predictions_latest.json.
+function MethodologieMatchup() {
+  const [params, setParams] = useState(null);
+  useEffect(() => {
+    let annule = false;
+    if (typeof fetch !== 'function') return undefined;
+    fetch('/data/predictions_latest.json')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (annule || !d) return;
+        const m = (d.joueurs || []).find(j => j.matchup?.parametres)?.matchup;
+        setParams(m ? { ...m.parametres, date: d.date, nb: (d.joueurs || []).length } : null);
+      })
+      .catch(() => {});
+    return () => { annule = true; };
+  }, []);
+
+  const carte = { backgroundColor: 'var(--c-111)', borderRadius: '10px', padding: '14px 16px' };
+  const etiquette = { fontSize: '11px', color: 'var(--c-555)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' };
+  const texte = { fontSize: '13px', color: 'var(--c-888)', lineHeight: '1.6' };
+  const formule = { fontFamily: 'monospace', fontSize: '12px', color: '#f97316', backgroundColor: 'var(--c-0d0d0d)', borderRadius: '6px', padding: '6px 10px', marginTop: '6px', display: 'inline-block' };
+
+  const etapes = [
+    ['1 · Effet défensif de l’adversaire (prior)',
+      'Les coefficients des régressions tirs et points (recalibrées chaque matin sur tous les matchs depuis 2025-2026) appliqués à l’écart entre l’adversaire et la moyenne de la ligue : tirs accordés/60, xGA/60 et PK %. Identique pour tous les joueurs qui affrontent cette équipe.',
+      'prior = exp( Σ coef × (adversaire − ligue) )'],
+    ['2 · Historique individuel face à face',
+      'Pour chaque joueur : ce qu’il a réellement produit contre cet adversaire (O), comparé à ce qu’il aurait produit à son rythme contre les autres équipes pendant le même temps de glace (E). Données MoneyPuck, toutes situations, depuis 2025-2026.',
+      'E = (production vs autres ÷ TOI vs autres) × TOI vs adversaire'],
+    ['3 · Rétrécissement bayésien',
+      'L’historique face à face est petit (quelques matchs par saison) : le ratio est tiré vers l’effet défensif. Peu de matchs → proche du prior ; beaucoup de matchs avec un écart répété → l’historique compte.',
+      'ratio = (O + K × prior) ÷ (E + K)'],
+    ['4 · K estimé chaque jour (empirique bayésien)',
+      'Sur toutes les paires joueur-adversaire, on mesure la part des écarts O − E qui dépasse le hasard attendu (Poisson pour les points, binomiale négative pour les tirs). Bornes : 5 à 500. Un K élevé signifie que l’historique face à face prédit peu.',
+      'τ² = Σ[(O − E)² − bruit] ÷ ΣE²   ·   K = 1 ÷ τ²'],
+    ['5 · Deux composantes indépendantes',
+      'Tirs (volume) et points (production). Buts et passes ne sont pas ajoutés séparément : ils sont déjà inclus dans les points et seraient comptés en double.',
+      'effet = moyenne(ratio tirs, ratio points) − 1'],
+    ['6 · Score 0-100',
+      'L’échelle vaut 2 écarts-types des effets de toutes les paires joueur-adversaire observées (minimum 3 %), pour que les scores se répartissent réellement entre 0 et 100. 50 = matchup neutre.',
+      'score = 50 + 50 × effet ÷ échelle   (borné 0-100)'],
+  ];
+
+  return (
+    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '24px', marginBottom: '16px' }}>
+      <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>05 · Qualité du matchup</div>
+      <div style={{ ...texte, marginBottom: '16px' }}>
+        Mesure si l&apos;adversaire du jour est favorable <strong style={{ color: 'var(--c-white)' }}>pour ce joueur en particulier</strong> : sa production
+        attendue contre cette équipe par rapport à sa production contre les autres équipes. Calculé chaque matin par
+        {' '}<span style={{ fontFamily: 'monospace' }}>predict_daily.py</span> (GitHub Actions, 10h20 UTC), écrit dans
+        {' '}<span style={{ fontFamily: 'monospace' }}>predictions_latest.json</span> (champ <span style={{ fontFamily: 'monospace' }}>matchup</span>).
+        N&apos;affecte pas les probabilités du match, qui sont déjà calculées contre l&apos;adversaire réel.
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+        {[
+          ['K tirs', params?.K?.tirs != null ? params.K.tirs.toFixed(1) : '—'],
+          ['K points', params?.K?.points != null ? params.K.points.toFixed(1) : '—'],
+          ['Échelle', params?.echelle != null ? `±${(params.echelle * 100).toFixed(1)} %` : '—'],
+          ['Joueurs projetés', params?.nb ?? '—'],
+        ].map(([label, valeur]) => (
+          <div key={label} style={carte}>
+            <div style={etiquette}>{label}</div>
+            <div style={{ fontSize: '24px', fontWeight: '800', color: '#f97316', letterSpacing: '-1px' }}>{valeur}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: '11px', color: 'var(--c-444)', marginBottom: '16px' }}>
+        {params?.date ? `Paramètres du ${params.date}, recalculés à chaque exécution du pipeline.` : 'Paramètres indisponibles (aucun match aujourd’hui ou fichier absent).'}
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
+        {etapes.map(([titre, desc, f]) => (
+          <div key={titre} style={carte}>
+            <div style={{ fontWeight: '700', fontSize: '13px', color: 'var(--c-white)', marginBottom: '4px' }}>{titre}</div>
+            <div style={texte}>{desc}</div>
+            <div style={formule}>{f}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ fontSize: '13px', color: 'var(--c-555)', lineHeight: '1.6', borderTop: '1px solid var(--c-1a1a1a)', paddingTop: '12px' }}>
+        <strong style={{ color: 'var(--c-888)' }}>Affichage :</strong> donut orange &lt; 40, jaune 40-60, vert &gt; 60 · « favorable » / « difficile » au-delà de ±1 % de production attendue.<br/>
+        <strong style={{ color: 'var(--c-888)' }}>Sans historique :</strong> un joueur qui n&apos;a jamais affronté l&apos;équipe reçoit l&apos;effet défensif seul.<br/>
+        <strong style={{ color: 'var(--c-888)' }}>Encadrés « En carrière face à… » :</strong> descriptifs (API NHL, toute la carrière), ils n&apos;entrent pas dans le score.
+      </div>
+    </div>
+  );
+}
+
 function AdminPage({ lang = 'fr', onBack }) {
   const t = getT(lang);
   const [overview, setOverview] = useState(null);
@@ -292,10 +383,13 @@ function AdminPage({ lang = 'fr', onBack }) {
         <div style={{ fontSize: '12px', color: 'var(--c-555)', fontStyle: 'italic' }}>93 players · 5,766 observations · NHL 2024-25 distributions</div>
       </div>
 
+      <MethodologieMatchup />
+
       <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '24px' }}>
-        <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>05 · Changelog</div>
+        <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>06 · Changelog</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {[
+            ['2026-12-19', 'Qualité du matchup individuelle : historique face à face rétréci vers la défense adverse, K estimé chaque jour, composantes tirs + points'],
             ['2026-06-07', 'Added prop probability model L5/L10/L20, Admin page with email detection'],
             ['2026-05-24', 'Added Lineup tab in FicheEquipe with DailyFaceoff trios'],
             ['2026-05-18', 'Added playoff bracket with auto-detection'],
