@@ -80,25 +80,9 @@ function ecrireStatsSousOnglet(valeur) {
 // changelog -- 01 a 05 plus bas) est conserve tel quel sous un trait fin, inchange par cette
 // refonte.
 // Methodologie de la "Qualite du matchup" (FicheMatchup) : documentation interne du calcul fait par
-// predict_daily.py, avec les parametres du jour (K, echelle) lus dans predictions_latest.json.
+// predict_daily.py (documentation statique, aucune donnee chargee).
 function MethodologieMatchup() {
-  const [params, setParams] = useState(null);
-  useEffect(() => {
-    let annule = false;
-    if (typeof fetch !== 'function') return undefined;
-    fetch('/data/predictions_latest.json')
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => {
-        if (annule || !d) return;
-        const m = (d.joueurs || []).find(j => j.matchup?.parametres)?.matchup;
-        setParams(m ? { ...m.parametres, date: d.date, nb: (d.joueurs || []).length } : null);
-      })
-      .catch(() => {});
-    return () => { annule = true; };
-  }, []);
-
   const carte = { backgroundColor: 'var(--c-111)', borderRadius: '10px', padding: '14px 16px' };
-  const etiquette = { fontSize: '11px', color: 'var(--c-555)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' };
   const texte = { fontSize: '13px', color: 'var(--c-888)', lineHeight: '1.6' };
   const formule = { fontFamily: 'monospace', fontSize: '12px', color: '#f97316', backgroundColor: 'var(--c-0d0d0d)', borderRadius: '6px', padding: '6px 10px', marginTop: '6px', display: 'inline-block' };
 
@@ -124,31 +108,14 @@ function MethodologieMatchup() {
   ];
 
   return (
-    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '24px', marginBottom: '16px' }}>
-      <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>05 · Qualité du matchup</div>
+    <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '24px', marginTop: '16px' }}>
+      <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>06 · Qualité du matchup</div>
       <div style={{ ...texte, marginBottom: '16px' }}>
         Mesure si l&apos;adversaire du jour est favorable <strong style={{ color: 'var(--c-white)' }}>pour ce joueur en particulier</strong> : sa production
         attendue contre cette équipe par rapport à sa production contre les autres équipes. Calculé chaque matin par
         {' '}<span style={{ fontFamily: 'monospace' }}>predict_daily.py</span> (GitHub Actions, 10h20 UTC), écrit dans
         {' '}<span style={{ fontFamily: 'monospace' }}>predictions_latest.json</span> (champ <span style={{ fontFamily: 'monospace' }}>matchup</span>).
         N&apos;affecte pas les probabilités du match, qui sont déjà calculées contre l&apos;adversaire réel.
-      </div>
-
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px', marginBottom: '16px' }}>
-        {[
-          ['K tirs', params?.K?.tirs != null ? params.K.tirs.toFixed(1) : '—'],
-          ['K points', params?.K?.points != null ? params.K.points.toFixed(1) : '—'],
-          ['Échelle', params?.echelle != null ? `±${(params.echelle * 100).toFixed(1)} %` : '—'],
-          ['Joueurs projetés', params?.nb ?? '—'],
-        ].map(([label, valeur]) => (
-          <div key={label} style={carte}>
-            <div style={etiquette}>{label}</div>
-            <div style={{ fontSize: '24px', fontWeight: '800', color: '#f97316', letterSpacing: '-1px' }}>{valeur}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ fontSize: '11px', color: 'var(--c-444)', marginBottom: '16px' }}>
-        {params?.date ? `Paramètres du ${params.date}, recalculés à chaque exécution du pipeline.` : 'Paramètres indisponibles (aucun match aujourd’hui ou fichier absent).'}
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '16px' }}>
@@ -383,10 +350,8 @@ function AdminPage({ lang = 'fr', onBack }) {
         <div style={{ fontSize: '12px', color: 'var(--c-555)', fontStyle: 'italic' }}>93 players · 5,766 observations · NHL 2024-25 distributions</div>
       </div>
 
-      <MethodologieMatchup />
-
       <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '24px' }}>
-        <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>06 · Changelog</div>
+        <div style={{ fontSize: '11px', color: '#f97316', fontWeight: '600', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '16px' }}>05 · Changelog</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           {[
             ['2026-12-19', 'Qualité du matchup individuelle : historique face à face rétréci vers la défense adverse, K estimé chaque jour, composantes tirs + points'],
@@ -404,6 +369,8 @@ function AdminPage({ lang = 'fr', onBack }) {
           ))}
         </div>
       </div>
+
+      <MethodologieMatchup />
     </div>
   );
 }
