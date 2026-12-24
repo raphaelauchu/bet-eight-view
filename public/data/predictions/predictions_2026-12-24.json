@@ -1,9 +1,9 @@
 {
  "date": "2026-12-24",
- "genere_le": "2026-12-23T17:27:51+00:00",
+ "genere_le": "2026-12-24T17:22:12+00:00",
  "modele": {
   "libelle": "Probabilités calculées par régression de Poisson (binomiale négative pour les tirs) sur tous les matchs depuis 2025-2026. Mises à jour après chaque match.",
-  "version": "2026-12-23",
+  "version": "2026-12-24",
   "n_lignes": 67632,
   "donnees_jusqu_au": "2026-12-22",
   "lois": {
@@ -27,5 +27,5 @@
  },
  "matchs": [],
  "joueurs": [],
- "projection_veille": true
+ "projection_veille": false
 }

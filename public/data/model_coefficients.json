@@ -1,6 +1,6 @@
 {
- "version": "2026-12-23",
- "genere_le": "2026-12-23T17:27:51+00:00",
+ "version": "2026-12-24",
+ "genere_le": "2026-12-24T17:22:12+00:00",
  "n_lignes": 67632,
  "donnees_jusqu_au": "2026-12-22",
  "modele": "Probabilités calculées par régression de Poisson (binomiale négative pour les tirs) sur tous les matchs depuis 2025-2026. Mises à jour après chaque match.",
@@ -19,9 +19,7 @@
   "buts_rec10": "buts_rec10",
   "gax_fiable": "gax_fiable"
  },
- "alertes": [
-  "buts : nouvel ensemble de variables (gax_fiable+forme), garde-fou non appliqué aujourd'hui"
- ],
+ "alertes": [],
  "resultats": {
   "tirs": {
    "loi": "binomiale_negative",
