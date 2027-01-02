@@ -31,7 +31,7 @@ const path = require('path');
 // restantes (non liees a l'accent) sont listees explicitement ci-dessous avec leur raison.
 
 const FICHIERS_COUVERTS = [
-  'Analyses.js', 'HockeyTicker.js', 'DropdownPill.js',
+  'Analyses.js', 'DropdownPill.js',
   'Home.js', 'BetRow.js', 'Bankroll.js', 'BankrollCalendar.js', 'WealthsimpleChart.js',
   'AddAccountBody.js', 'AddAccountSheet.js', 'Bets.js', 'BetAutoForm.js', 'BetDetailSheet.js', 'BetImportFlow.js',
   'Favoris.js',
