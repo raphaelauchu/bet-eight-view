@@ -66,6 +66,14 @@ const EXCEPTIONS_EXPLICITES = [
       + 'soit le theme (meme logique que le texte blanc sur l\'accent orange).',
   },
   {
+    sousChaine: 'data-testid="analyse-forme-pastille"',
+    fichier: 'Analyses.js',
+    raison: 'Lettre V/D (carte de match riche, accueil Analyse, 2 janvier 2027) a l\'interieur '
+      + 'du rond vert/rouge (var(--color-positive/negative)) de la sequence de forme recente : '
+      + 'meme logique que la pastille W/L existante ci-dessus, toujours blanche sur un rond '
+      + 'plein quel que soit le theme.',
+  },
+  {
     sousChaine: 'd="M0.823242 0.435547L32.7559 0.435547V3.42923H0.823242V0.435547Z" fill="black"',
     fichier: 'Analyses.js',
     raison: 'Trait de la ligne de but du mini-diagramme de patinoire (zones EDGE) : illustration '

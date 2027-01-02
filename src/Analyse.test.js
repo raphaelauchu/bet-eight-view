@@ -1,9 +1,11 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import {
   AnalysesFlux, tabKey, openOrActivateTab, closeAnalyseTab, moveActiveSearchIndex,
   buildSearchGroups, readAnalyseState, writeAnalyseState,
   buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence, useWSTheme, SelecteurVueMatch,
+  matchEnDirect, matchTermine, matchConcerneWatchlist, trierMatchsParHeure, filtrerMatchsParStatut,
+  trouverMatchDuSoirFavori,
 } from './Analyses';
 import HockeyTicker from './HockeyTicker';
 import { _resetCacheSaisonCourante } from './season';
@@ -158,6 +160,54 @@ test('formeSequence : sequence W/L REELLE (pas aleatoire comme l\'ancien genT())
   // Deterministe : deux appels sur les memes donnees donnent toujours le meme resultat
   // (contrairement a Math.random() dans l'ancien CarteMatchEquipesDetaille).
   expect(formeSequence(games, 'MTL')).toEqual(formeSequence(games, 'MTL'));
+});
+
+// ===================== Fonctions pures : accueil Analyse (refonte du 2 janvier 2027) ==========
+
+test('matchEnDirect/matchTermine : reconnaissent les etats LIVE/CRIT et OFF/FINAL', () => {
+  expect(matchEnDirect({ gameState: 'LIVE' })).toBe(true);
+  expect(matchEnDirect({ gameState: 'CRIT' })).toBe(true);
+  expect(matchEnDirect({ gameState: 'FUT' })).toBe(false);
+  expect(matchTermine({ gameState: 'FINAL' })).toBe(true);
+  expect(matchTermine({ gameState: 'OFF' })).toBe(true);
+  expect(matchTermine({ gameState: 'LIVE' })).toBe(false);
+});
+
+test('matchConcerneWatchlist : vrai si une equipe favorite ou l\'equipe d\'un joueur favori joue', () => {
+  const match = { awayTeam: { abbrev: 'MTL' }, homeTeam: { abbrev: 'TOR' } };
+  expect(matchConcerneWatchlist(match, [])).toBe(false);
+  expect(matchConcerneWatchlist(match, [{ kind: 'team', ref_id: 'BOS' }])).toBe(false);
+  expect(matchConcerneWatchlist(match, [{ kind: 'team', ref_id: 'TOR' }])).toBe(true);
+  expect(matchConcerneWatchlist(match, [{ kind: 'player', ref_id: '1', equipe: 'MTL' }])).toBe(true);
+  expect(matchConcerneWatchlist(match, [{ kind: 'player', ref_id: '1', equipe: '' }])).toBe(false);
+});
+
+test('trierMatchsParHeure : trie par startTimeUTC croissant', () => {
+  const matchs = [
+    { id: 2, startTimeUTC: '2026-11-11T02:00:00Z' },
+    { id: 1, startTimeUTC: '2026-11-11T00:00:00Z' },
+  ];
+  expect(trierMatchsParHeure(matchs).map(m => m.id)).toEqual([1, 2]);
+});
+
+test('filtrerMatchsParStatut : Tous/En direct/A venir/Mes favoris', () => {
+  const matchs = [
+    { id: 1, gameState: 'LIVE', awayTeam: { abbrev: 'BOS' }, homeTeam: { abbrev: 'OTT' } },
+    { id: 2, gameState: 'FUT', awayTeam: { abbrev: 'MTL' }, homeTeam: { abbrev: 'TOR' } },
+    { id: 3, gameState: 'FINAL', awayTeam: { abbrev: 'NYR' }, homeTeam: { abbrev: 'NJD' } },
+  ];
+  expect(filtrerMatchsParStatut(matchs, 'tous', []).length).toBe(3);
+  expect(filtrerMatchsParStatut(matchs, 'live', []).map(m => m.id)).toEqual([1]);
+  expect(filtrerMatchsParStatut(matchs, 'a_venir', []).map(m => m.id)).toEqual([2]);
+  expect(filtrerMatchsParStatut(matchs, 'favoris', [{ kind: 'team', ref_id: 'NJD' }]).map(m => m.id)).toEqual([3]);
+});
+
+test('trouverMatchDuSoirFavori : undefined pendant le chargement, null si aucun match, sinon le match', () => {
+  const matchs = [{ awayTeam: { abbrev: 'MTL' }, homeTeam: { abbrev: 'TOR' } }];
+  expect(trouverMatchDuSoirFavori({ kind: 'team', ref_id: 'MTL' }, null)).toBeUndefined();
+  expect(trouverMatchDuSoirFavori({ kind: 'team', ref_id: 'BOS' }, matchs)).toBeNull();
+  expect(trouverMatchDuSoirFavori({ kind: 'team', ref_id: 'TOR' }, matchs)).toBe(matchs[0]);
+  expect(trouverMatchDuSoirFavori({ kind: 'player', ref_id: '1', equipe: 'MTL' }, matchs)).toBe(matchs[0]);
 });
 
 // ===================== HockeyTicker : bandeau de scores cliquable =====================
@@ -364,6 +414,174 @@ test('matchup : changement de periode de tendances (L5/L10/Saison) recalcule les
 
   fireEvent.click(screen.getByText('Saison'));
   await waitFor(() => expect(screen.getAllByText('2-0').length).toBeGreaterThan(0));
+}, 15000);
+
+// ===================== Accueil Analyse (refonte du 2 janvier 2027) : cartes riches, filtres, =====
+// ===================== panneau d'apercu, liste de suivi "joue ce soir" ============================
+
+const MATCH_LIVE = {
+  id: 3001, gameState: 'LIVE', startTimeUTC: '2026-11-11T00:00:00Z',
+  awayTeam: { abbrev: 'BOS', commonName: { default: 'Bruins' }, score: 2 },
+  homeTeam: { abbrev: 'OTT', commonName: { default: 'Senators' }, score: 1 },
+};
+
+test('accueil Analyse : la carte riche affiche fiche/forme/total predit (donnees reelles), masque les gardiens sans alignement Daily Faceoff', async () => {
+  const gamesMtl = { games: [
+    { gameState: 'FINAL', homeTeam: { abbrev: 'MTL', score: 4 }, awayTeam: { abbrev: 'OTT', score: 2 } },
+    { gameState: 'FINAL', homeTeam: { abbrev: 'BOS', score: 1 }, awayTeam: { abbrev: 'MTL', score: 3 } },
+  ] };
+  const gamesTor = { games: [
+    { gameState: 'FINAL', homeTeam: { abbrev: 'TOR', score: 2 }, awayTeam: { abbrev: 'OTT', score: 5 } },
+    { gameState: 'FINAL', homeTeam: { abbrev: 'BOS', score: 6 }, awayTeam: { abbrev: 'TOR', score: 1 } },
+  ] };
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('standings/now')) return Promise.resolve({ json: () => Promise.resolve({ standings: [
+      { teamAbbrev: { default: 'MTL' }, teamName: { default: 'Canadiens' }, wins: 20, losses: 10, otLosses: 3 },
+      { teamAbbrev: { default: 'TOR' }, teamName: { default: 'Maple Leafs' }, wins: 15, losses: 18, otLosses: 2 },
+    ] }) });
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    if (u.includes('club-schedule-season/MTL')) return Promise.resolve({ json: () => Promise.resolve(gamesMtl) });
+    if (u.includes('club-schedule-season/TOR')) return Promise.resolve({ json: () => Promise.resolve(gamesTor) });
+    return mockFetch(url);
+  });
+
+  const { container } = render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  await waitFor(() => expect(screen.getByText('20-10-3')).toBeInTheDocument());
+  expect(screen.getByText('15-18-2')).toBeInTheDocument();
+  // Total predit L10 : MTL (3.5 BP / 1.5 BC) + TOR (1.5 BP / 5.5 BC) -> (5 + 7) / 2 = 6.0 -> OVER.
+  await waitFor(() => expect(container.textContent).toContain('6.0'));
+  expect(screen.getAllByText('OVER').length).toBeGreaterThan(0);
+  // Pastilles de forme : 2 matchs termines par equipe (MTL + TOR) = 4 pastilles sur la carte.
+  expect(screen.getAllByTestId('analyse-forme-pastille').length).toBe(4);
+  // Aucun alignement Daily Faceoff mocke (fetch lineups non gere ici) : gardiens masques
+  // proprement, jamais de "-" invente a la place d'une vraie donnee absente.
+  expect(screen.queryByText(/GAA/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/SV%/)).not.toBeInTheDocument();
+}, 15000);
+
+test('filtres accueil Analyse : Tous/En direct/A venir/Mes favoris isolent les matchs avec compte et etat vide corrects', async () => {
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_LIVE, MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+
+  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  await waitFor(() => expect(screen.getAllByTestId('analyse-carte-match').length).toBe(2));
+  expect(screen.getByRole('button', { name: /Tous.*\(2\)/ })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /En direct/ }));
+  await waitFor(() => expect(screen.getAllByTestId('analyse-carte-match').length).toBe(1));
+  expect(within(screen.getByTestId('analyse-carte-match')).getByText('BOS')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /À venir/ }));
+  await waitFor(() => expect(screen.getAllByTestId('analyse-carte-match').length).toBe(1));
+  expect(within(screen.getByTestId('analyse-carte-match')).getByText('MTL')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: /Mes favoris/ }));
+  await waitFor(() => expect(screen.getByText('Aucun de vos favoris ne joue aujourd\'hui.')).toBeInTheDocument());
+
+  fireEvent.click(screen.getByRole('button', { name: /^Tous/ }));
+  await waitFor(() => expect(screen.getAllByTestId('analyse-carte-match').length).toBe(2));
+}, 15000);
+
+test('accueil Analyse (bureau) : le clic selectionne un match sans ouvrir l\'onglet, le bouton d\'apercu ouvre l\'analyse complete', async () => {
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+
+  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  const carte = await screen.findByTestId('analyse-carte-match');
+
+  // Selection par defaut (premier match non termine du jour) : le panneau d'apercu n'est pas vide.
+  await waitFor(() => expect(screen.queryByText('Sélectionnez un match pour voir l\'aperçu.')).not.toBeInTheDocument());
+
+  fireEvent.click(carte);
+  expect(screen.queryByText(/MTL VS TOR/)).not.toBeInTheDocument(); // simple clic = selection seulement
+
+  fireEvent.click(screen.getByText('Ouvrir l\'analyse complète'));
+  await waitFor(() => expect(screen.getByText(/MTL VS TOR/)).toBeInTheDocument());
+}, 15000);
+
+test('carte de match : double-clic ouvre directement l\'analyse complete', async () => {
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+
+  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  const carte = await screen.findByTestId('analyse-carte-match');
+  fireEvent.doubleClick(carte);
+  await waitFor(() => expect(screen.getByText(/MTL VS TOR/)).toBeInTheDocument());
+}, 15000);
+
+test('carte de match : la touche Entree ouvre l\'analyse complete', async () => {
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+
+  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  const carte = await screen.findByTestId('analyse-carte-match');
+  fireEvent.keyDown(carte, { key: 'Enter' });
+  await waitFor(() => expect(screen.getByText(/MTL VS TOR/)).toBeInTheDocument());
+}, 15000);
+
+test('accueil Analyse (mobile/tablette) : le clic ouvre l\'apercu dans une feuille du bas, sans 2e colonne', async () => {
+  Object.defineProperty(window, 'innerWidth', { value: 375, configurable: true });
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+
+  try {
+    render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+    const carte = await screen.findByTestId('analyse-carte-match');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('analyse-panneau-apercu')).not.toBeInTheDocument(); // pas de 2e colonne
+
+    fireEvent.click(carte);
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Ouvrir l\'analyse complète'));
+    await waitFor(() => expect(screen.getByText(/MTL VS TOR/)).toBeInTheDocument());
+  } finally {
+    Object.defineProperty(window, 'innerWidth', { value: 1400, configurable: true });
+  }
+}, 15000);
+
+test('liste de suivi : un favori qui joue ce soir affiche l\'adversaire/l\'heure et selectionne son match au clic', async () => {
+  const heureAttendue = new Date(MATCH_BRUT.startTimeUTC).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
+  global.fetch = jest.fn((url) => {
+    const u = String(url);
+    if (u.includes('standings/now')) return Promise.resolve({ json: () => Promise.resolve({ standings: [
+      { teamAbbrev: { default: 'MTL' }, teamName: { default: 'Canadiens' }, wins: 1, losses: 0, otLosses: 0 },
+    ] }) });
+    if (u.includes('schedule/')) return Promise.resolve({ json: () => Promise.resolve({ gameWeek: [{ games: [MATCH_BRUT] }] }) });
+    return mockFetch(url);
+  });
+  supabase.from.mockImplementation((table) => {
+    if (table === 'watchlist_items') return mockQuery({ data: [
+      { id: 'w1', user_id: 'u1', kind: 'team', ref_id: 'MTL', created_at: '2026-01-01' },
+      { id: 'w2', user_id: 'u1', kind: 'team', ref_id: 'BOS', created_at: '2026-01-02' },
+    ], error: null });
+    return mockQuery({ data: [], error: null });
+  });
+
+  render(<AnalysesFlux lang="fr" utilisateur={UTILISATEUR} />);
+  await waitFor(() => expect(screen.getByText(`Contre TOR à ${heureAttendue}`)).toBeInTheDocument());
+  expect(screen.getByText('Pas de match aujourd\'hui')).toBeInTheDocument(); // favori BOS : ne joue pas ce soir
+
+  fireEvent.click(screen.getByText(`Contre TOR à ${heureAttendue}`));
+  // Le clic selectionne le match (pas d'ouverture directe d'onglet) : le bouton d'apercu l'ouvre.
+  await waitFor(() => expect(screen.getAllByText('Ouvrir l\'analyse complète').length).toBeGreaterThan(0));
+  fireEvent.click(screen.getAllByText('Ouvrir l\'analyse complète')[0]);
+  await waitFor(() => expect(screen.getByText(/MTL VS TOR/)).toBeInTheDocument());
 }, 15000);
 
 // ===================== Selecteur "Equipes" / "Props joueurs" d'un onglet match =====================

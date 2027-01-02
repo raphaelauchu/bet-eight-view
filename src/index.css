@@ -457,6 +457,14 @@ body {
   color: var(--color-text);
 }
 
+/* Squelettes de chargement de l'accueil Analyse (refonte du 2 janvier 2027, voir
+   SquelettesCartesMatch dans src/Analyses.js) -- simple pulsation d'opacite, pas de shimmer
+   anime au degrade (plus simple a garder lisible en mode clair ET sombre via currentColor). */
+@keyframes analyse-skeleton-pulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
 /* ===================== "My Bets" (src/Bets.js:MyBetsSection) =====================
    Ex-page "Bets" a part entiere, fusionnee comme SECTION sous "Accounts" dans
    src/Bankroll.js:BankrollOverview le 20 decembre 2026 -- plus de max-width/margin:auto propres

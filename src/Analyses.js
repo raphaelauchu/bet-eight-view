@@ -11,6 +11,7 @@ import { playerAvatarUri, teamCrestUri, TeamJersey, TeamAbbrevText, PlayerHelmet
 import { useRosterNumber } from './rosterNumbers';
 import { useIsMobile, useIsDesktopWide } from './useIsMobile';
 import { DropdownPill } from './DropdownPill';
+import { BottomSheet } from './BottomSheet';
 import usePredictions, { trouverPrediction } from './hooks/usePredictions';
 
 // ===================== Photos de joueurs et logos d'equipe (voir src/brandAssetsConfig.js) ===
@@ -46,6 +47,25 @@ function useLineupsDailyFaceoff() {
       .catch(err => console.error('Lineups fetch error:', err));
   }, []);
   return lineups;
+}
+
+// Matchs d'aujourd'hui (un seul fetch, independant du calendrier semaine-par-semaine
+// d'AnalyseCalendarDefault) -- utilise par WatchlistPanel pour savoir si un favori joue ce
+// soir. null = pas encore charge (voir trouverMatchDuSoirFavori, AnalyseCalendarDefault.js).
+function useMatchsAujourdhui() {
+  const [matchs, setMatchs] = useState(null);
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      try {
+        const res = await fetch(getUrl(`schedule/${getDateStr(new Date())}`));
+        const data = await res.json();
+        if (!annule) setMatchs(data.gameWeek?.[0]?.games || []);
+      } catch { if (!annule) setMatchs([]); }
+    })();
+    return () => { annule = true; };
+  }, []);
+  return matchs;
 }
 // Vraies URLs de logos LNH, conservees telles quelles -- utilisees uniquement si
 // USE_LICENSED_NHL_ASSETS repasse a true (voir derivation de LOGOS_NHL plus bas).
@@ -822,31 +842,113 @@ function AlignementEquipe({ abbrev, nom, logo, joueurs, onSelect, isMobile, line
   );
 }
  
-function CarteMatchJoueurs({ match, onOpenMatchup }) {
-  const isMobile = useIsMobile();
+// Bloc compact "equipe" d'une carte de match riche (refonte accueil Analyse, 2 janvier 2027) :
+// abreviation + fiche (classement, deja chargee globalement -- aucune requete) + pastilles V/D
+// des 5 derniers matchs (formeSequence, sur le calendrier de saison mis en cache par equipe --
+// voir AnalyseCalendarDefault). Chaque element manquant est simplement omis (jamais de "N/A").
+function EquipeBlocCarte({ t, abbrev, record, forme, domicile }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', minWidth: 0 }}>
+      <TeamAbbrevText teamAbbrev={abbrev} style={{ fontSize: '15px', color: 'var(--color-text)' }} title={domicile ? 'À domicile' : undefined} />
+      {record && <span style={{ fontSize: '10px', color: 'var(--color-text-secondary)' }}>{record}</span>}
+      {forme && forme.length > 0 && (
+        <div style={{ display: 'flex', gap: '2px' }}>
+          {forme.map((r, i) => (
+            <span key={i} data-testid="analyse-forme-pastille" style={{ width: '13px', height: '13px', borderRadius: '50%', backgroundColor: r === 'W' ? 'var(--color-positive)' : 'var(--color-negative)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '7px', fontWeight: '900', color: 'white' }}>
+              {r === 'W' ? t('analyse_form_win_letter') : t('analyse_form_loss_letter')}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Ligne compacte "gardien partant" pour la carte de match (version condensee de SectionGardien,
+// sans photo) : nom + GAA/SV% si connus (sinon juste le nom, jamais de tiret invente).
+function MiniGardienCarte({ gardien }) {
+  if (!gardien) return null;
+  return (
+    <div style={{ fontSize: '10.5px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }}>
+      <span style={{ fontWeight: '700', color: 'var(--color-text)' }}>{gardien.nom}</span>
+      {gardien.gaa != null && <> · {gardien.gaa} <span style={{ fontSize: '9px' }}>GAA</span></>}
+      {gardien.svp && <> · {gardien.svp} <span style={{ fontSize: '9px' }}>SV%</span></>}
+    </div>
+  );
+}
+
+// Carte de match riche (refonte accueil Analyse, 2 janvier 2027) : equipes + fiche + forme,
+// statut (heure / score en direct / Final), gardiens partants (GAA/SV%) et total predit
+// OVER/UNDER quand ces donnees sont disponibles, etoile si le match concerne la liste de suivi.
+// Clic = selectionne (remplit le panneau d'apercu ou ouvre la feuille mobile, voir
+// AnalyseCalendarDefault) ; double-clic/Entree = ouvre l'onglet d'analyse complet (comportement
+// historique). Fleches haut/bas (onArrowNav) : navigation clavier entre les cartes affichees.
+function CarteMatchJoueurs({
+  t, match, onOpenMatchup, onSelect, selected, isMobile, innerRef, onArrowNav,
+  recordAway, recordHome, formeAway, formeHome, gardienAway, gardienHome, totalPredit, overUnder, isFavori,
+}) {
   const abbrev1 = match.awayTeam?.abbrev;
   const abbrev2 = match.homeTeam?.abbrev;
   const heure = new Date(match.startTimeUTC).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
-  const etat = match.gameState;
+  const enDirect = matchEnDirect(match);
+  const termine = matchTermine(match);
+  const scoreAway = match.awayTeam?.score;
+  const scoreHome = match.homeTeam?.score;
+  const tf = t || ((k) => k);
+
+  function choisir() { if (onSelect) onSelect(match); else onOpenMatchup(match); }
+
+  function onKeyDown(e) {
+    if (e.key === 'Enter') { e.preventDefault(); onOpenMatchup(match); }
+    else if (e.key === 'ArrowDown' && onArrowNav) { e.preventDefault(); onArrowNav(1); }
+    else if (e.key === 'ArrowUp' && onArrowNav) { e.preventDefault(); onArrowNav(-1); }
+  }
 
   return (
     <div
-      onClick={() => onOpenMatchup(match)}
-      style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', overflow: 'hidden', marginBottom: '10px', padding: isMobile ? '12px 14px' : '16px 20px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}
-      onMouseEnter={e => e.currentTarget.style.borderColor = '#f97316'}
-      onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--c-222)'}
+      ref={innerRef}
+      data-testid="analyse-carte-match"
+      role="button"
+      tabIndex={0}
+      aria-pressed={!!selected}
+      onClick={choisir}
+      onDoubleClick={() => onOpenMatchup(match)}
+      onKeyDown={onKeyDown}
+      style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: selected ? '1px solid #f97316' : '1px solid var(--c-222)', overflow: 'hidden', marginBottom: '10px', padding: isMobile ? '12px 14px' : '14px 18px', cursor: 'pointer' }}
+      onMouseEnter={e => { if (!selected) e.currentTarget.style.borderColor = '#f97316'; }}
+      onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--c-222)'; }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '8px' : '14px', flex: 1, minWidth: 0 }}>
-        <TeamAbbrevText teamAbbrev={abbrev1} style={{ fontSize: '15px', color: 'var(--color-text)' }} />
-        <span style={{ color: 'var(--c-444)', fontWeight: 'bold', fontSize: '13px' }}>VS</span>
-        <TeamAbbrevText teamAbbrev={abbrev2} style={{ fontSize: '15px', color: 'var(--color-text)' }} title="À domicile" />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '10px' : '16px', flex: 1, minWidth: 0 }}>
+          <EquipeBlocCarte t={tf} abbrev={abbrev1} record={recordAway} forme={formeAway} />
+          <span style={{ color: 'var(--c-444)', fontWeight: 'bold', fontSize: '12px' }}>@</span>
+          <EquipeBlocCarte t={tf} abbrev={abbrev2} record={recordHome} forme={formeHome} domicile />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+          {isFavori && <span role="img" aria-label={tf('analyse_card_watchlist_badge')} title={tf('analyse_card_watchlist_badge')} style={{ fontSize: '13px' }}>⭐</span>}
+          {enDirect ? (
+            <span style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: 'var(--color-negative)', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>{scoreAway ?? 0}-{scoreHome ?? 0} · LIVE</span>
+          ) : termine ? (
+            <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px', fontWeight: '700' }}>{scoreAway ?? 0}-{scoreHome ?? 0} · {tf('analyse_card_final')}</span>
+          ) : (
+            <span style={{ color: 'var(--color-text-secondary)', fontSize: '12px' }}>{heure}</span>
+          )}
+        </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-        {etat === 'LIVE' || etat === 'CRIT'
-          ? <span style={{ backgroundColor: 'rgba(239,68,68,0.15)', color: 'var(--color-negative)', padding: '2px 8px', borderRadius: '20px', fontSize: '11px', fontWeight: 'bold' }}>LIVE</span>
-          : <span style={{ color: 'var(--c-666)', fontSize: '12px' }}>{heure}</span>}
-        <span style={{ color: 'var(--c-444)', fontSize: '11px' }}>→</span>
-      </div>
+
+      {(gardienAway || gardienHome || totalPredit != null) && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid var(--c-1a1a1a)', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+            <MiniGardienCarte gardien={gardienAway} />
+            <MiniGardienCarte gardien={gardienHome} />
+          </div>
+          {totalPredit != null && (
+            <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)', whiteSpace: 'nowrap' }} title={tf('analyse_predicted_total')}>
+              {totalPredit.toFixed(1)} <span style={{ fontWeight: '800', color: overUnder === 'OVER' ? '#f97316' : 'var(--color-text-secondary)' }}>{overUnder}</span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -5397,6 +5499,45 @@ function formeSequence(games, abbrev, n = 5) {
   });
 }
 
+// ===================== Calendrier du jour (refonte accueil Analyse, 2 janvier 2027) ==========
+// Fonctions pures reutilisees par CarteMatchJoueurs/AnalyseCalendarDefault/WatchlistPanel plus
+// bas -- exportees pour les tests.
+
+function matchEnDirect(match) {
+  return match.gameState === 'LIVE' || match.gameState === 'CRIT';
+}
+
+function matchTermine(match) {
+  return match.gameState === 'OFF' || match.gameState === 'FINAL';
+}
+
+// Un match "concerne" la liste de suivi si une des deux equipes y figure directement (favori
+// equipe), ou si l'equipe courante d'un joueur favori y joue (favori joueur, via item.equipe
+// deja resolu cote AnalysesFlux -- voir enrichirWatchlistItem/resolverJoueurMeta).
+function matchConcerneWatchlist(match, watchlist) {
+  if (!watchlist || watchlist.length === 0) return false;
+  const abbrevAway = match.awayTeam?.abbrev;
+  const abbrevHome = match.homeTeam?.abbrev;
+  return watchlist.some(w => {
+    if (w.kind === 'team') return w.ref_id === abbrevAway || w.ref_id === abbrevHome;
+    if (w.kind === 'player') return !!w.equipe && (w.equipe === abbrevAway || w.equipe === abbrevHome);
+    return false;
+  });
+}
+
+function trierMatchsParHeure(matchs) {
+  return [...(matchs || [])].sort((a, b) => new Date(a.startTimeUTC) - new Date(b.startTimeUTC));
+}
+
+// Filtre "Tous | En direct | A venir | Mes favoris" (refonte accueil Analyse) : un seul actif a
+// la fois, applique sur les matchs du jour deja trie par heure.
+function filtrerMatchsParStatut(matchs, filtre, watchlist) {
+  if (filtre === 'live') return matchs.filter(matchEnDirect);
+  if (filtre === 'a_venir') return matchs.filter(m => !matchEnDirect(m) && !matchTermine(m));
+  if (filtre === 'favoris') return matchs.filter(m => matchConcerneWatchlist(m, watchlist));
+  return matchs;
+}
+
 const TENDANCE_PERIODES = ['L5', 'L10', 'SZN'];
 
 // Stats "avancees" (AN%/DN%/tirs) : calculees match par match via l'API NHL
@@ -5959,16 +6100,145 @@ function AnalyseTabsBar({ t, tabs, activeKey, onActivate, onClose }) {
   );
 }
 
+// ===================== Panneau d'apercu (refonte accueil Analyse, 2 janvier 2027) =============
+// Contenu partage entre le panneau desktop (colonne de droite) et la feuille mobile (BottomSheet) :
+// en-tete + tendances L10 + gardiens + 3 props les plus marquants + bouton d'ouverture complete.
+const LABELS_PROPS_CLES = { SOG: 'analyse_prop_cat_sog', GOAL: 'analyse_prop_cat_goal', AST: 'analyse_prop_cat_ast', PTS: 'analyse_prop_cat_pts' };
+
+function sectionTitrePreview(t, cle) {
+  return <div style={{ color: 'var(--color-text-secondary)', fontSize: '10px', fontWeight: 'bold', letterSpacing: '1px', marginBottom: '10px', textTransform: 'uppercase' }}>{t(cle)}</div>;
+}
+
+function PanneauApercuMatch({ t, match, apercu, propsInfo, onOpenFull, isFavori }) {
+  if (!match) {
+    return (
+      <div data-testid="analyse-panneau-apercu" style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '28px 16px', textAlign: 'center', color: 'var(--color-text-secondary)', fontSize: '13px' }}>
+        {t('analyse_preview_empty')}
+      </div>
+    );
+  }
+  const abbrevAway = match.awayTeam?.abbrev;
+  const abbrevHome = match.homeTeam?.abbrev;
+  const heure = new Date(match.startTimeUTC).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
+  const enDirect = matchEnDirect(match);
+  const termine = matchTermine(match);
+  const lignesTendance = [
+    { label: t('analyse_tendance_record'), a: apercu?.tendanceAway ? `${apercu.tendanceAway.victoires}-${apercu.tendanceAway.defaites}` : null, b: apercu?.tendanceHome ? `${apercu.tendanceHome.victoires}-${apercu.tendanceHome.defaites}` : null },
+    { label: t('analyse_tendance_gf'), a: apercu?.tendanceAway?.bpMoy?.toFixed(2), b: apercu?.tendanceHome?.bpMoy?.toFixed(2) },
+    { label: t('analyse_tendance_ga'), a: apercu?.tendanceAway?.bcMoy?.toFixed(2), b: apercu?.tendanceHome?.bcMoy?.toFixed(2) },
+  ].filter(l => l.a != null || l.b != null);
+
+  return (
+    <div data-testid="analyse-panneau-apercu" style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '16px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginBottom: '4px' }}>
+        <TeamAbbrevText teamAbbrev={abbrevAway} style={{ fontSize: '18px' }} />
+        <span style={{ color: 'var(--c-444)', fontSize: '12px', fontWeight: 'bold' }}>@</span>
+        <TeamAbbrevText teamAbbrev={abbrevHome} style={{ fontSize: '18px' }} title="À domicile" />
+        {isFavori && <span role="img" aria-label={t('analyse_card_watchlist_badge')} style={{ fontSize: '14px' }}>⭐</span>}
+      </div>
+      <div style={{ textAlign: 'center', marginBottom: '18px', fontSize: '12px', color: enDirect ? 'var(--color-negative)' : 'var(--color-text-secondary)', fontWeight: enDirect ? '800' : '400' }}>
+        {enDirect ? `${match.awayTeam?.score ?? 0}-${match.homeTeam?.score ?? 0} · LIVE` : termine ? `${match.awayTeam?.score ?? 0}-${match.homeTeam?.score ?? 0} · ${t('analyse_card_final')}` : heure}
+      </div>
+
+      {lignesTendance.length > 0 && (
+        <div style={{ marginBottom: '16px' }}>
+          {sectionTitrePreview(t, 'analyse_tendance_title')}
+          {lignesTendance.map(ligne => (
+            <div key={ligne.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--color-text)', padding: '4px 0' }}>
+              <span>{ligne.a ?? '–'}</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>{ligne.label}</span>
+              <span>{ligne.b ?? '–'}</span>
+            </div>
+          ))}
+          {apercu?.totalPredit != null && (
+            <div style={{ textAlign: 'center', marginTop: '8px', paddingTop: '8px', borderTop: '1px solid var(--c-1a1a1a)', fontSize: '12px', color: 'var(--color-text-secondary)' }}>
+              {t('analyse_predicted_total')}: <strong style={{ color: 'var(--color-text)' }}>{apercu.totalPredit.toFixed(1)}</strong>{' '}
+              <span style={{ fontWeight: '800', color: apercu.overUnder === 'OVER' ? '#f97316' : 'var(--color-text-secondary)' }}>{apercu.overUnder}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {(apercu?.gardienAway || apercu?.gardienHome) && (
+        <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {[apercu.gardienAway, apercu.gardienHome].filter(Boolean).map((g, i) => (
+            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px', backgroundColor: 'rgba(249,115,22,0.05)', border: '1px solid rgba(249,115,22,0.2)', borderRadius: '8px', padding: '8px 10px' }}>
+              <span style={{ fontWeight: '700', color: 'var(--color-text)' }}>{g.nom}</span>
+              <span style={{ color: 'var(--color-text-secondary)' }}>
+                {g.gaa != null && `${g.gaa} GAA`}{g.gaa != null && g.svp ? ' · ' : ''}{g.svp && `${g.svp} SV%`}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ marginBottom: '18px' }}>
+        {sectionTitrePreview(t, 'analyse_preview_top_props_title')}
+        {propsInfo?.loading ? (
+          <div style={{ color: 'var(--color-text-secondary)', fontSize: '11.5px' }}>{t('analyse_preview_loading_props')}</div>
+        ) : !propsInfo || propsInfo.top.length === 0 ? (
+          <div style={{ color: 'var(--color-text-secondary)', fontSize: '11.5px' }}>{t('analyse_preview_no_props')}</div>
+        ) : (
+          propsInfo.top.map((p, i) => (
+            <div key={`${p.joueur.id}-${p.categorie.cle}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', padding: '7px 0', borderBottom: i < propsInfo.top.length - 1 ? '1px solid var(--c-1a1a1a)' : 'none', gap: '8px' }}>
+              <span style={{ color: 'var(--color-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0, flex: 1 }}>{p.joueur.nom}</span>
+              <span style={{ color: 'var(--color-text-secondary)', flexShrink: 0 }}>{t(LABELS_PROPS_CLES[p.categorie.cle])}</span>
+              <span style={{ fontWeight: '800', color: 'var(--color-positive)', flexShrink: 0 }}>o{p.ligneMaison.ligne} · {Math.round(p.ligneMaison.score * 100)}%</span>
+            </div>
+          ))
+        )}
+      </div>
+
+      <button onClick={onOpenFull} style={{ width: '100%', padding: '12px', borderRadius: '10px', border: 'none', backgroundColor: '#f97316', color: 'white', fontWeight: '800', fontSize: '13px', cursor: 'pointer' }}>
+        {t('analyse_preview_open_full')}
+      </button>
+    </div>
+  );
+}
+
+// Squelettes de chargement (remplace un ecran vide pendant que le calendrier se charge).
+function SquelettesCartesMatch({ t, isMobile }) {
+  return (
+    <div aria-busy="true" aria-label={t('analyse_loading')}>
+      {Array.from({ length: isMobile ? 4 : 6 }).map((_, i) => (
+        <div key={i} style={{ backgroundColor: 'var(--c-111)', borderRadius: '14px', border: '1px solid var(--c-222)', height: '84px', marginBottom: '10px', animation: 'analyse-skeleton-pulse 1.4s ease-in-out infinite' }} />
+      ))}
+    </div>
+  );
+}
+
+const FILTRES_CALENDRIER = [
+  { cle: 'tous', labelKey: 'analyse_filter_all' },
+  { cle: 'live', labelKey: 'analyse_filter_live' },
+  { cle: 'a_venir', labelKey: 'analyse_filter_upcoming' },
+  { cle: 'favoris', labelKey: 'analyse_filter_favorites' },
+];
+
+const VIDE_KEY_PAR_FILTRE = { live: 'analyse_filter_empty_live', a_venir: 'analyse_filter_empty_upcoming', favoris: 'analyse_filter_empty_favorites' };
+
 // ===================== Calendrier (ecran par defaut, aucun onglet ouvert) =====================
-// Reutilise exactement le mecanisme de PageStatsEquipesAnalyses/PageStatsJoueursAnalyses
-// (chargerProchaineSemaineAvecMatchs : cherche semaine par semaine la premiere avec des
-// matchs, gere la morte-saison) et la carte de match existante (CarteMatchJoueurs) --
-// seul le clic change de destination (onglet "match" au lieu de l'ancien etat local
-// matchOuvert/ApercuMatchup direct).
-function AnalyseCalendarDefault({ t, onOpenMatch }) {
+// Refonte "outil pro" du 2 janvier 2027 : cartes de match enrichies (fiche/forme/gardiens/total
+// predit), filtres Tous/En direct/A venir/Mes favoris, panneau d'apercu (2e colonne a largeur
+// bureau, feuille du bas sur mobile/tablette) avec navigation clavier. Reutilise exactement le
+// mecanisme de chargement du calendrier existant (chargerProchaineSemaineAvecMatchs) -- seules
+// les donnees *affichees* par carte/apercu sont nouvelles, chargees par lots et mises en cache
+// par equipe pour ne jamais re-fetcher en changeant de jour/filtre (voir teamGamesCache/
+// goalieCache plus bas). `pendingFocusMatchId`/`onConsumedFocus` (meme idiome que
+// pendingOpenPlayer dans AnalysesFlux) permettent a un favori "joue ce soir" (WatchlistPanel) de
+// selectionner un match ici sans remonter tout l'etat du calendrier dans AnalysesFlux.
+function AnalyseCalendarDefault({ t, onOpenMatch, classement, lineupDF, seasonId, watchlist, isMobile, isDesktopWide, pendingFocusMatchId, onConsumedFocus }) {
   const [matchsParJour, setMatchsParJour] = useState({});
   const [jourActif, setJourActif] = useState('');
   const [chargement, setChargement] = useState(true);
+  const [filtre, setFiltre] = useState('tous');
+  const [teamGamesCache, setTeamGamesCache] = useState({});
+  const [goalieCache, setGoalieCache] = useState({});
+  const [selectedMatchId, setSelectedMatchId] = useState(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [propsCache, setPropsCache] = useState({});
+  const teamGamesCacheRef = useRef(teamGamesCache); teamGamesCacheRef.current = teamGamesCache;
+  const goalieCacheRef = useRef(goalieCache); goalieCacheRef.current = goalieCache;
+  const cardRefs = useRef(new Map());
 
   useEffect(() => {
     let annule = false;
@@ -5983,19 +6253,220 @@ function AnalyseCalendarDefault({ t, onOpenMatch }) {
   }, []);
 
   const jours = Object.keys(matchsParJour).sort();
+  const matchsDuJour = trierMatchsParHeure(matchsParJour[jourActif] || []);
+
+  // Fiche/forme/total predit : un fetch par equipe unique du jour affiche (club-schedule-season,
+  // deja filtre aux matchs termines), par lots de 5, jamais re-fetche une fois en cache.
+  useEffect(() => {
+    if (!seasonId || matchsDuJour.length === 0) return;
+    const abbrevs = Array.from(new Set(matchsDuJour.flatMap(m => [m.awayTeam?.abbrev, m.homeTeam?.abbrev]).filter(Boolean)));
+    const manquants = abbrevs.filter(a => !(a in teamGamesCacheRef.current));
+    if (manquants.length === 0) return;
+    let annule = false;
+    (async () => {
+      for (let i = 0; i < manquants.length; i += 5) {
+        if (annule) return;
+        const batch = manquants.slice(i, i + 5);
+        const resultats = await Promise.all(batch.map(async (abbrev) => {
+          try {
+            const res = await fetch(getUrl(`club-schedule-season/${abbrev}/${seasonId}`));
+            const data = await res.json();
+            return [abbrev, (data.games || []).filter(g => g.gameState === 'OFF' || g.gameState === 'FINAL')];
+          } catch { return [abbrev, []]; }
+        }));
+        if (annule) return;
+        setTeamGamesCache(prev => { const suivant = { ...prev }; resultats.forEach(([a, g]) => { suivant[a] = g; }); return suivant; });
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchsDuJour, seasonId]);
+
+  // Gardien partant + GAA/SV% : resout d'abord le nom Daily Faceoff en joueur via le roster
+  // (par lots de 5), puis fetch /landing uniquement pour les gardiens resolus (par lots de 5).
+  // Sans alignement Daily Faceoff pour une equipe, reste a null (element masque cote carte).
+  useEffect(() => {
+    if (!lineupDF || matchsDuJour.length === 0) return;
+    const abbrevs = Array.from(new Set(matchsDuJour.flatMap(m => [m.awayTeam?.abbrev, m.homeTeam?.abbrev]).filter(Boolean)));
+    const manquants = abbrevs.filter(a => !(a in goalieCacheRef.current));
+    if (manquants.length === 0) return;
+    let annule = false;
+    (async () => {
+      const resolus = {};
+      for (let i = 0; i < manquants.length; i += 5) {
+        if (annule) return;
+        const batch = manquants.slice(i, i + 5);
+        const resultats = await Promise.all(batch.map(async (abbrev) => {
+          try {
+            const res = await fetch(getUrl(`roster/${abbrev}/current`));
+            const data = await res.json();
+            const joueurs = [...(data.forwards || []), ...(data.defensemen || []), ...(data.goalies || [])]
+              .map(j => ({ id: j.id, nom: `${j.firstName?.default || ''} ${j.lastName?.default || ''}`.trim(), numero: j.sweaterNumber || '', position: j.positionCode || '' }));
+            const gardien = trouverGardienPartant(joueurs, abbrev, lineupDF);
+            return [abbrev, gardien];
+          } catch { return [abbrev, null]; }
+        }));
+        resultats.forEach(([a, g]) => { resolus[a] = g; });
+      }
+      if (annule) return;
+      const aResoudreStats = Object.entries(resolus).filter(([, g]) => g?.id);
+      for (let i = 0; i < aResoudreStats.length; i += 5) {
+        if (annule) return;
+        const batch = aResoudreStats.slice(i, i + 5);
+        await Promise.all(batch.map(async ([abbrev, gardien]) => {
+          try {
+            const res = await fetch(getUrl(`player/${gardien.id}/landing`));
+            const data = await res.json();
+            const saison = data.featuredStats?.regularSeason?.subSeason;
+            resolus[abbrev] = { nom: gardien.nom, gaa: saison?.goalsAgainstAvg?.toFixed(2) ?? null, svp: saison?.savePctg ? (saison.savePctg * 100).toFixed(1) + '%' : null };
+          } catch { resolus[abbrev] = { nom: gardien.nom, gaa: null, svp: null }; }
+        }));
+      }
+      if (annule) return;
+      setGoalieCache(prev => ({ ...prev, ...Object.fromEntries(Object.entries(resolus).map(([a, g]) => [a, g ? { nom: g.nom, gaa: g.gaa, svp: g.svp } : null])) }));
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchsDuJour, lineupDF]);
+
+  // Fiche (classement, deja charge globalement -- aucune requete) + forme/total predit (cache
+  // par equipe ci-dessus) + gardiens (cache ci-dessus), pour une carte/l'apercu d'un match donne.
+  function deriverApercuMatch(match) {
+    const abbrevAway = match.awayTeam?.abbrev;
+    const abbrevHome = match.homeTeam?.abbrev;
+    const rowAway = (classement || []).find(e => e.teamAbbrev?.default === abbrevAway);
+    const rowHome = (classement || []).find(e => e.teamAbbrev?.default === abbrevHome);
+    const gamesAway = teamGamesCache[abbrevAway];
+    const gamesHome = teamGamesCache[abbrevHome];
+    const tendanceAway = gamesAway && gamesAway.length > 0 ? aggregerTendanceEquipe(gamesAway, abbrevAway, 'L10') : null;
+    const tendanceHome = gamesHome && gamesHome.length > 0 ? aggregerTendanceEquipe(gamesHome, abbrevHome, 'L10') : null;
+    const totalPredit = tendanceAway && tendanceHome ? (tendanceAway.bpMoy + tendanceAway.bcMoy + tendanceHome.bpMoy + tendanceHome.bcMoy) / 2 : null;
+    return {
+      recordAway: rowAway ? `${rowAway.wins ?? 0}-${rowAway.losses ?? 0}-${rowAway.otLosses ?? 0}` : null,
+      recordHome: rowHome ? `${rowHome.wins ?? 0}-${rowHome.losses ?? 0}-${rowHome.otLosses ?? 0}` : null,
+      formeAway: gamesAway ? formeSequence(gamesAway, abbrevAway, 5) : [],
+      formeHome: gamesHome ? formeSequence(gamesHome, abbrevHome, 5) : [],
+      gardienAway: goalieCache[abbrevAway] || null,
+      gardienHome: goalieCache[abbrevHome] || null,
+      tendanceAway, tendanceHome, totalPredit,
+      overUnder: totalPredit != null ? (totalPredit > 5.5 ? 'OVER' : 'UNDER') : null,
+    };
+  }
+
+  // Props les plus marquants (calcLigneMaison, memes donnees reelles L5/L10 que l'onglet "Props
+  // joueurs") : uniquement pour le match selectionne, a la demande -- jamais pour toute la liste.
+  useEffect(() => {
+    if (!selectedMatchId || propsCache[selectedMatchId] || !seasonId) return;
+    const match = matchsDuJour.find(m => String(m.id) === selectedMatchId);
+    if (!match) return;
+    let annule = false;
+    setPropsCache(prev => ({ ...prev, [selectedMatchId]: { loading: true, top: [] } }));
+    (async () => {
+      try {
+        const abbrevAway = match.awayTeam?.abbrev;
+        const abbrevHome = match.homeTeam?.abbrev;
+        const [rAway, rHome] = await Promise.all([fetch(getUrl(`roster/${abbrevAway}/current`)), fetch(getUrl(`roster/${abbrevHome}/current`))]);
+        const [dAway, dHome] = await Promise.all([rAway.json(), rHome.json()]);
+        const fmt = (data) => [...(data.forwards || []), ...(data.defensemen || [])].map(j => ({ id: j.id, nom: `${j.firstName?.default || ''} ${j.lastName?.default || ''}`.trim() }));
+        const joueurs = [...fmt(dAway), ...fmt(dHome)];
+        const resultats = [];
+        for (let i = 0; i < joueurs.length; i += 5) {
+          if (annule) return;
+          const batch = joueurs.slice(i, i + 5);
+          const batchRes = await Promise.all(batch.map(async (j) => {
+            try {
+              const log = await getGameLogJoueur(j.id, 2, seasonId);
+              return CATEGORIES_LIGNES_MAISON.map(cat => {
+                const ligneMaison = calcLigneMaison(log, cat.champ);
+                return ligneMaison ? { joueur: j, categorie: cat, ligneMaison } : null;
+              }).filter(Boolean);
+            } catch { return []; }
+          }));
+          batchRes.forEach(arr => resultats.push(...arr));
+        }
+        if (annule) return;
+        const top = resultats.sort((a, b) => b.ligneMaison.score - a.ligneMaison.score).slice(0, 3);
+        setPropsCache(prev => ({ ...prev, [selectedMatchId]: { loading: false, top } }));
+      } catch {
+        if (!annule) setPropsCache(prev => ({ ...prev, [selectedMatchId]: { loading: false, top: [] } }));
+      }
+    })();
+    return () => { annule = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedMatchId, seasonId]);
+
+  // Selection par defaut (largeur bureau seulement, pour remplir l'apercu sans action de
+  // l'utilisateur) : premier match en direct/a venir du jour, sinon le premier tout court.
+  useEffect(() => {
+    if (!isDesktopWide || matchsDuJour.length === 0) return;
+    setSelectedMatchId(prev => {
+      if (prev && matchsDuJour.some(m => String(m.id) === prev)) return prev;
+      const candidat = matchsDuJour.find(m => !matchTermine(m)) || matchsDuJour[0];
+      return String(candidat.id);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jourActif, matchsParJour, isDesktopWide]);
+
+  // Selectionne un match "joue ce soir" venant de la liste de suivi (voir AnalysesFlux) : change
+  // de jour actif si necessaire, retire un filtre qui le cacherait, ouvre la feuille sur mobile.
+  useEffect(() => {
+    if (!pendingFocusMatchId) return;
+    const jourTrouve = Object.keys(matchsParJour).find(j => (matchsParJour[j] || []).some(m => String(m.id) === pendingFocusMatchId));
+    if (!jourTrouve) return;
+    setJourActif(jourTrouve);
+    setSelectedMatchId(pendingFocusMatchId);
+    setFiltre('tous');
+    if (!isDesktopWide) setSheetOpen(true);
+    onConsumedFocus?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingFocusMatchId, matchsParJour, isDesktopWide]);
+
+  function selectionnerMatch(match) {
+    setSelectedMatchId(String(match.id));
+    if (!isDesktopWide) setSheetOpen(true);
+  }
+
+  function deplacerSelection(delta) {
+    if (matchsFiltres.length === 0) return;
+    const idxActuel = matchsFiltres.findIndex(m => String(m.id) === selectedMatchId);
+    const idxSuivant = idxActuel < 0 ? 0 : Math.min(Math.max(idxActuel + delta, 0), matchsFiltres.length - 1);
+    const prochain = matchsFiltres[idxSuivant];
+    setSelectedMatchId(String(prochain.id));
+    cardRefs.current.get(String(prochain.id))?.focus();
+  }
+
+  const matchsFiltres = filtrerMatchsParStatut(matchsDuJour, filtre, watchlist);
+  const matchSelectionne = matchsDuJour.find(m => String(m.id) === selectedMatchId) || null;
+  const comptes = {
+    tous: matchsDuJour.length,
+    live: matchsDuJour.filter(matchEnDirect).length,
+    a_venir: matchsDuJour.filter(m => !matchEnDirect(m) && !matchTermine(m)).length,
+    favoris: matchsDuJour.filter(m => matchConcerneWatchlist(m, watchlist)).length,
+  };
+
+  function ouvrirAnalyseComplete(match) {
+    setSheetOpen(false);
+    onOpenMatch(match);
+  }
 
   return (
     <div>
-      <div style={{ textAlign: 'center', padding: '12px 8px 20px' }}>
-        <div style={{ fontSize: '13px', color: 'var(--c-555)' }}>{t('analyse_calendar_help')}</div>
+      <div style={{ display: 'flex', gap: '6px', marginBottom: '14px', flexWrap: 'wrap' }}>
+        {FILTRES_CALENDRIER.map(f => (
+          <button key={f.cle} onClick={() => setFiltre(f.cle)} aria-pressed={filtre === f.cle}
+            style={{ padding: '7px 12px', borderRadius: '20px', border: filtre === f.cle ? '1px solid #f97316' : '1px solid var(--c-222)', backgroundColor: filtre === f.cle ? 'rgba(249,115,22,0.12)' : 'var(--c-111)', color: filtre === f.cle ? '#f97316' : 'var(--color-text-secondary)', fontSize: '12px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+            {t(f.labelKey)} <span style={{ opacity: 0.7 }}>({comptes[f.cle]})</span>
+          </button>
+        ))}
       </div>
+
       {chargement ? (
-        <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '40px 0' }}>{t('analyse_loading')}</p>
+        <SquelettesCartesMatch t={t} isMobile={isMobile} />
       ) : jours.length === 0 ? (
-        <p style={{ color: 'var(--c-666)', textAlign: 'center', padding: '40px 0' }}>{t('analyse_calendar_empty')}</p>
+        <p style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '40px 0' }}>{t('analyse_calendar_empty')}</p>
       ) : (
         <>
-          <div style={{ color: 'var(--c-666)', fontSize: '12px', fontWeight: '600', marginBottom: '10px' }}>{formatSemaineDe(jours[0])}</div>
+          <div style={{ color: 'var(--color-text-secondary)', fontSize: '12px', fontWeight: '600', marginBottom: '10px' }}>{formatSemaineDe(jours[0])}</div>
           <div style={{ display: 'flex', gap: '5px', marginBottom: '14px', overflowX: 'auto', paddingBottom: '4px' }}>
             {jours.map(jour => {
               const d = new Date(jour + 'T12:00:00');
@@ -6010,18 +6481,72 @@ function AnalyseCalendarDefault({ t, onOpenMatch }) {
               );
             })}
           </div>
-          {(matchsParJour[jourActif] || []).map((match, i) => (
-            <CarteMatchJoueurs key={`${jourActif}-${i}`} match={match} onOpenMatchup={onOpenMatch} />
-          ))}
+
+          <div style={isDesktopWide ? { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 340px', gap: '20px', alignItems: 'start' } : undefined}>
+            <div style={{ minWidth: 0 }}>
+              {matchsFiltres.length === 0 ? (
+                <p style={{ color: 'var(--color-text-secondary)', textAlign: 'center', padding: '40px 0' }}>{t(VIDE_KEY_PAR_FILTRE[filtre] || 'analyse_calendar_empty')}</p>
+              ) : matchsFiltres.map((match) => (
+                <CarteMatchJoueurs
+                  key={match.id}
+                  t={t}
+                  match={match}
+                  isMobile={isMobile}
+                  selected={String(match.id) === selectedMatchId}
+                  onSelect={selectionnerMatch}
+                  onOpenMatchup={onOpenMatch}
+                  onArrowNav={deplacerSelection}
+                  innerRef={(el) => { if (el) cardRefs.current.set(String(match.id), el); else cardRefs.current.delete(String(match.id)); }}
+                  isFavori={matchConcerneWatchlist(match, watchlist)}
+                  {...deriverApercuMatch(match)}
+                />
+              ))}
+            </div>
+            {isDesktopWide && (
+              <div style={{ position: 'sticky', top: 0 }}>
+                <PanneauApercuMatch
+                  t={t}
+                  match={matchSelectionne}
+                  apercu={matchSelectionne ? deriverApercuMatch(matchSelectionne) : null}
+                  propsInfo={propsCache[selectedMatchId]}
+                  onOpenFull={() => matchSelectionne && ouvrirAnalyseComplete(matchSelectionne)}
+                  isFavori={matchSelectionne ? matchConcerneWatchlist(matchSelectionne, watchlist) : false}
+                />
+              </div>
+            )}
+          </div>
         </>
+      )}
+
+      {!isDesktopWide && sheetOpen && matchSelectionne && (
+        <BottomSheet onClose={() => setSheetOpen(false)} ariaLabel={`${matchSelectionne.awayTeam?.abbrev} @ ${matchSelectionne.homeTeam?.abbrev}`}>
+          <PanneauApercuMatch
+            t={t}
+            match={matchSelectionne}
+            apercu={deriverApercuMatch(matchSelectionne)}
+            propsInfo={propsCache[selectedMatchId]}
+            onOpenFull={() => ouvrirAnalyseComplete(matchSelectionne)}
+            isFavori={matchConcerneWatchlist(matchSelectionne, watchlist)}
+          />
+        </BottomSheet>
       )}
     </div>
   );
 }
 
 // ===================== Liste de suivi (favoris) =====================
+// "Joue ce soir" (refonte du 2 janvier 2027) : pour chaque favori, indique s'il joue aujourd'hui
+// (adversaire + heure, via matchsAujourdhui -- voir useMatchsAujourdhui/AnalysesFlux), avec sa
+// forme recente si disponible. undefined (matchsAujourdhui pas encore charge) = rien affiche
+// (jamais "pas de match" affirme a tort pendant le chargement).
+function trouverMatchDuSoirFavori(item, matchsAujourdhui) {
+  if (!matchsAujourdhui) return undefined;
+  const abbrev = item.kind === 'team' ? item.ref_id : item.equipe;
+  if (!abbrev) return null;
+  return matchsAujourdhui.find(m => m.awayTeam?.abbrev === abbrev || m.homeTeam?.abbrev === abbrev) || null;
+}
 
-function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove }) {
+function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove, matchsAujourdhui, onOpenMatchTonight }) {
   return (
     <div style={{ backgroundColor: 'var(--c-0d0d0d)', borderRadius: '14px', border: '1px solid var(--c-161616)', padding: '14px', height: '100%', overflowY: 'auto' }}>
       <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--c-white)', marginBottom: '12px' }}>{t('analyse_watchlist_title')}</div>
@@ -6035,8 +6560,12 @@ function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove }) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
           {watchlist.map(w => {
             const cacheKey = `${w.kind}:${w.ref_id}`;
+            const matchCeSoir = trouverMatchDuSoirFavori(w, matchsAujourdhui);
+            const abbrev = w.kind === 'team' ? w.ref_id : w.equipe;
+            const adversaire = matchCeSoir ? (matchCeSoir.awayTeam?.abbrev === abbrev ? matchCeSoir.homeTeam?.abbrev : matchCeSoir.awayTeam?.abbrev) : null;
+            const heureCeSoir = matchCeSoir ? new Date(matchCeSoir.startTimeUTC).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' }) : null;
             return (
-              <div key={w.id} onClick={() => onOpen(w)}
+              <div key={w.id} onClick={() => (matchCeSoir ? onOpenMatchTonight(matchCeSoir) : onOpen(w))}
                 style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '8px', borderRadius: '10px', cursor: 'pointer', minHeight: '44px' }}
                 onMouseEnter={e => e.currentTarget.style.backgroundColor = 'var(--c-1a1a1a)'}
                 onMouseLeave={e => e.currentTarget.style.backgroundColor = 'transparent'}
@@ -6048,7 +6577,12 @@ function WatchlistPanel({ t, watchlist, formeCache, onOpen, onRemove }) {
                     : <PlayerHelmet teamAbbrev={w.equipe} size={28} alt={w.label} />)}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: '12.5px', fontWeight: '600', color: 'var(--c-white)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.label}</div>
-                  <FormeRecenteStrip t={t} forme={formeCache[cacheKey]} />
+                  {matchCeSoir ? (
+                    <div style={{ fontSize: '10.5px', color: '#f97316', fontWeight: '600' }}>{t('analyse_watchlist_plays_tonight').replace('{opp}', adversaire || '').replace('{time}', heureCeSoir || '')}</div>
+                  ) : matchCeSoir === null ? (
+                    <div style={{ fontSize: '10.5px', color: 'var(--color-text-secondary)' }}>{t('analyse_watchlist_no_game_today')}</div>
+                  ) : null}
+                  {w.kind === 'player' && <FormeRecenteStrip t={t} forme={formeCache[cacheKey]} />}
                 </div>
                 <button onClick={e => { e.stopPropagation(); onRemove(w); }} aria-label={t('analyse_watchlist_remove')}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', minWidth: '28px', minHeight: '28px' }}>
@@ -6087,6 +6621,7 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
   const isTablet = !isMobile && !isDesktopWide;
   const seasonId = useSaisonCourante();
   const lineupDF = useLineupsDailyFaceoff();
+  const matchsAujourdhui = useMatchsAujourdhui();
 
   const [classement, setClassement] = useState([]);
   const [tabs, setTabs] = useState([]);
@@ -6102,6 +6637,10 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
   const [watchlist, setWatchlist] = useState([]);
   const [formeCache, setFormeCache] = useState({});
   const [showWatchlistDrawer, setShowWatchlistDrawer] = useState(false);
+  // Favori "joue ce soir" clique dans WatchlistPanel : fait selectionner ce match au calendrier
+  // (AnalyseCalendarDefault), meme idiome que pendingOpenPlayer plus haut (etat consomme une
+  // fois traite, pour ne pas re-selectionner en boucle).
+  const [pendingFocusMatchId, setPendingFocusMatchId] = useState(null);
 
   useEffect(() => { if (onLigueChange) onLigueChange('nhl'); }, []);
 
@@ -6223,6 +6762,11 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
     else openPlayerTab({ id: item.ref_id, nom: item.label, equipe: item.equipe, position: '', numero: '' });
   }
 
+  function onOpenWatchlistMatchTonight(match) {
+    setPendingFocusMatchId(String(match.id));
+    setShowWatchlistDrawer(false);
+  }
+
   async function toggleFavorite(kind, refId) {
     if (!utilisateur?.id) return;
     const existant = watchlist.find(w => w.kind === kind && w.ref_id === refId);
@@ -6247,7 +6791,20 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
 
   let panneauCentral;
   if (!activeTab) {
-    panneauCentral = <AnalyseCalendarDefault t={t} onOpenMatch={openMatchTab} />;
+    panneauCentral = (
+      <AnalyseCalendarDefault
+        t={t}
+        onOpenMatch={openMatchTab}
+        classement={classement}
+        lineupDF={lineupDF}
+        seasonId={seasonId}
+        watchlist={watchlist}
+        isMobile={isMobile}
+        isDesktopWide={isDesktopWide}
+        pendingFocusMatchId={pendingFocusMatchId}
+        onConsumedFocus={() => setPendingFocusMatchId(null)}
+      />
+    );
   } else if (activeTab.kind === 'player') {
     panneauCentral = (
       <FicheJoueur
@@ -6304,7 +6861,7 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
       <div className={shellClass}>
         {!isMobile && (
           <div className="analyse-col-watchlist">
-            <WatchlistPanel t={t} watchlist={watchlist} formeCache={formeCache} onOpen={onOpenWatchlistItem} onRemove={removeFavorite} />
+            <WatchlistPanel t={t} watchlist={watchlist} formeCache={formeCache} onOpen={onOpenWatchlistItem} onRemove={removeFavorite} matchsAujourdhui={matchsAujourdhui} onOpenMatchTonight={onOpenWatchlistMatchTonight} />
           </div>
         )}
 
@@ -6327,7 +6884,7 @@ function AnalysesFlux({ onLigueChange, lang = 'en', utilisateur, pendingOpenPlay
 
       {showWatchlistDrawer && (
         <AnalyseDrawer t={t} onClose={() => setShowWatchlistDrawer(false)}>
-          <WatchlistPanel t={t} watchlist={watchlist} formeCache={formeCache} onOpen={onOpenWatchlistItem} onRemove={removeFavorite} />
+          <WatchlistPanel t={t} watchlist={watchlist} formeCache={formeCache} onOpen={onOpenWatchlistItem} onRemove={removeFavorite} matchsAujourdhui={matchsAujourdhui} onOpenMatchTonight={onOpenWatchlistMatchTonight} />
         </AnalyseDrawer>
       )}
     </div>
@@ -6644,6 +7201,8 @@ export {
   readAnalyseState, writeAnalyseState,
   buildMatchTab, aggregerTendanceEquipe,
   filtrerFaceAFace, formeSequence,
+  matchEnDirect, matchTermine, matchConcerneWatchlist, trierMatchsParHeure, filtrerMatchsParStatut,
+  trouverMatchDuSoirFavori,
 };
 export default Analyses;
  
